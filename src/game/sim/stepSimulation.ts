@@ -53,6 +53,10 @@ import {
 import { infiniteWorldManager } from '../infiniteWorldManager';
 import { ecosystemSpawner, ViewportSpawnBounds } from '../ecosystemSpawner';
 import { infiniteProgressionManager } from '../infiniteProgressionManager';
+import {
+  getUnclaimedRetentionBadgeCount,
+  recordRunRetentionProgress,
+} from '../retentionSystem';
 import { SimEngineHost, TARGET_PREY_COUNT } from './types';
 
 export interface StepSimulationParams {
@@ -522,6 +526,8 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             }
           }
           if (shatterHit.isNewlyBreached) {
+            economyUsesRef.current.pendingRetentionDelta.terracesShatteredDelta =
+              (economyUsesRef.current.pendingRetentionDelta.terracesShatteredDelta ?? 0) + 1;
             shark.vx *= 0.92;
             shark.vy *= 0.92;
             shark.cameraShakeTrauma = Math.max(shark.cameraShakeTrauma, 0.28);
@@ -1083,6 +1089,17 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.score += rewardPlan.scoreGain;
               shark.preyEatenCount += 1;
 
+              const retDelta = economyUsesRef.current.pendingRetentionDelta;
+              retDelta.preyEatenDelta = (retDelta.preyEatenDelta ?? 0) + 1;
+              if (outcome.isArmorCrush) {
+                retDelta.armorCrushedDelta = (retDelta.armorCrushedDelta ?? 0) + 1;
+              }
+              if (variant === 'GOLDEN_MUTANT') {
+                retDelta.goldenEatenDelta = (retDelta.goldenEatenDelta ?? 0) + 1;
+              } else if (variant === 'ABYSS_BEHEMOTH') {
+                retDelta.behemothsEatenDelta = (retDelta.behemothsEatenDelta ?? 0) + 1;
+              }
+
               // Tutorial Step 1 -> Step 2 progression when player eats 3 small fish
               if (tutorialStepRef.current === 'EAT_SMALL_FISH') {
                 const nextProgress = Math.min(3, shark.preyEatenCount);
@@ -1101,6 +1118,8 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                     shark.stats.goldenMutantReduction ?? 0
                   );
                 if (triggeredFrenzy) {
+                  retDelta.frenziesTriggeredDelta =
+                    (retDelta.frenziesTriggeredDelta ?? 0) + 1;
                   shark.stats = recomputeSharkStats(shark.level, true);
                   shark.frenzyTimer =
                     ECONOMY_PREDATION_CONFIG.frenzy.baseDurationSec +
@@ -1167,6 +1186,8 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               if (prey.config.id === sim.targetBounty.preyConfig.id) {
                 sim.targetBounty.progress += 1;
                 if (sim.targetBounty.progress >= sim.targetBounty.required) {
+                  economyUsesRef.current.pendingRetentionDelta.bountiesCompletedDelta =
+                    (economyUsesRef.current.pendingRetentionDelta.bountiesCompletedDelta ?? 0) + 1;
                   const bountyCfg = ECONOMY_PREDATION_CONFIG.bounty;
                   const bountyBonusScore = infiniteProgressionManager.getScaledPreyValue(
                     Math.round(
@@ -1483,7 +1504,20 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             economyUsesRef.current.runMasteryGenesAwarded +=
               finalMastery.genesAwarded;
           }
-          const settledSave = finalMastery.updatedSave;
+          const preRetentionSave = finalMastery.updatedSave;
+          const pendingDelta = economyUsesRef.current.pendingRetentionDelta;
+          const retentionResult = recordRunRetentionProgress(
+            preRetentionSave,
+            runContext,
+            {
+              ...pendingDelta,
+              currentRunDepthM: Math.round(shark.maxDepthReached),
+              currentRunLevel: shark.level,
+              currentRunCombo: shark.comboCount,
+            }
+          );
+          economyUsesRef.current.pendingRetentionDelta = {};
+          const settledSave = retentionResult.updatedSave;
           metaSaveRef.current = settledSave;
           saveSharkMetaSave(settledSave);
           setMetaSave(settledSave);
@@ -1551,6 +1585,36 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             };
           }
 
+          // Flush pending retention deltas & surface newly completed mission/achievement notifications
+          const pendingDelta = economyUsesRef.current.pendingRetentionDelta;
+          const retentionRes = recordRunRetentionProgress(
+            activeSave,
+            runContext,
+            {
+              ...pendingDelta,
+              currentRunDepthM: Math.round(shark.maxDepthReached),
+              currentRunLevel: shark.level,
+              currentRunCombo: shark.comboCount,
+            }
+          );
+          economyUsesRef.current.pendingRetentionDelta = {};
+          activeSave = retentionRes.updatedSave;
+          if (retentionRes.notifications.length > 0) {
+            const latestNotif =
+              retentionRes.notifications[retentionRes.notifications.length - 1];
+            economyUsesRef.current.activeRetentionToast = {
+              notification: latestNotif,
+              expiresAtMs: now + 3600,
+            };
+            soundFX.playEvolution();
+          }
+          if (
+            economyUsesRef.current.activeRetentionToast &&
+            now >= economyUsesRef.current.activeRetentionToast.expiresAtMs
+          ) {
+            economyUsesRef.current.activeRetentionToast = null;
+          }
+
           // D3-A: Preview Crown attainment for HUD notification only; actual Crown payout settles cleanly at GameOver
           const liveMastery = settleSharkScoreMastery(
             shark.sharkFormId,
@@ -1609,6 +1673,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           const currentDepthMeters = Math.round(worldYToMeterDepth(shark.y));
           const currentZone = getDepthZone(currentDepthMeters);
           const hudHeat = computeHuntingHeatBuff(shark.comboCount);
+          const badgeCounts = getUnclaimedRetentionBadgeCount(activeSave);
 
           setHudState({
             hp: Math.ceil(shark.hp),
@@ -1675,6 +1740,9 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             heatLevel: hudHeat.heatLevel,
             masteryCrownTier: liveMastery.newCrownTier,
             deepDivePromptMeters: sim.deepDiveTargetMeters,
+            unclaimedRetentionCount: badgeCounts.totalReady,
+            retentionToast:
+              economyUsesRef.current.activeRetentionToast?.notification ?? null,
           });
           setLiveActivePreyCount(sim.preyList.length);
         }

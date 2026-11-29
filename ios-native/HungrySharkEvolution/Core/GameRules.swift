@@ -138,6 +138,95 @@ public struct PredationSettlementMetrics: Sendable {
     public let isCrit: Bool
 }
 
+public struct DailyMissionSlotState: Codable, Sendable, Equatable {
+    public var slotIndex: Int
+    public var templateId: String
+    public var target: Int
+    public var progress: Int
+    public var rewardCoins: Int
+    public var rewardGenes: Int
+    public var claimed: Bool
+}
+
+public struct DailyMissionSaveState: Codable, Sendable, Equatable {
+    public var dateKey: String
+    public var generationIndex: Int
+    public var slots: [DailyMissionSlotState]
+    public var bonusChestCoins: Int
+    public var bonusChestGenes: Int
+    public var bonusChestClaimed: Bool
+    public var freeRefreshCountUsed: Int
+    public var adRefreshCountUsed: Int
+    public var currentRunDepthM: Int
+    public var currentRunLevel: Int
+    public var currentRunMaxCombo: Int
+}
+
+public struct AchievementSaveState: Codable, Sendable, Equatable {
+    public var claimedTierByAchievementId: [String: Int]
+}
+
+public struct LifetimeCareerStatsSaveState: Codable, Sendable, Equatable {
+    public var totalPreyEaten: Int
+    public var totalBountiesCompleted: Int
+    public var totalGoldenEaten: Int
+    public var totalArmorCrushed: Int
+    public var totalBehemothsEaten: Int
+    public var totalFrenziesTriggered: Int
+    public var totalTerracesShattered: Int
+    public var maxComboReached: Int
+
+    public static func empty() -> LifetimeCareerStatsSaveState {
+        LifetimeCareerStatsSaveState(
+            totalPreyEaten: 0,
+            totalBountiesCompleted: 0,
+            totalGoldenEaten: 0,
+            totalArmorCrushed: 0,
+            totalBehemothsEaten: 0,
+            totalFrenziesTriggered: 0,
+            totalTerracesShattered: 0,
+            maxComboReached: 0
+        )
+    }
+}
+
+public struct RunRetentionDelta: Sendable {
+    public var preyEatenDelta: Int = 0
+    public var bountiesCompletedDelta: Int = 0
+    public var goldenEatenDelta: Int = 0
+    public var armorCrushedDelta: Int = 0
+    public var behemothsEatenDelta: Int = 0
+    public var frenziesTriggeredDelta: Int = 0
+    public var terracesShatteredDelta: Int = 0
+    public var currentRunDepthM: Int = 0
+    public var currentRunLevel: Int = 1
+    public var currentRunMaxCombo: Int = 0
+
+    public init(
+        preyEatenDelta: Int = 0,
+        bountiesCompletedDelta: Int = 0,
+        goldenEatenDelta: Int = 0,
+        armorCrushedDelta: Int = 0,
+        behemothsEatenDelta: Int = 0,
+        frenziesTriggeredDelta: Int = 0,
+        terracesShatteredDelta: Int = 0,
+        currentRunDepthM: Int = 0,
+        currentRunLevel: Int = 1,
+        currentRunMaxCombo: Int = 0
+    ) {
+        self.preyEatenDelta = preyEatenDelta
+        self.bountiesCompletedDelta = bountiesCompletedDelta
+        self.goldenEatenDelta = goldenEatenDelta
+        self.armorCrushedDelta = armorCrushedDelta
+        self.behemothsEatenDelta = behemothsEatenDelta
+        self.frenziesTriggeredDelta = frenziesTriggeredDelta
+        self.terracesShatteredDelta = terracesShatteredDelta
+        self.currentRunDepthM = currentRunDepthM
+        self.currentRunLevel = currentRunLevel
+        self.currentRunMaxCombo = currentRunMaxCombo
+    }
+}
+
 public struct SharkMetaSaveData: Codable, Sendable {
     public var selectedSharkId: String
     public var unlockedSharkIds: [String]
@@ -152,6 +241,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
     public var onboardingGiftClaimed: Bool
     public var language: String
     public var soundEnabled: Bool
+    public var dailyMissions: DailyMissionSaveState?
+    public var achievements: AchievementSaveState?
+    public var lifetimeStats: LifetimeCareerStatsSaveState?
 
     public init(
         selectedSharkId: String,
@@ -166,7 +258,10 @@ public struct SharkMetaSaveData: Codable, Sendable {
         totalRuns: Int,
         onboardingGiftClaimed: Bool = false,
         language: String,
-        soundEnabled: Bool
+        soundEnabled: Bool,
+        dailyMissions: DailyMissionSaveState? = nil,
+        achievements: AchievementSaveState? = nil,
+        lifetimeStats: LifetimeCareerStatsSaveState? = nil
     ) {
         self.selectedSharkId = selectedSharkId
         self.unlockedSharkIds = unlockedSharkIds
@@ -181,6 +276,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.onboardingGiftClaimed = onboardingGiftClaimed
         self.language = language
         self.soundEnabled = soundEnabled
+        self.dailyMissions = dailyMissions
+        self.achievements = achievements
+        self.lifetimeStats = lifetimeStats
     }
 
     public init(from decoder: Decoder) throws {
@@ -211,11 +309,14 @@ public struct SharkMetaSaveData: Codable, Sendable {
         }
         self.language = (try? c.decode(String.self, forKey: .language)) ?? "en"
         self.soundEnabled = (try? c.decode(Bool.self, forKey: .soundEnabled)) ?? true
+        self.dailyMissions = try? c.decode(DailyMissionSaveState.self, forKey: .dailyMissions)
+        self.achievements = try? c.decode(AchievementSaveState.self, forKey: .achievements)
+        self.lifetimeStats = try? c.decode(LifetimeCareerStatsSaveState.self, forKey: .lifetimeStats)
     }
 
     public static func createDefault() -> SharkMetaSaveData {
         let defaults = DomainConfigs.worldAndProgression.starterSaveDefaults
-        return SharkMetaSaveData(
+        var save = SharkMetaSaveData(
             selectedSharkId: defaults.selectedSharkId,
             unlockedSharkIds: defaults.unlockedSharkIds,
             sharkUpgradeLevels: defaults.sharkUpgradeLevels,
@@ -230,6 +331,8 @@ public struct SharkMetaSaveData: Codable, Sendable {
             language: "en",
             soundEnabled: true
         )
+        save = GameRules.ensureRetentionStateInitialized(save: save)
+        return save
     }
 }
 
@@ -1222,5 +1325,380 @@ public enum GameRules {
             }
         }
         return SIMD3(6.0 / 255.0, 148.0 / 255.0, 194.0 / 255.0)
+    }
+
+    // MARK: - P2-1 Phase C: Daily Missions & Milestone Achievements Engine
+
+    public static func getLocalDateKey(now: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter.string(from: now)
+    }
+
+    public static func getMaxUnlockedGenerationAndLength(save: SharkMetaSaveData) -> (generationIndex: Int, maxRow: Int, maxBodyLengthM: Double) {
+        var maxRow = 0
+        var maxBodyLengthM = 0.8
+        let unlockedSet = Set(save.unlockedSharkIds)
+        for form in GameConfigGenerated.sharkForms where unlockedSet.contains(form.id) {
+            if form.row > maxRow { maxRow = form.row }
+            if form.realBodyLengthM > maxBodyLengthM { maxBodyLengthM = form.realBodyLengthM }
+        }
+        let generationIndex = max(1, min(6, maxRow + 1))
+        return (generationIndex, maxRow, maxBodyLengthM)
+    }
+
+    public static func getGenerationDailyRewardConfig(generationIndex: Int) -> DailyGenerationRewardConfig {
+        let table = DomainConfigs.retentionMissionsAchievements.dailyMissions.generationRewards
+        let idx = max(0, min(table.count - 1, generationIndex - 1))
+        return table[idx]
+    }
+
+    public static func generateDailyMissions(forDate dateKey: String, save: SharkMetaSaveData) -> DailyMissionSaveState {
+        let (generationIndex, _, maxBodyLengthM) = getMaxUnlockedGenerationAndLength(save: save)
+        let genReward = getGenerationDailyRewardConfig(generationIndex: generationIndex)
+        let genArrayIdx = max(0, min(5, generationIndex - 1))
+
+        let slotRewardSpecs: [(coins: Int, genes: Int)] = [
+            (genReward.slot1Coins, genReward.slot1Genes),
+            (genReward.slot2Coins, genReward.slot2Genes),
+            (genReward.slot3Coins, genReward.slot3Genes)
+        ]
+
+        let allTemplates = DomainConfigs.retentionMissionsAchievements.dailyMissions.templates
+        var usedTemplateIds = Set<String>()
+        var slots: [DailyMissionSlotState] = []
+
+        for slotIdx in 0..<3 {
+            let poolNumber = slotIdx + 1
+            var eligible = allTemplates.filter {
+                $0.slotPool == poolNumber &&
+                !usedTemplateIds.contains($0.id) &&
+                generationIndex >= $0.minRequiredGen &&
+                maxBodyLengthM >= $0.minRequiredBodyLengthM
+            }
+            if eligible.isEmpty {
+                eligible = allTemplates.filter {
+                    !usedTemplateIds.contains($0.id) &&
+                    generationIndex >= $0.minRequiredGen &&
+                    maxBodyLengthM >= $0.minRequiredBodyLengthM
+                }
+            }
+            let chosen = eligible.randomElement() ?? allTemplates[0]
+            usedTemplateIds.insert(chosen.id)
+            let target = chosen.targetsByGen.indices.contains(genArrayIdx)
+                ? chosen.targetsByGen[genArrayIdx]
+                : (chosen.targetsByGen.first ?? 10)
+
+            slots.append(
+                DailyMissionSlotState(
+                    slotIndex: slotIdx,
+                    templateId: chosen.id,
+                    target: max(1, target),
+                    progress: 0,
+                    rewardCoins: slotRewardSpecs[slotIdx].coins,
+                    rewardGenes: slotRewardSpecs[slotIdx].genes,
+                    claimed: false
+                )
+            )
+        }
+
+        return DailyMissionSaveState(
+            dateKey: dateKey,
+            generationIndex: generationIndex,
+            slots: slots,
+            bonusChestCoins: genReward.bonusChestCoins,
+            bonusChestGenes: genReward.bonusChestGenes,
+            bonusChestClaimed: false,
+            freeRefreshCountUsed: 0,
+            adRefreshCountUsed: 0,
+            currentRunDepthM: 0,
+            currentRunLevel: 0,
+            currentRunMaxCombo: 0
+        )
+    }
+
+    public static func ensureRetentionStateInitialized(save: SharkMetaSaveData, dateKey: String? = nil) -> SharkMetaSaveData {
+        let todayKey = dateKey ?? getLocalDateKey()
+        var next = save
+        if next.lifetimeStats == nil {
+            next.lifetimeStats = .empty()
+        }
+        if next.achievements == nil {
+            next.achievements = AchievementSaveState(claimedTierByAchievementId: [:])
+        }
+        if next.dailyMissions == nil || next.dailyMissions?.dateKey != todayKey || (next.dailyMissions?.slots.count ?? 0) != 3 {
+            next.dailyMissions = generateDailyMissions(forDate: todayKey, save: next)
+        }
+        return next
+    }
+
+    public static func getAchievementMetricValue(save: SharkMetaSaveData, metric: String) -> Int {
+        let stats = save.lifetimeStats ?? .empty()
+        switch metric {
+        case "UNLOCKED_SHARKS_COUNT":
+            return max(1, save.unlockedSharkIds.count)
+        case "TOTAL_UPGRADE_LEVELS":
+            return save.unlockedSharkIds.reduce(0) { acc, id in
+                acc + max(1, min(10, save.sharkUpgradeLevels[id] ?? 1))
+            }
+        case "TOTAL_MASTERY_CROWNS":
+            return save.sharkMasteryTiers.values.reduce(0) { acc, v in
+                acc + max(0, min(3, v))
+            }
+        case "TOTAL_PREY_EATEN":
+            return stats.totalPreyEaten
+        case "TOTAL_BOUNTIES_COMPLETED":
+            return stats.totalBountiesCompleted
+        case "TOTAL_GOLDEN_EATEN":
+            return stats.totalGoldenEaten
+        case "TOTAL_ARMOR_CRUSHED":
+            return stats.totalArmorCrushed
+        case "TOTAL_BEHEMOTHS_EATEN":
+            return stats.totalBehemothsEaten
+        case "TOTAL_FRENZIES_TRIGGERED":
+            return stats.totalFrenziesTriggered
+        case "MAX_COMBO_REACHED":
+            return stats.maxComboReached
+        case "BEST_DEPTH_M":
+            return Int(save.maxDepthReached.rounded())
+        case "TOTAL_TERRACES_SHATTERED":
+            return stats.totalTerracesShattered
+        default:
+            return 0
+        }
+    }
+
+    public static func recordRunRetentionProgress(
+        save: SharkMetaSaveData,
+        runContext: PermanentProgressRunContext,
+        delta: RunRetentionDelta,
+        dateKey: String? = nil
+    ) -> SharkMetaSaveData {
+        let eligibility = getPermanentProgressEligibility(context: runContext)
+        if !eligibility.allowMissions && !eligibility.allowAchievements {
+            return save
+        }
+        var synced = ensureRetentionStateInitialized(save: save, dateKey: dateKey)
+        guard var stats = synced.lifetimeStats, var dm = synced.dailyMissions else {
+            return synced
+        }
+
+        if delta.preyEatenDelta > 0 { stats.totalPreyEaten += delta.preyEatenDelta }
+        if delta.bountiesCompletedDelta > 0 { stats.totalBountiesCompleted += delta.bountiesCompletedDelta }
+        if delta.goldenEatenDelta > 0 { stats.totalGoldenEaten += delta.goldenEatenDelta }
+        if delta.armorCrushedDelta > 0 { stats.totalArmorCrushed += delta.armorCrushedDelta }
+        if delta.behemothsEatenDelta > 0 { stats.totalBehemothsEaten += delta.behemothsEatenDelta }
+        if delta.frenziesTriggeredDelta > 0 { stats.totalFrenziesTriggered += delta.frenziesTriggeredDelta }
+        if delta.terracesShatteredDelta > 0 { stats.totalTerracesShattered += delta.terracesShatteredDelta }
+        if delta.currentRunMaxCombo > stats.maxComboReached {
+            stats.maxComboReached = delta.currentRunMaxCombo
+        }
+
+        dm.currentRunDepthM = max(dm.currentRunDepthM, delta.currentRunDepthM)
+        dm.currentRunLevel = max(dm.currentRunLevel, delta.currentRunLevel)
+        dm.currentRunMaxCombo = max(dm.currentRunMaxCombo, delta.currentRunMaxCombo)
+
+        let templates = DomainConfigs.retentionMissionsAchievements.dailyMissions.templates
+        for i in dm.slots.indices {
+            var slot = dm.slots[i]
+            guard let tmpl = templates.first(where: { $0.id == slot.templateId }) else { continue }
+            var nextProgress = slot.progress
+            switch tmpl.metric {
+            case "DEVOUR_COUNT": nextProgress += max(0, delta.preyEatenDelta)
+            case "RUN_DEPTH_M": nextProgress = max(nextProgress, delta.currentRunDepthM)
+            case "RUN_LEVEL": nextProgress = max(nextProgress, delta.currentRunLevel)
+            case "BOUNTY_COMPLETED": nextProgress += max(0, delta.bountiesCompletedDelta)
+            case "ARMOR_CRUSH_COUNT": nextProgress += max(0, delta.armorCrushedDelta)
+            case "GOLDEN_EATEN_COUNT": nextProgress += max(0, delta.goldenEatenDelta)
+            case "FRENZY_TRIGGERED_COUNT": nextProgress += max(0, delta.frenziesTriggeredDelta)
+            case "RUN_MAX_COMBO": nextProgress = max(nextProgress, delta.currentRunMaxCombo)
+            case "BEHEMOTH_EATEN_COUNT": nextProgress += max(0, delta.behemothsEatenDelta)
+            case "TERRACE_SHATTER_COUNT": nextProgress += max(0, delta.terracesShatteredDelta)
+            default: break
+            }
+            slot.progress = min(slot.target, nextProgress)
+            dm.slots[i] = slot
+        }
+
+        synced.lifetimeStats = stats
+        synced.dailyMissions = dm
+        return synced
+    }
+
+    public static func claimDailyMissionReward(save: SharkMetaSaveData, slotIndex: Int) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+        var synced = ensureRetentionStateInitialized(save: save)
+        guard var dm = synced.dailyMissions,
+              let idx = dm.slots.firstIndex(where: { $0.slotIndex == slotIndex }) else {
+            return (synced, false, 0, 0)
+        }
+        var slot = dm.slots[idx]
+        guard !slot.claimed && slot.progress >= slot.target else {
+            return (synced, false, 0, 0)
+        }
+        slot.claimed = true
+        dm.slots[idx] = slot
+        synced.dailyMissions = dm
+        synced.bankedCoins += slot.rewardCoins
+        synced.bankedGenes += slot.rewardGenes
+        return (synced, true, slot.rewardCoins, slot.rewardGenes)
+    }
+
+    public static func claimDailyBonusChest(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+        var synced = ensureRetentionStateInitialized(save: save)
+        guard var dm = synced.dailyMissions,
+              !dm.bonusChestClaimed,
+              !dm.slots.isEmpty,
+              dm.slots.allSatisfy({ $0.progress >= $0.target }) else {
+            return (synced, false, 0, 0)
+        }
+        dm.bonusChestClaimed = true
+        synced.dailyMissions = dm
+        synced.bankedCoins += dm.bonusChestCoins
+        synced.bankedGenes += dm.bonusChestGenes
+        return (synced, true, dm.bonusChestCoins, dm.bonusChestGenes)
+    }
+
+    public static func refreshDailyMissionSlot(save: SharkMetaSaveData, slotIndex: Int, useRewardedAd: Bool) -> (updatedSave: SharkMetaSaveData, refreshed: Bool) {
+        var synced = ensureRetentionStateInitialized(save: save)
+        guard var dm = synced.dailyMissions,
+              let idx = dm.slots.firstIndex(where: { $0.slotIndex == slotIndex }) else {
+            return (synced, false)
+        }
+        let slot = dm.slots[idx]
+        if slot.claimed || slot.progress >= slot.target {
+            return (synced, false)
+        }
+        let cfg = DomainConfigs.retentionMissionsAchievements.dailyMissions
+        if useRewardedAd {
+            if dm.adRefreshCountUsed >= cfg.adRefreshesPerDay { return (synced, false) }
+        } else {
+            if dm.freeRefreshCountUsed >= cfg.freeRefreshesPerDay { return (synced, false) }
+        }
+
+        let (generationIndex, _, maxBodyLengthM) = getMaxUnlockedGenerationAndLength(save: synced)
+        let genArrayIdx = max(0, min(5, generationIndex - 1))
+        let activeIds = Set(dm.slots.map { $0.templateId })
+        var candidates = cfg.templates.filter {
+            !activeIds.contains($0.id) &&
+            generationIndex >= $0.minRequiredGen &&
+            maxBodyLengthM >= $0.minRequiredBodyLengthM
+        }
+        let poolPreferred = candidates.filter { $0.slotPool == slotIndex + 1 }
+        if !poolPreferred.isEmpty { candidates = poolPreferred }
+        guard let replacement = candidates.randomElement() else {
+            return (synced, false)
+        }
+        let target = replacement.targetsByGen.indices.contains(genArrayIdx)
+            ? replacement.targetsByGen[genArrayIdx]
+            : (replacement.targetsByGen.first ?? 10)
+        var initialProgress = 0
+        if replacement.metric == "RUN_DEPTH_M" { initialProgress = min(target, dm.currentRunDepthM) }
+        else if replacement.metric == "RUN_LEVEL" { initialProgress = min(target, dm.currentRunLevel) }
+        else if replacement.metric == "RUN_MAX_COMBO" { initialProgress = min(target, dm.currentRunMaxCombo) }
+
+        dm.slots[idx] = DailyMissionSlotState(
+            slotIndex: slot.slotIndex,
+            templateId: replacement.id,
+            target: max(1, target),
+            progress: initialProgress,
+            rewardCoins: slot.rewardCoins,
+            rewardGenes: slot.rewardGenes,
+            claimed: false
+        )
+        if useRewardedAd { dm.adRefreshCountUsed += 1 }
+        else { dm.freeRefreshCountUsed += 1 }
+        synced.dailyMissions = dm
+        return (synced, true)
+    }
+
+    public static func claimAchievementReward(save: SharkMetaSaveData, achievementId: String) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+        var synced = ensureRetentionStateInitialized(save: save)
+        guard var achState = synced.achievements,
+              let achCfg = DomainConfigs.retentionMissionsAchievements.achievements.items.first(where: { $0.id == achievementId }) else {
+            return (synced, false, 0, 0)
+        }
+        let currentClaimedTier = achState.claimedTierByAchievementId[achievementId] ?? 0
+        guard currentClaimedTier < achCfg.tiers.count else {
+            return (synced, false, 0, 0)
+        }
+        let nextTierSpec = achCfg.tiers[currentClaimedTier]
+        let metricVal = getAchievementMetricValue(save: synced, metric: achCfg.metric)
+        guard metricVal >= nextTierSpec.target else {
+            return (synced, false, 0, 0)
+        }
+        achState.claimedTierByAchievementId[achievementId] = nextTierSpec.tier
+        synced.achievements = achState
+        synced.bankedCoins += nextTierSpec.rewardCoins
+        synced.bankedGenes += nextTierSpec.rewardGenes
+        return (synced, true, nextTierSpec.rewardCoins, nextTierSpec.rewardGenes)
+    }
+
+    public static func claimAllReadyRetentionRewards(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, coins: Int, genes: Int, count: Int) {
+        var current = ensureRetentionStateInitialized(save: save)
+        var totalCoins = 0
+        var totalGenes = 0
+        var count = 0
+
+        for slotIdx in 0..<3 {
+            let res = claimDailyMissionReward(save: current, slotIndex: slotIdx)
+            if res.claimed {
+                current = res.updatedSave
+                totalCoins += res.coins
+                totalGenes += res.genes
+                count += 1
+            }
+        }
+        let chestRes = claimDailyBonusChest(save: current)
+        if chestRes.claimed {
+            current = chestRes.updatedSave
+            totalCoins += chestRes.coins
+            totalGenes += chestRes.genes
+            count += 1
+        }
+        for ach in DomainConfigs.retentionMissionsAchievements.achievements.items {
+            var guardCount = 0
+            while guardCount < 5 {
+                guardCount += 1
+                let res = claimAchievementReward(save: current, achievementId: ach.id)
+                if res.claimed {
+                    current = res.updatedSave
+                    totalCoins += res.coins
+                    totalGenes += res.genes
+                    count += 1
+                } else {
+                    break
+                }
+            }
+        }
+        return (current, totalCoins, totalGenes, count)
+    }
+
+    public static func getUnclaimedRetentionBadgeCount(save: SharkMetaSaveData) -> (dailyReady: Int, achievementsReady: Int, totalReady: Int) {
+        let synced = ensureRetentionStateInitialized(save: save)
+        var dailyReady = 0
+        if let dm = synced.dailyMissions {
+            for slot in dm.slots where !slot.claimed && slot.progress >= slot.target {
+                dailyReady += 1
+            }
+            if !dm.bonusChestClaimed && !dm.slots.isEmpty && dm.slots.allSatisfy({ $0.progress >= $0.target }) {
+                dailyReady += 1
+            }
+        }
+        var achReady = 0
+        if let achState = synced.achievements {
+            for ach in DomainConfigs.retentionMissionsAchievements.achievements.items {
+                let claimedTier = achState.claimedTierByAchievementId[ach.id] ?? 0
+                let val = getAchievementMetricValue(save: synced, metric: ach.metric)
+                for idx in claimedTier..<ach.tiers.count {
+                    if val >= ach.tiers[idx].target {
+                        achReady += 1
+                    } else {
+                        break
+                    }
+                }
+            }
+        }
+        return (dailyReady, achReady, dailyReady + achReady)
     }
 }

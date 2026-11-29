@@ -31,7 +31,11 @@ import {
   saveSharkMetaSave,
   SharkMetaSaveData,
 } from './game/sharkEvolutionConfig';
-import { soundFX } from './game/audio';
+import {
+  BGM_THEME_META,
+  resolveActiveBgmTheme,
+  soundFX,
+} from './game/audio';
 import {
   adManager,
   AdErrorInfo,
@@ -42,12 +46,22 @@ import {
 } from './game/adManager';
 import { PreyEntity } from './game/canvasRenderer';
 import { SharkEvolutionAtlasModal } from './components/SharkEvolutionAtlasModal';
+import { MissionsAndAchievementsModal } from './components/MissionsAndAchievementsModal';
 import { GoogleRewardedVideoAdOverlay } from './components/GoogleRewardedVideoAdOverlay';
 import { DebugPanelOverlay } from './components/game/DebugPanelOverlay';
 import { TitleScreenOverlay } from './components/game/TitleScreenOverlay';
 import { InGameHudOverlay } from './components/game/InGameHudOverlay';
 import { PauseModalOverlay } from './components/game/PauseModalOverlay';
 import { GameOverModalOverlay } from './components/game/GameOverModalOverlay';
+import {
+  claimAchievementReward,
+  claimAllReadyRetentionRewards,
+  claimDailyBonusChest,
+  claimDailyMissionReward,
+  ensureRetentionStateInitialized,
+  getUnclaimedRetentionBadgeCount,
+  refreshDailyMissionSlot,
+} from './game/retentionSystem';
 import { spriteSheetManager } from './game/spriteSheetManager';
 import { parallaxBackground } from './game/parallaxBackground';
 import {
@@ -101,9 +115,11 @@ export default function App() {
   const gameStateRef = useRef<GameState>(gameState);
 
   // Persistent Cross-Run Shark Evolution & Upgrade Save Data
-  const [metaSave, setMetaSave] = useState<SharkMetaSaveData>(() =>
-    loadSharkMetaSave()
-  );
+  const [metaSave, setMetaSave] = useState<SharkMetaSaveData>(() => {
+    const initialized = ensureRetentionStateInitialized(loadSharkMetaSave());
+    saveSharkMetaSave(initialized);
+    return initialized;
+  });
   const metaSaveRef = useRef<SharkMetaSaveData>(metaSave);
   metaSaveRef.current = metaSave;
 
@@ -111,6 +127,11 @@ export default function App() {
   const [showAtlasModal, setShowAtlasModal] = useState<boolean>(false);
   const showAtlasModalRef = useRef<boolean>(false);
   showAtlasModalRef.current = showAtlasModal;
+
+  // Daily Missions & Milestone Achievements Modal visibility
+  const [showMissionsModal, setShowMissionsModal] = useState<boolean>(false);
+  const showMissionsModalRef = useRef<boolean>(false);
+  showMissionsModalRef.current = showMissionsModal;
 
   const [reviveOffered, setReviveOffered] = useState<boolean>(true);
   const [settlementDoubled, setSettlementDoubled] = useState<boolean>(false);
@@ -215,7 +236,7 @@ export default function App() {
 
   // Discrete HUD state (throttled ~120ms updates so React never reconciles at 60Hz unnecessarily)
   const [hudState, setHudState] = useState<HudStateSnapshot>(() =>
-    createInitialHudState(loadSharkMetaSave())
+    createInitialHudState(ensureRetentionStateInitialized(loadSharkMetaSave()))
   );
 
   const economyUsesRef = useRef<EconomyUsesState>({
@@ -230,6 +251,8 @@ export default function App() {
     runGenesEarned: 0,
     settlementDoubled: false,
     announcedCrownTier: 0,
+    pendingRetentionDelta: {},
+    activeRetentionToast: null,
   });
 
   // DOM refs for smooth 60fps bar & joystick transforms without React re-renders
@@ -473,28 +496,63 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (gameState !== 'playing' || showAtlasModal || simAd?.active) {
+    if (
+      gameState !== 'playing' ||
+      showAtlasModal ||
+      showMissionsModal ||
+      simAd?.active
+    ) {
       clearAllInputs();
     }
-  }, [gameState, showAtlasModal, simAd?.active, clearAllInputs]);
+  }, [gameState, showAtlasModal, showMissionsModal, simAd?.active, clearAllInputs]);
 
   useEffect(() => {
     adManager.registerAdStateChangeHandler((active) => {
       clearAllInputs();
       if (active) {
         wasPlayingBeforeAdRef.current =
-          gameStateRef.current === 'playing' && !showAtlasModalRef.current;
+          gameStateRef.current === 'playing' &&
+          !showAtlasModalRef.current &&
+          !showMissionsModalRef.current;
       } else if (wasPlayingBeforeAdRef.current) {
         wasPlayingBeforeAdRef.current = false;
         gameStateRef.current = 'playing';
         document.body.dataset.state = 'playing';
         setGameState('playing');
       }
+      soundFX.updateBgmState({
+        gameState: gameStateRef.current,
+        depthMeters: Math.round(simRef.current.shark.y * 0.1),
+        frenzyTimer: simRef.current.shark.frenzyTimer,
+        isAdPlaying: active || Boolean(simAdRef.current?.active),
+        isModalPaused:
+          showAtlasModalRef.current || showMissionsModalRef.current,
+      });
     });
     return () => {
       adManager.registerAdStateChangeHandler(null);
     };
   }, [clearAllInputs]);
+
+  // Keep 4-Theme Adaptive BGM Engine synchronized with gameState, depth, frenzy, ads, modals, and mute
+  useEffect(() => {
+    soundFX.updateBgmState({
+      gameState,
+      depthMeters: hudState.depth,
+      frenzyTimer: hudState.frenzyTimer,
+      isAdPlaying: Boolean(simAd?.active) || adManager.isAdInFlight(),
+      isModalPaused: showAtlasModal || showMissionsModal,
+      muted: isMuted,
+    });
+  }, [
+    gameState,
+    hudState.depth,
+    hudState.frenzyTimer,
+    simAd,
+    showAtlasModal,
+    showMissionsModal,
+    isMuted,
+  ]);
 
   // Initialize or reset a run
   const startNewRun = useCallback(
@@ -532,6 +590,8 @@ export default function App() {
         runGenesEarned: 0,
         settlementDoubled: false,
         announcedCrownTier: 0,
+        pendingRetentionDelta: {},
+        activeRetentionToast: null,
       };
       sim.settledPreyUids.clear();
       sim.genePityState = { pityMissStreak: 0 };
@@ -691,7 +751,9 @@ export default function App() {
       const upgCost = getSharkUpgradeCost(activeForm, chosenUpgLevel);
       const upgGeneCost = getSharkUpgradeGeneCost(activeForm, chosenUpgLevel);
 
+      const badgeCounts = getUnclaimedRetentionBadgeCount(save);
       setShowAtlasModal(false);
+      setShowMissionsModal(false);
       setReviveOffered(true);
       setSettlementDoubled(false);
       setHudState({
@@ -740,6 +802,8 @@ export default function App() {
         heatLevel: 0,
         masteryCrownTier: save.sharkMasteryTiers?.[chosenSharkId] ?? 0,
         deepDivePromptMeters: null,
+        unclaimedRetentionCount: badgeCounts.totalReady,
+        retentionToast: null,
       });
 
       if (withTrialShark) {
@@ -1257,6 +1321,10 @@ export default function App() {
 
     shark.coins = nextSave.bankedCoins;
     economyUsesRef.current.goldOverdriveCount += 1;
+    if (!shark.trialActive) {
+      economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta =
+        (economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta ?? 0) + 1;
+    }
     shark.stats = recomputeSharkStats(shark.level, true, shark.sharkFormId, nextSave);
     shark.frenzyTimer = Math.max(
       shark.frenzyTimer,
@@ -1380,10 +1448,135 @@ export default function App() {
     }));
   }, [recomputeSharkStats, spawnFloatText]);
 
+  // Retention Claim & Refresh Handlers (Daily Missions + 3/3 Bonus Chest + 12 5-Tier Achievements)
+  const applyRetentionRewardToSaveAndSim = useCallback(
+    (nextSave: SharkMetaSaveData, coinsAwarded: number, genesAwarded: number) => {
+      metaSaveRef.current = nextSave;
+      saveSharkMetaSave(nextSave);
+      setMetaSave(nextSave);
+
+      const sim = simRef.current;
+      const inRun =
+        gameStateRef.current === 'playing' || gameStateRef.current === 'paused';
+      if (inRun) {
+        sim.shark.coins = nextSave.bankedCoins;
+        sim.shark.genes = nextSave.bankedGenes;
+      }
+      const badgeCounts = getUnclaimedRetentionBadgeCount(nextSave);
+      setHudState((prev) => ({
+        ...prev,
+        coins: nextSave.bankedCoins,
+        genes: nextSave.bankedGenes,
+        unclaimedRetentionCount: badgeCounts.totalReady,
+      }));
+      if (coinsAwarded > 0 || genesAwarded > 0) {
+        soundFX.playEvolution();
+      }
+    },
+    []
+  );
+
+  const getSyncedSaveForRetentionClaim = useCallback((): SharkMetaSaveData => {
+    const baseSave = metaSaveRef.current;
+    const sim = simRef.current;
+    const inRun =
+      gameStateRef.current === 'playing' || gameStateRef.current === 'paused';
+    return inRun
+      ? {
+          ...baseSave,
+          bankedCoins: sim.shark.coins,
+          bankedGenes: sim.shark.genes,
+        }
+      : baseSave;
+  }, []);
+
+  const handleClaimDailyMission = useCallback(
+    (slotIndex: number) => {
+      const synced = getSyncedSaveForRetentionClaim();
+      const validIdx = Math.max(0, Math.min(2, slotIndex)) as 0 | 1 | 2;
+      const res = claimDailyMissionReward(synced, validIdx);
+      if (res.claimed) {
+        applyRetentionRewardToSaveAndSim(
+          res.updatedSave,
+          res.coinsGranted,
+          res.genesGranted
+        );
+      }
+    },
+    [applyRetentionRewardToSaveAndSim, getSyncedSaveForRetentionClaim]
+  );
+
+  const handleClaimDailyBonusChest = useCallback(() => {
+    const synced = getSyncedSaveForRetentionClaim();
+    const res = claimDailyBonusChest(synced);
+    if (res.claimed) {
+      applyRetentionRewardToSaveAndSim(
+        res.updatedSave,
+        res.coinsGranted,
+        res.genesGranted
+      );
+    }
+  }, [applyRetentionRewardToSaveAndSim, getSyncedSaveForRetentionClaim]);
+
+  const handleRefreshDailyMission = useCallback(
+    (slotIndex: number, useRewardedAd: boolean) => {
+      const validIdx = Math.max(0, Math.min(2, slotIndex)) as 0 | 1 | 2;
+      const executeRefresh = (isAd: boolean) => {
+        const synced = getSyncedSaveForRetentionClaim();
+        const res = refreshDailyMissionSlot(synced, validIdx, isAd);
+        if (res.refreshed) {
+          applyRetentionRewardToSaveAndSim(res.updatedSave, 0, 0);
+          soundFX.playCoin();
+        }
+      };
+      if (useRewardedAd) {
+        adManager.showRewardedVideoAd('SUPPLY_DROP', () => {
+          executeRefresh(true);
+        });
+      } else {
+        executeRefresh(false);
+      }
+    },
+    [applyRetentionRewardToSaveAndSim, getSyncedSaveForRetentionClaim]
+  );
+
+  const handleClaimAchievement = useCallback(
+    (achievementId: string) => {
+      const synced = getSyncedSaveForRetentionClaim();
+      const res = claimAchievementReward(synced, achievementId);
+      if (res.claimed) {
+        applyRetentionRewardToSaveAndSim(
+          res.updatedSave,
+          res.coinsGranted,
+          res.genesGranted
+        );
+      }
+    },
+    [applyRetentionRewardToSaveAndSim, getSyncedSaveForRetentionClaim]
+  );
+
+  const handleClaimAllRetention = useCallback(() => {
+    const synced = getSyncedSaveForRetentionClaim();
+    const res = claimAllReadyRetentionRewards(synced);
+    if (res.claimedCount > 0) {
+      applyRetentionRewardToSaveAndSim(
+        res.updatedSave,
+        res.totalCoinsGranted,
+        res.totalGenesGranted
+      );
+    }
+  }, [applyRetentionRewardToSaveAndSim, getSyncedSaveForRetentionClaim]);
+
   // Keyboard Listeners (WASD / Arrows / Space / E / P / M / Enter)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (simAdRef.current?.active || adManager.isAdInFlight()) return;
+
+      if (e.code === 'Escape' && showMissionsModalRef.current) {
+        e.preventDefault();
+        setShowMissionsModal(false);
+        return;
+      }
 
       if (e.code === 'Escape' && showAtlasModalRef.current) {
         e.preventDefault();
@@ -1470,6 +1663,7 @@ export default function App() {
       gameStateRef,
       metaSaveRef,
       showAtlasModalRef,
+      showMissionsModalRef,
       simAdRef,
       tutorialStepRef,
       tutorialBoostAccumRef,
@@ -1671,10 +1865,14 @@ export default function App() {
     setLang((prev) => (prev === 'zh' ? 'en' : 'zh'));
   };
 
-  const toggleMute = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.currentTarget.blur();
+  const handleToggleMute = useCallback(() => {
     const muted = soundFX.toggleMute();
     setIsMuted(muted);
+  }, []);
+
+  const toggleMute = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    handleToggleMute();
   };
 
   const handleDebugMaxPreysChange = useCallback((nextVal: number) => {
@@ -1733,6 +1931,15 @@ export default function App() {
   const supplyDropReward = getScaledSupplyDropReward(
     getMaxUnlockedRowFromSave(metaSave.unlockedSharkIds)
   );
+  const activeBgmDecision = resolveActiveBgmTheme({
+    gameState,
+    depthMeters: hudState.depth,
+    frenzyTimer: hudState.frenzyTimer,
+    isAdPlaying: Boolean(simAd?.active) || adManager.isAdInFlight(),
+    isModalPaused: showAtlasModal || showMissionsModal,
+    muted: isMuted,
+  });
+  const activeBgmMeta = BGM_THEME_META[activeBgmDecision.theme];
 
   return (
     <main className="fixed inset-0 w-full h-full overflow-hidden select-none bg-slate-950">
@@ -1788,8 +1995,15 @@ export default function App() {
         t={t}
         gameState={gameState}
         unlockedTotalCount={unlockedTotalCount}
+        unclaimedRetentionCount={
+          getUnclaimedRetentionBadgeCount(metaSave).totalReady
+        }
         trialTargetForm={trialTargetForm}
+        isMuted={isMuted}
+        activeBgmMeta={activeBgmMeta}
+        onToggleMute={handleToggleMute}
         setShowAtlasModal={setShowAtlasModal}
+        setShowMissionsModal={setShowMissionsModal}
         startNewRun={startNewRun}
         handleTrialSharkAd={handleTrialSharkAd}
       />
@@ -1802,8 +2016,12 @@ export default function App() {
         gameStateRef={gameStateRef}
         setGameState={setGameState}
         setShowAtlasModal={setShowAtlasModal}
+        setShowMissionsModal={setShowMissionsModal}
         showDebugPanel={showDebugPanel}
         setShowDebugPanel={setShowDebugPanel}
+        isMuted={isMuted}
+        activeBgmMeta={activeBgmMeta}
+        onToggleMute={handleToggleMute}
         tutorialStep={tutorialStep}
         tutorialEatProgress={tutorialEatProgress}
         skipTutorialOnboarding={skipTutorialOnboarding}
@@ -1860,6 +2078,30 @@ export default function App() {
         );
       })()}
 
+      {/* 3B. Daily Missions & Milestone Achievements Modal */}
+      {showMissionsModal && (
+        <MissionsAndAchievementsModal
+          lang={lang}
+          metaSave={metaSave}
+          liveRunCoins={
+            gameState === 'playing' || gameState === 'paused'
+              ? hudState.coins
+              : metaSave.bankedCoins
+          }
+          liveRunGenes={
+            gameState === 'playing' || gameState === 'paused'
+              ? hudState.genes
+              : metaSave.bankedGenes
+          }
+          onClaimDailyMission={handleClaimDailyMission}
+          onClaimDailyBonusChest={handleClaimDailyBonusChest}
+          onRefreshDailyMission={handleRefreshDailyMission}
+          onClaimAchievement={handleClaimAchievement}
+          onClaimAll={handleClaimAllRetention}
+          onClose={() => setShowMissionsModal(false)}
+        />
+      )}
+
       {/* 4. Pause Modal */}
       <PauseModalOverlay
         lang={lang}
@@ -1867,7 +2109,9 @@ export default function App() {
         gameState={gameState}
         setGameState={setGameState}
         setShowAtlasModal={setShowAtlasModal}
+        setShowMissionsModal={setShowMissionsModal}
         isMuted={isMuted}
+        activeBgmMeta={activeBgmMeta}
         replayTutorialOnboarding={replayTutorialOnboarding}
         hudState={hudState}
         startNewRun={startNewRun}
@@ -1884,6 +2128,7 @@ export default function App() {
         setGameState={setGameState}
         metaSave={metaSave}
         setShowAtlasModal={setShowAtlasModal}
+        setShowMissionsModal={setShowMissionsModal}
         reviveOffered={reviveOffered}
         setReviveOffered={setReviveOffered}
         settlementDoubled={settlementDoubled}

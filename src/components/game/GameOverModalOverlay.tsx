@@ -28,6 +28,7 @@ export interface GameOverModalOverlayProps {
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   metaSave: SharkMetaSaveData;
   setShowAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowMissionsModal: React.Dispatch<React.SetStateAction<boolean>>;
   reviveOffered: boolean;
   setReviveOffered: React.Dispatch<React.SetStateAction<boolean>>;
   settlementDoubled: boolean;
@@ -48,6 +49,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
   setGameState,
   metaSave,
   setShowAtlasModal,
+  setShowMissionsModal,
   reviveOffered,
   setReviveOffered,
   settlementDoubled,
@@ -453,17 +455,29 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                       : `Trial · ${trialTargetForm.nameEn}`}
                   </UiSettingButton>
 
-                  {/* Row 5: 2-Column Evolution / Upgrade + Return to Main Menu */}
-                  <div className="grid grid-cols-2 grid-rows-[minmax(0,1fr)] gap-[2.2cqw] w-full h-[12.6%] shrink-0 overflow-hidden">
+                  {/* Row 5: 3-Column Evolution / Missions & Achievements / Return to Main Menu */}
+                  <div className="grid grid-cols-3 grid-rows-[minmax(0,1fr)] gap-[1.5cqw] w-full h-[12.6%] shrink-0 overflow-hidden">
                     <UiSettingButton
                       settingKey="SETTING_BTN_LANG"
                       customIconKey="UI_ICON_GENE"
                       dataTestId="settlement-evolve-btn"
                       onClick={() => setShowAtlasModal(true)}
                       className="w-full h-full"
-                      labelClassName="text-[2.25cqw]"
+                      labelClassName="text-[2.05cqw]"
                     >
                       {lang === 'zh' ? '进化 / 强化' : 'Evolution'}
+                    </UiSettingButton>
+
+                    <UiSettingButton
+                      settingKey="SETTING_BTN_TUTORIAL"
+                      dataTestId="settlement-missions-btn"
+                      onClick={() => setShowMissionsModal(true)}
+                      className="w-full h-full"
+                      labelClassName="text-[2.05cqw]"
+                    >
+                      {lang === 'zh'
+                        ? `任务 / 成就${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`
+                        : `Missions${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`}
                     </UiSettingButton>
 
                     <UiSettingButton
@@ -471,7 +485,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                       dataTestId="settlement-main-menu-btn"
                       onClick={() => setGameState('title')}
                       className="w-full h-full"
-                      labelClassName="text-[2.25cqw]"
+                      labelClassName="text-[2.05cqw]"
                     >
                       {lang === 'zh' ? '返回主界面' : 'Main Menu'}
                     </UiSettingButton>

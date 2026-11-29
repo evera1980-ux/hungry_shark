@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "dailyMissions": {
+    "freeRefreshesPerDay": 1,
+    "adRefreshesPerDay": 3,
+    "rewardsByGeneration": [
+      {
+        "generation": 1,
+        "slot1": { "coins": 40, "genes": 3 },
+        "slot2": { "coins": 60, "genes": 5 },
+        "slot3": { "coins": 100, "genes": 8 },
+        "bonusChest": { "coins": 120, "genes": 14 }
+      },
+      {
+        "generation": 2,
+        "slot1": { "coins": 110, "genes": 9 },
+        "slot2": { "coins": 165, "genes": 14 },
+        "slot3": { "coins": 275, "genes": 22 },
+        "bonusChest": { "coins": 330, "genes": 35 }
+      },
+      {
+        "generation": 3,
+        "slot1": { "coins": 280, "genes": 22 },
+        "slot2": { "coins": 420, "genes": 33 },
+        "slot3": { "coins": 700, "genes": 55 },
+        "bonusChest": { "coins": 840, "genes": 90 }
+      },
+      {
+        "generation": 4,
+        "slot1": { "coins": 700, "genes": 55 },
+        "slot2": { "coins": 1050, "genes": 80 },
+        "slot3": { "coins": 1750, "genes": 135 },
+        "bonusChest": { "coins": 2100, "genes": 210 }
+      },
+      {
+        "generation": 5,
+        "slot1": { "coins": 1600, "genes": 120 },
+        "slot2": { "coins": 2400, "genes": 180 },
+        "slot3": { "coins": 4000, "genes": 300 },
+        "bonusChest": { "coins": 4800, "genes": 480 }
+      },
+      {
+        "generation": 6,
+        "slot1": { "coins": 3200, "genes": 230 },
+        "slot2": { "coins": 4800, "genes": 345 },
+        "slot3": { "coins": 8000, "genes": 575 },
+        "bonusChest": { "coins": 9600, "genes": 950 }
+      }
+    ],
+    "templates": [
+      {
+        "id": "DM_DEVOUR_COUNT",
+        "slotTier": 1,
+        "metric": "DEVOUR_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_BOUNTY_TARGET",
+        "nameZh": "深海狂鲨",
+        "nameEn": "Feeding Frenzy",
+        "descZh": "在正式海域累计吞噬 {target} 条海洋生物",
+        "descEn": "Devour {target} marine prey in formal runs",
+        "targetsByGen": [45, 70, 100, 130, 160, 200]
+      },
+      {
+        "id": "DM_REACH_DEPTH",
+        "slotTier": 1,
+        "metric": "RUN_DEPTH_M",
+        "mode": "HIGH_WATERMARK",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_COMPASS_DEPTH",
+        "nameZh": "潜入幽暗",
+        "nameEn": "Into the Deep",
+        "descZh": "在单局正式狩猎中下潜达到 {target}m 水深",
+        "descEn": "Dive to a depth of {target}m in a formal run",
+        "targetsByGen": [180, 450, 1200, 2800, 4800, 7200]
+      },
+      {
+        "id": "DM_IN_RUN_LEVEL",
+        "slotTier": 1,
+        "metric": "RUN_LEVEL",
+        "mode": "HIGH_WATERMARK",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_BTN_GENE_SURGE",
+        "nameZh": "急速蜕变",
+        "nameEn": "Rapid Growth",
+        "descZh": "在单局正式狩猎中成长达到 Lv.{target}",
+        "descEn": "Reach in-run Lv.{target} during a formal run",
+        "targetsByGen": [4, 5, 6, 7, 8, 9]
+      },
+      {
+        "id": "DM_BOUNTY_HUNT",
+        "slotTier": 2,
+        "metric": "BOUNTY_COMPLETED",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_BOUNTY_TARGET",
+        "nameZh": "悬赏猎人",
+        "nameEn": "Bounty Hunter",
+        "descZh": "累计完成 {target} 次局内悬赏猎杀目标",
+        "descEn": "Complete {target} in-run target bounties",
+        "targetsByGen": [1, 2, 2, 3, 3, 4]
+      },
+      {
+        "id": "DM_ARMOR_CRUSH",
+        "slotTier": 2,
+        "metric": "ARMOR_CRUSH_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_BTN_BOOST",
+        "nameZh": "破甲重锤",
+        "nameEn": "Armor Breaker",
+        "descZh": "使用冲刺破甲累计击杀 {target} 条大型猎物",
+        "descEn": "Crush {target} armored prey using dash boost",
+        "targetsByGen": [3, 5, 8, 10, 14, 18]
+      },
+      {
+        "id": "DM_GOLDEN_HUNT",
+        "slotTier": 2,
+        "metric": "GOLDEN_EATEN_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_COIN",
+        "nameZh": "淘金热潮",
+        "nameEn": "Gold Rush",
+        "descZh": "累计吞噬 {target} 条黄金变异生物",
+        "descEn": "Devour {target} Golden Mutant prey",
+        "targetsByGen": [3, 5, 6, 8, 10, 12]
+      },
+      {
+        "id": "DM_GOLD_FRENZY",
+        "slotTier": 3,
+        "metric": "FRENZY_TRIGGERED_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_BTN_GOLD_FRENZY",
+        "nameZh": "黄金狂暴",
+        "nameEn": "Golden Overdrive",
+        "descZh": "在正式狩猎中累计触发 {target} 次黄金狂暴",
+        "descEn": "Trigger Gold Frenzy {target} times in formal runs",
+        "targetsByGen": [1, 1, 2, 2, 3, 3]
+      },
+      {
+        "id": "DM_MAX_COMBO",
+        "slotTier": 3,
+        "metric": "RUN_MAX_COMBO",
+        "mode": "HIGH_WATERMARK",
+        "minRequiredGen": 1,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_SCORE_TROPHY",
+        "nameZh": "嗜血连击",
+        "nameEn": "Bloodthirsty Combo",
+        "descZh": "在单局正式狩猎中达成 {target} 连击",
+        "descEn": "Reach a {target}x devour combo in a formal run",
+        "targetsByGen": [12, 16, 20, 24, 28, 32]
+      },
+      {
+        "id": "DM_BEHEMOTH_SLAY",
+        "slotTier": 3,
+        "metric": "BEHEMOTH_EATEN_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 2,
+        "minRequiredBodyLengthM": 0,
+        "iconKey": "UI_ICON_DANGER_SKULL",
+        "nameZh": "巨兽克星",
+        "nameEn": "Behemoth Slayer",
+        "descZh": "在暮光或深渊带累计击败 {target} 头深渊变异巨兽",
+        "descEn": "Slay {target} Abyss Behemoth mutants in deep waters",
+        "targetsByGen": [1, 2, 3, 5, 7, 10]
+      },
+      {
+        "id": "DM_SHATTER_TERRACE",
+        "slotTier": 3,
+        "metric": "TERRACE_SHATTER_COUNT",
+        "mode": "ACCUMULATE",
+        "minRequiredGen": 3,
+        "minRequiredBodyLengthM": 8.0,
+        "iconKey": "UI_BTN_BODY_UPGRADE",
+        "nameZh": "破壁巨兽",
+        "nameEn": "Reef Shatterer",
+        "descZh": "驾驶巨型鲨鱼累计撞碎 {target} 处浅海阶梯岩层",
+        "descEn": "Shatter {target} shallow seabed terrace shelves",
+        "targetsByGen": [3, 3, 3, 6, 10, 15]
+      }
+    ]
+  },
+  "achievements": [
+    {
+      "id": "ACH_UNLOCK_SHARKS",
+      "category": "COLLECTION",
+      "metric": "UNLOCKED_SHARKS_COUNT",
+      "iconKey": "UI_BTN_MORPH_EVOLVE",
+      "nameZh": "基因谱系学家",
+      "nameEn": "Genealogist of the Deep",
+      "descZh": "累计解锁 48 阶进化图谱中的鲨鱼形态 ({current}/{target})",
+      "descEn": "Unlock shark forms in the 48-tier evolution atlas ({current}/{target})",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 8, "coinReward": 450, "geneReward": 50 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 18, "coinReward": 1200, "geneReward": 140 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 32, "coinReward": 3200, "geneReward": 360 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 48, "coinReward": 8000, "geneReward": 900 }
+      ]
+    },
+    {
+      "id": "ACH_UPGRADE_LEVELS",
+      "category": "COLLECTION",
+      "metric": "TOTAL_UPGRADE_LEVELS",
+      "iconKey": "UI_BTN_BODY_UPGRADE",
+      "nameZh": "完美躯体锻造",
+      "nameEn": "Apex Body Forging",
+      "descZh": "全图谱已解锁鲨鱼的累计躯体强化总等级达到 {target} 级",
+      "descEn": "Reach {target} total shark body upgrade levels across all sharks",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 35, "coinReward": 450, "geneReward": 50 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 90, "coinReward": 1200, "geneReward": 130 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 200, "coinReward": 3000, "geneReward": 340 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 360, "coinReward": 7500, "geneReward": 850 }
+      ]
+    },
+    {
+      "id": "ACH_CROWN_COLLECTOR",
+      "category": "COLLECTION",
+      "metric": "TOTAL_MASTERY_CROWNS",
+      "iconKey": "UI_ICON_SCORE_TROPHY",
+      "nameZh": "深海王冠加冕",
+      "nameEn": "Crown Sovereign",
+      "descZh": "累计获得单鲨专精王冠达到 {target} 顶 (铜1/银2/金3)",
+      "descEn": "Earn {target} total Shark Mastery Crowns across the atlas",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 200, "geneReward": 20 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "coinReward": 600, "geneReward": 65 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "coinReward": 1500, "geneReward": 170 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 64, "coinReward": 3800, "geneReward": 420 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 120, "coinReward": 9000, "geneReward": 1000 }
+      ]
+    },
+    {
+      "id": "ACH_TOTAL_DEVOUR",
+      "category": "PREDATION",
+      "metric": "LIFETIME_PREY_EATEN",
+      "iconKey": "UI_ICON_BOUNTY_TARGET",
+      "nameZh": "无底深渊之口",
+      "nameEn": "Maw of the Abyss",
+      "descZh": "生涯累计吞噬 {target} 条海洋生物",
+      "descEn": "Devour {target} marine creatures across your career",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 100, "coinReward": 120, "geneReward": 12 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 500, "coinReward": 400, "geneReward": 45 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 1800, "coinReward": 1100, "geneReward": 120 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 5000, "coinReward": 2800, "geneReward": 310 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 12000, "coinReward": 7000, "geneReward": 780 }
+      ]
+    },
+    {
+      "id": "ACH_TOTAL_BOUNTIES",
+      "category": "PREDATION",
+      "metric": "LIFETIME_BOUNTIES_COMPLETED",
+      "iconKey": "UI_ICON_BOUNTY_TARGET",
+      "nameZh": "头号赏金猎手",
+      "nameEn": "Prime Bounty Hunter",
+      "descZh": "生涯累计完成 {target} 次局内悬赏目标",
+      "descEn": "Complete {target} target bounties across formal runs",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "coinReward": 450, "geneReward": 50 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "coinReward": 1200, "geneReward": 135 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 65, "coinReward": 3000, "geneReward": 340 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 130, "coinReward": 7500, "geneReward": 850 }
+      ]
+    },
+    {
+      "id": "ACH_GOLDEN_HUNTER",
+      "category": "PREDATION",
+      "metric": "LIFETIME_GOLDEN_EATEN",
+      "iconKey": "UI_ICON_COIN",
+      "nameZh": "黄金炼金术士",
+      "nameEn": "Golden Alchemist",
+      "descZh": "生涯累计吞噬 {target} 条黄金变异生物",
+      "descEn": "Devour {target} Golden Mutant creatures across your career",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "coinReward": 150, "geneReward": 18 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "coinReward": 450, "geneReward": 55 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 75, "coinReward": 1200, "geneReward": 140 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 180, "coinReward": 3000, "geneReward": 350 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 400, "coinReward": 7500, "geneReward": 880 }
+      ]
+    },
+    {
+      "id": "ACH_ARMOR_CRUSHER",
+      "category": "COMBAT",
+      "metric": "LIFETIME_ARMOR_CRUSHED",
+      "iconKey": "UI_BTN_BOOST",
+      "nameZh": "重装破甲狂潮",
+      "nameEn": "Juggernaut Crusher",
+      "descZh": "生涯累计使用冲刺破甲击杀 {target} 条大型猎物",
+      "descEn": "Crush {target} armored prey with boost dash attacks",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "coinReward": 450, "geneReward": 50 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 80, "coinReward": 1200, "geneReward": 135 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 220, "coinReward": 3000, "geneReward": 340 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 500, "coinReward": 7500, "geneReward": 850 }
+      ]
+    },
+    {
+      "id": "ACH_BEHEMOTH_SLAYER",
+      "category": "COMBAT",
+      "metric": "LIFETIME_BEHEMOTHS_EATEN",
+      "iconKey": "UI_ICON_DANGER_SKULL",
+      "nameZh": "深渊巨兽屠夫",
+      "nameEn": "Abyssal Behemoth Slayer",
+      "descZh": "生涯累计击败 {target} 头深渊变异巨兽",
+      "descEn": "Slay {target} Abyss Behemoth mutants across your career",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 180, "geneReward": 20 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "coinReward": 550, "geneReward": 60 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 40, "coinReward": 1400, "geneReward": 160 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 110, "coinReward": 3500, "geneReward": 400 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 260, "coinReward": 8500, "geneReward": 980 }
+      ]
+    },
+    {
+      "id": "ACH_FRENZY_UNLEASHED",
+      "category": "COMBAT",
+      "metric": "LIFETIME_FRENZIES_TRIGGERED",
+      "iconKey": "UI_BTN_GOLD_FRENZY",
+      "nameZh": "黄金狂热主宰",
+      "nameEn": "Lord of Gold Frenzy",
+      "descZh": "生涯累计触发 {target} 次黄金狂暴状态",
+      "descEn": "Unleash Gold Frenzy {target} times in formal runs",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "coinReward": 450, "geneReward": 50 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "coinReward": 1200, "geneReward": 130 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 75, "coinReward": 3000, "geneReward": 330 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 160, "coinReward": 7500, "geneReward": 820 }
+      ]
+    },
+    {
+      "id": "ACH_MAX_DEPTH",
+      "category": "EXPLORATION",
+      "metric": "BEST_DEPTH_REACHED_M",
+      "iconKey": "UI_ICON_COMPASS_DEPTH",
+      "nameZh": "万米海沟征服者",
+      "nameEn": "Hadal Trench Conqueror",
+      "descZh": "在正式海域下潜达到 {target}m 极限深度",
+      "descEn": "Reach a maximum ocean depth of {target}m in formal runs",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 200, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 1000, "coinReward": 500, "geneReward": 55 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 4000, "coinReward": 1400, "geneReward": 160 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 6000, "coinReward": 3600, "geneReward": 410 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 10000, "coinReward": 9000, "geneReward": 1050 }
+      ]
+    },
+    {
+      "id": "ACH_MAX_COMBO",
+      "category": "EXPLORATION",
+      "metric": "BEST_COMBO_REACHED",
+      "iconKey": "UI_ICON_SCORE_TROPHY",
+      "nameZh": "极速连杀风暴",
+      "nameEn": "Relentless Combo Storm",
+      "descZh": "在正式海域达成最高 {target} 连击吞噬纪录",
+      "descEn": "Achieve a {target}x devour combo streak in a formal run",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "coinReward": 120, "geneReward": 12 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 18, "coinReward": 400, "geneReward": 45 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "coinReward": 1100, "geneReward": 120 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 40, "coinReward": 2800, "geneReward": 310 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 55, "coinReward": 7000, "geneReward": 780 }
+      ]
+    },
+    {
+      "id": "ACH_TERRACE_BREAKER",
+      "category": "EXPLORATION",
+      "metric": "LIFETIME_TERRACES_SHATTERED",
+      "iconKey": "UI_BTN_BODY_UPGRADE",
+      "nameZh": "海床粉碎利维坦",
+      "nameEn": "Seabed Breaker Leviathan",
+      "descZh": "生涯累计撞碎 {target} 处浅海阶梯岩层",
+      "descEn": "Shatter {target} shallow seabed terrace shelves",
+      "tiers": [
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 150, "geneReward": 15 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 15, "coinReward": 500, "geneReward": 55 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 50, "coinReward": 1300, "geneReward": 145 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 140, "coinReward": 3200, "geneReward": 360 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 320, "coinReward": 8000, "geneReward": 900 }
+      ]
+    }
+  ]
+}

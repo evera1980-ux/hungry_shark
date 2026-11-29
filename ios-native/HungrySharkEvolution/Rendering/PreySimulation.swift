@@ -649,9 +649,11 @@ extension OceanGameScene {
             fontSize: (isArmorCrush || vm.comboCount >= 5) ? 15 : 13
         )
 
+        var bountyCompletedThisKill = 0
         if (!isArmorCrush || crushCfg.countTowardBounty) && p.config.id == vm.targetBountyPreyId {
             vm.targetBountyCaptured += 1
             if vm.targetBountyCaptured >= bountyCfg.requiredKills {
+                bountyCompletedThisKill = 1
                 let coinM = bountyCfg.applySharkYieldMultipliers ? stats.coinYieldMultiplier : 1.0
                 let geneM = bountyCfg.applySharkYieldMultipliers ? stats.geneYieldMultiplier : 1.0
                 let bCoins = max(1, Int(((bountyCfg.baseCoins + Double(p.config.tier) * bountyCfg.coinsPerTier) * coinM).rounded()))
@@ -674,6 +676,7 @@ extension OceanGameScene {
             }
         }
 
+        var frenzyTriggeredThisKill = 0
         if p.mutation == .GOLDEN_SWARM &&
            (!isArmorCrush || crushCfg.countTowardGoldenCharge) &&
            !vm.frenzyActive &&
@@ -681,6 +684,7 @@ extension OceanGameScene {
            vm.runSurvivalElapsedSec >= frenzyCfg.initProtectionSec {
             vm.goldenMutantCharge += 1
             if vm.goldenMutantCharge >= vm.goldenMutantNeed {
+                frenzyTriggeredThisKill = 1
                 vm.goldenMutantCharge = 0
                 vm.frenzyActive = true
                 vm.recomputeCurrentSharkStats()
@@ -697,6 +701,21 @@ extension OceanGameScene {
                 )
             }
         }
+
+        vm.recordRetentionDelta(
+            RunRetentionDelta(
+                preyEatenDelta: 1,
+                bountiesCompletedDelta: bountyCompletedThisKill,
+                goldenEatenDelta: p.mutation == .GOLDEN_SWARM ? 1 : 0,
+                armorCrushedDelta: isArmorCrush ? 1 : 0,
+                behemothsEatenDelta: p.mutation == .ABYSS_BEHEMOTH ? 1 : 0,
+                frenziesTriggeredDelta: frenzyTriggeredThisKill,
+                terracesShatteredDelta: 0,
+                currentRunDepthM: vm.runMaxDepth,
+                currentRunLevel: vm.inRunLevel,
+                currentRunMaxCombo: vm.runPeakCombo
+            )
+        )
 
         if vm.onboardingStep == .EAT_SMALL_FISH {
             vm.onboardingEatCount += 1

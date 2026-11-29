@@ -16,6 +16,11 @@ import {
   getSharkUpgradeGeneCost,
   SharkMetaSaveData,
 } from '../sharkEvolutionConfig';
+import {
+  getUnclaimedRetentionBadgeCount,
+  RetentionToastNotification,
+  RunRetentionDelta,
+} from '../retentionSystem';
 import { AdPlacement } from '../adManager';
 import { PreyEntity } from '../canvasRenderer';
 import { infiniteWorldManager } from '../infiniteWorldManager';
@@ -114,6 +119,11 @@ export interface EconomyUsesState {
   runGenesEarned: number;
   settlementDoubled: boolean;
   announcedCrownTier: number;
+  pendingRetentionDelta: RunRetentionDelta;
+  activeRetentionToast: {
+    notification: RetentionToastNotification;
+    expiresAtMs: number;
+  } | null;
 }
 
 export interface HudStateSnapshot {
@@ -156,6 +166,8 @@ export interface HudStateSnapshot {
   heatLevel: number;
   masteryCrownTier: number;
   deepDivePromptMeters: number | null;
+  unclaimedRetentionCount: number;
+  retentionToast: RetentionToastNotification | null;
 }
 
 export interface SharkSimState {
@@ -254,6 +266,7 @@ export interface SimEngineHost {
   gameStateRef: { current: GameState };
   metaSaveRef: { current: SharkMetaSaveData };
   showAtlasModalRef: { current: boolean };
+  showMissionsModalRef?: { current: boolean };
   simAdRef: { current: SimulatedAdState | null };
   tutorialStepRef: { current: TutorialStep };
   tutorialBoostAccumRef: { current: number };
@@ -377,6 +390,8 @@ export function createInitialHudState(initialSave: SharkMetaSaveData): HudStateS
     heatLevel: 0,
     masteryCrownTier: initialSave.sharkMasteryTiers?.[activeForm.id] ?? 0,
     deepDivePromptMeters: null,
+    unclaimedRetentionCount: getUnclaimedRetentionBadgeCount(initialSave).totalReady,
+    retentionToast: null,
   };
 }
 

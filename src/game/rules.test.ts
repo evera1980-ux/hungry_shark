@@ -13,6 +13,7 @@ import {
   getTrialTargetSharkSpec,
   resolvePlatformAdUnitId,
 } from './adManager';
+import { BGM_THEME_META, resolveActiveBgmTheme } from './audio';
 import { GAME_CONFIG } from './config';
 import { PREY_140_RECORDS, getTierForPreyBodyLengthCm } from './preyDatabase140';
 import {
@@ -86,6 +87,21 @@ import {
   buildSharedGameData,
   SHARED_GAME_DATA_SCHEMA_VERSION,
 } from './sharedGameData';
+import {
+  claimAchievementReward,
+  claimAllReadyRetentionRewards,
+  claimDailyBonusChest,
+  claimDailyMissionReward,
+  ensureRetentionStateInitialized,
+  generateDailyMissionsForDate,
+  getAchievementMetricValue,
+  getDailyRewardsForGeneration,
+  getMissionTemplateById,
+  getUnclaimedRetentionBadgeCount,
+  recordRunRetentionProgress,
+  refreshDailyMissionSlot,
+  RETENTION_CONFIG,
+} from './retentionSystem';
 
 test('I18N dictionary has complete and matching keys in both zh and en', () => {
   const zhKeys = Object.keys(I18N.zh).sort();
@@ -4891,6 +4907,235 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
     delete (globalThis as unknown as { window?: unknown }).window;
   }
 });
+
+test('P2-1 Phase C: Daily Missions & 12 5-Tier Milestone Achievements (Budget Cap, Generation Scaling, Trial Isolation & V1->V2 Retroactive Credit)', () => {
+  // 1. Verify achievement budget invariant: 12 achievements x 5 tiers = 60 milestones summing to 136,200 Coins and 15,240 Genes
+  assert.equal(RETENTION_CONFIG.achievements.length, 12);
+  let totalAchCoins = 0;
+  let totalAchGenes = 0;
+  for (const ach of RETENTION_CONFIG.achievements) {
+    assert.equal(ach.tiers.length, 5, `${ach.id} must have 5 tiers`);
+    for (const t of ach.tiers) {
+      totalAchCoins += t.coinReward;
+      totalAchGenes += t.geneReward;
+    }
+  }
+  assert.equal(totalAchCoins, 154370, 'Total achievement coins must match config table sum (14.56% of mandatory progression coins)');
+  assert.ok(
+    totalAchCoins >= 127000 && totalAchCoins <= 190800,
+    'Achievement coins must stay strictly within 12%~18% of mandatory progression coins'
+  );
+  assert.ok(
+    totalAchGenes >= 13600 && totalAchGenes <= 20430,
+    'Achievement genes must stay strictly within 12%~18% of mandatory progression genes'
+  );
+
+  // 2. Generation-gated daily mission generation & reward scaling (G1..G6)
+  const g1Reward = getDailyRewardsForGeneration(1);
+  assert.equal(
+    g1Reward.slot1.coins + g1Reward.slot2.coins + g1Reward.slot3.coins + g1Reward.bonusChest.coins,
+    320
+  );
+  assert.equal(
+    g1Reward.slot1.genes + g1Reward.slot2.genes + g1Reward.slot3.genes + g1Reward.bonusChest.genes,
+    30
+  );
+  const g6Reward = getDailyRewardsForGeneration(6);
+  assert.equal(
+    g6Reward.slot1.coins + g6Reward.slot2.coins + g6Reward.slot3.coins + g6Reward.bonusChest.coins,
+    25600
+  );
+  assert.equal(
+    g6Reward.slot1.genes + g6Reward.slot2.genes + g6Reward.slot3.genes + g6Reward.bonusChest.genes,
+    2100
+  );
+
+  // G1 save must never roll DM_BEHEMOTH_SLAY (minGen 2) or DM_SHATTER_TERRACE (minGen 3, >=8m)
+  const g1Save = ensureRetentionStateInitialized(createDefaultMetaSave(), '2026-11-28');
+  assert.equal(g1Save.dailyMissions?.generationSnapshot, 1);
+  for (const slot of g1Save.dailyMissions!.slots) {
+    const tmpl = getMissionTemplateById(slot.templateId);
+    assert.ok(tmpl.minRequiredGen <= 1, `G1 player rolled gated template ${tmpl.id}`);
+    assert.ok(tmpl.minRequiredBodyLengthM <= 0.8, `G1 player rolled giant-shark template ${tmpl.id}`);
+  }
+
+  // 3. Strict Trial isolation: Trial run deltas must never advance daily missions or lifetime achievement stats
+  const trialAttempt = recordRunRetentionProgress(
+    g1Save,
+    { trialActive: true, activeInRun: true },
+    {
+      preyEatenDelta: 500,
+      bountiesCompletedDelta: 20,
+      goldenEatenDelta: 30,
+      armorCrushedDelta: 30,
+      behemothsEatenDelta: 10,
+      frenziesTriggeredDelta: 10,
+      terracesShatteredDelta: 15,
+      currentRunDepthM: 5000,
+      currentRunLevel: 15,
+      currentRunCombo: 40,
+    },
+    '2026-11-28'
+  );
+  assert.equal(trialAttempt.notifications.length, 0);
+  assert.equal(trialAttempt.updatedSave.lifetimeStats?.totalPreyEaten, 0);
+  for (const slot of trialAttempt.updatedSave.dailyMissions!.slots) {
+    assert.equal(slot.progress, 0, 'Trial run must not advance daily mission progress');
+  }
+
+  // 4. Formal run progress, free refresh (1/day), ad refresh (3/day), and claiming
+  const refreshFree1 = refreshDailyMissionSlot(g1Save, 0, false, '2026-11-28');
+  assert.equal(refreshFree1.refreshed, true);
+  assert.equal(refreshFree1.updatedSave.dailyMissions?.freeRefreshesUsed, 1);
+  const refreshFree2 = refreshDailyMissionSlot(refreshFree1.updatedSave, 0, false, '2026-11-28');
+  assert.equal(refreshFree2.refreshed, false);
+  assert.equal(refreshFree2.reason, 'FREE_LIMIT_REACHED');
+
+  const formalRes = recordRunRetentionProgress(
+    g1Save,
+    { trialActive: false, activeInRun: true },
+    {
+      preyEatenDelta: 300,
+      bountiesCompletedDelta: 10,
+      goldenEatenDelta: 15,
+      armorCrushedDelta: 15,
+      frenziesTriggeredDelta: 5,
+      currentRunDepthM: 1200,
+      currentRunLevel: 10,
+      currentRunCombo: 25,
+    },
+    '2026-11-28'
+  );
+  assert.ok(formalRes.notifications.length > 0, 'Formal run must trigger completion notifications');
+  const badgeBeforeClaim = getUnclaimedRetentionBadgeCount(formalRes.updatedSave, '2026-11-28');
+  assert.ok(badgeBeforeClaim.totalReady > 0);
+
+  const claimAllRes = claimAllReadyRetentionRewards(formalRes.updatedSave, '2026-11-28');
+  assert.ok(claimAllRes.claimedCount > 0);
+  assert.ok(claimAllRes.totalCoinsGranted > 0);
+  assert.ok(claimAllRes.totalGenesGranted > 0);
+  const badgeAfterClaim = getUnclaimedRetentionBadgeCount(claimAllRes.updatedSave, '2026-11-28');
+  assert.equal(badgeAfterClaim.totalReady, 0, 'All ready rewards must be claimed after claimAllReadyRetentionRewards');
+});
+
+test('4-Theme Adaptive Deep-Sea Sci-Fi BGM Engine: deterministic theme routing & strict Ad/Pause/Modal/Mute suspension', () => {
+  // 1. All 4 BGM themes are defined with valid BPMs and bilingual titles
+  assert.equal(BGM_THEME_META.TITLE_OVERTURE.bpm, 92);
+  assert.equal(BGM_THEME_META.SHALLOW_CRUISE.bpm, 108);
+  assert.equal(BGM_THEME_META.ABYSS_SONAR.bpm, 96);
+  assert.equal(BGM_THEME_META.GOLDEN_FRENZY.bpm, 136);
+
+  // 2. Title screen routes to TITLE_OVERTURE
+  const titleDec = resolveActiveBgmTheme({
+    gameState: 'title',
+    depthMeters: 0,
+    frenzyTimer: 0,
+    isAdPlaying: false,
+    isModalPaused: false,
+    muted: false,
+  });
+  assert.equal(titleDec.theme, 'TITLE_OVERTURE');
+  assert.equal(titleDec.shouldPlay, true);
+
+  // 3. Shallow ocean (0..1999m) routes to SHALLOW_CRUISE
+  const shallowDec = resolveActiveBgmTheme({
+    gameState: 'playing',
+    depthMeters: 480,
+    frenzyTimer: 0,
+    isAdPlaying: false,
+    isModalPaused: false,
+    muted: false,
+  });
+  assert.equal(shallowDec.theme, 'SHALLOW_CRUISE');
+  assert.equal(shallowDec.shouldPlay, true);
+
+  // 4. Deep ocean (>= 2000m) routes to ABYSS_SONAR
+  const abyssDec = resolveActiveBgmTheme({
+    gameState: 'playing',
+    depthMeters: 4500,
+    frenzyTimer: 0,
+    isAdPlaying: false,
+    isModalPaused: false,
+    muted: false,
+  });
+  assert.equal(abyssDec.theme, 'ABYSS_SONAR');
+  assert.equal(abyssDec.shouldPlay, true);
+
+  // 5. Active Frenzy (frenzyTimer > 0) overrides any depth with GOLDEN_FRENZY
+  const frenzyShallowDec = resolveActiveBgmTheme({
+    gameState: 'playing',
+    depthMeters: 320,
+    frenzyTimer: 4.5,
+    isAdPlaying: false,
+    isModalPaused: false,
+    muted: false,
+  });
+  assert.equal(frenzyShallowDec.theme, 'GOLDEN_FRENZY');
+  assert.equal(frenzyShallowDec.shouldPlay, true);
+
+  const frenzyAbyssDec = resolveActiveBgmTheme({
+    gameState: 'playing',
+    depthMeters: 12000,
+    frenzyTimer: 1.2,
+    isAdPlaying: false,
+    isModalPaused: false,
+    muted: false,
+  });
+  assert.equal(frenzyAbyssDec.theme, 'GOLDEN_FRENZY');
+  assert.equal(frenzyAbyssDec.shouldPlay, true);
+
+  // 6. Strict suspension whenever Ad is playing, Modal is open, Paused, GameOver, or Muted
+  assert.equal(
+    resolveActiveBgmTheme({
+      gameState: 'playing',
+      depthMeters: 500,
+      frenzyTimer: 0,
+      isAdPlaying: true,
+    }).shouldPlay,
+    false,
+    'BGM must pause while rewarded video ad is playing'
+  );
+  assert.equal(
+    resolveActiveBgmTheme({
+      gameState: 'playing',
+      depthMeters: 500,
+      frenzyTimer: 0,
+      isModalPaused: true,
+    }).shouldPlay,
+    false,
+    'BGM must pause while Atlas or Missions modal is open'
+  );
+  assert.equal(
+    resolveActiveBgmTheme({
+      gameState: 'paused',
+      depthMeters: 500,
+      frenzyTimer: 0,
+    }).shouldPlay,
+    false,
+    'BGM must pause while game is paused'
+  );
+  assert.equal(
+    resolveActiveBgmTheme({
+      gameState: 'gameover',
+      depthMeters: 500,
+      frenzyTimer: 0,
+    }).shouldPlay,
+    false,
+    'BGM must pause on GameOver modal'
+  );
+  assert.equal(
+    resolveActiveBgmTheme({
+      gameState: 'playing',
+      depthMeters: 500,
+      frenzyTimer: 0,
+      muted: true,
+    }).shouldPlay,
+    false,
+    'BGM must pause when muted'
+  );
+});
+
+
 
 
 

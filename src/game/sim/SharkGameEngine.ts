@@ -88,6 +88,7 @@ export class SharkGameEngine {
       this.host.gameStateRef.current === 'paused' ||
       this.host.gameStateRef.current === 'gameover' ||
       Boolean(this.host.showAtlasModalRef.current) ||
+      Boolean(this.host.showMissionsModalRef?.current) ||
       isAdActive;
 
     const effectiveDt = isPausedOrOverlay ? 0 : dt;

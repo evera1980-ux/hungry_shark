@@ -22,6 +22,7 @@ public final class GameViewModel: ObservableObject {
     @Published public var biteTier: Int = 1
     @Published public var frenzyActive: Bool = false
     @Published public var showEvolutionAtlas: Bool = false
+    @Published public var showMissionsSheet: Bool = false
     @Published public var goldOverdriveUseCount: Int = 0
     @Published public var geneSurgeUseCount: Int = 0
 
@@ -163,10 +164,11 @@ public final class GameViewModel: ObservableObject {
         GADInfoPlistRuntimePatch.installIfNeeded()
         if let data = userDefaults.data(forKey: saveKey),
            let decoded = try? JSONDecoder().decode(SharkMetaSaveData.self, from: data) {
-            self.save = decoded
+            self.save = GameRules.ensureRetentionStateInitialized(save: decoded)
         } else {
             self.save = SharkMetaSaveData.createDefault()
         }
+        persistSave()
         if userDefaults.bool(forKey: onboardingDoneKey) {
             self.onboardingStep = .DONE
         }
@@ -485,6 +487,15 @@ public final class GameViewModel: ObservableObject {
                 save.bankedGenes += settlement.totalBonusGenes
             }
         }
+        save = GameRules.recordRunRetentionProgress(
+            save: save,
+            runContext: permanentProgressContext,
+            delta: RunRetentionDelta(
+                currentRunDepthM: runMaxDepth,
+                currentRunLevel: inRunLevel,
+                currentRunMaxCombo: runPeakCombo
+            )
+        )
         lastMasterySettlement = settlement
         persistSave()
         if eligibility.allowRunRecords && GoogleAdMobManager.shared.canShowInterstitial(totalRunsCompleted: save.totalRuns) {
@@ -529,6 +540,12 @@ public final class GameViewModel: ObservableObject {
         guard save.bankedCoins >= cost, (!frenzyActive || !skillCfg.blockWhileFrenzy) else { return }
         save.bankedCoins -= cost
         goldOverdriveUseCount += 1
+        recordRetentionDelta(RunRetentionDelta(
+            frenziesTriggeredDelta: 1,
+            currentRunDepthM: runMaxDepth,
+            currentRunLevel: inRunLevel,
+            currentRunMaxCombo: runPeakCombo
+        ))
         frenzyActive = true
         frenzyCooldownRemaining = 0.0
         recomputeCurrentSharkStats()
@@ -782,5 +799,100 @@ public final class GameViewModel: ObservableObject {
             startNewRun(trialSharkId: showcase.id)
         }
         playSuccessSound()
+    }
+
+    // MARK: - Daily Missions & Milestone Achievements Actions
+    public var unclaimedRetentionCount: Int {
+        GameRules.getUnclaimedRetentionBadgeCount(save: save).totalReady
+    }
+
+    public func recordRetentionDelta(_ delta: RunRetentionDelta) {
+        let next = GameRules.recordRunRetentionProgress(
+            save: save,
+            runContext: permanentProgressContext,
+            delta: delta
+        )
+        save = next
+        persistSave()
+    }
+
+    public func claimDailyMission(slotIndex: Int) {
+        let res = GameRules.claimDailyMissionReward(save: save, slotIndex: slotIndex)
+        if res.claimed {
+            save = res.updatedSave
+            persistSave()
+            playSuccessSound()
+        }
+    }
+
+    public func claimDailyBonusChest() {
+        let res = GameRules.claimDailyBonusChest(save: save)
+        if res.claimed {
+            save = res.updatedSave
+            persistSave()
+            playSuccessSound()
+        }
+    }
+
+    public func refreshDailyMission(slotIndex: Int, useRewardedAd: Bool) {
+        if useRewardedAd {
+            GoogleAdMobManager.shared.showRewardedAd(
+                kind: .SUPPLY_DROP,
+                onReward: { [weak self] in
+                    guard let self = self else { return }
+                    let res = GameRules.refreshDailyMissionSlot(
+                        save: self.save,
+                        slotIndex: slotIndex,
+                        useRewardedAd: true
+                    )
+                    if res.refreshed {
+                        self.save = res.updatedSave
+                        self.persistSave()
+                        self.playUiTick()
+                    }
+                },
+                onUnavailable: { [weak self] in
+                    guard let self = self else { return }
+                    self.adUnavailableMessage = self.lang == "zh"
+                        ? "暂时没有可用的广告，请稍后再试"
+                        : "No ads currently available. Please try again later."
+                },
+                onCooldown: { [weak self] seconds in
+                    guard let self = self else { return }
+                    self.adUnavailableMessage = self.lang == "zh"
+                        ? "冷却中，请 \(seconds) 秒后再试"
+                        : "Please try again in \(seconds)s."
+                }
+            )
+        } else {
+            let res = GameRules.refreshDailyMissionSlot(
+                save: save,
+                slotIndex: slotIndex,
+                useRewardedAd: false
+            )
+            if res.refreshed {
+                save = res.updatedSave
+                persistSave()
+                playUiTick()
+            }
+        }
+    }
+
+    public func claimAchievement(achievementId: String) {
+        let res = GameRules.claimAchievementReward(save: save, achievementId: achievementId)
+        if res.claimed {
+            save = res.updatedSave
+            persistSave()
+            playSuccessSound()
+        }
+    }
+
+    public func claimAllRetentionRewards() {
+        let res = GameRules.claimAllReadyRetentionRewards(save: save)
+        if res.count > 0 {
+            save = res.updatedSave
+            persistSave()
+            playSuccessSound()
+        }
     }
 }

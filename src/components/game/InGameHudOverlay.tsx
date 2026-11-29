@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { BgmThemeMeta } from '../../game/audio';
 import { Lang } from '../../game/i18n';
 import { SharkFormConfig } from '../../game/sharkEvolutionConfig';
 import {
@@ -23,8 +24,12 @@ export interface InGameHudOverlayProps {
   gameStateRef: React.MutableRefObject<GameState>;
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   setShowAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowMissionsModal: React.Dispatch<React.SetStateAction<boolean>>;
   showDebugPanel: boolean;
   setShowDebugPanel: React.Dispatch<React.SetStateAction<boolean>>;
+  isMuted: boolean;
+  activeBgmMeta: BgmThemeMeta;
+  onToggleMute: () => void;
   tutorialStep: TutorialStep;
   tutorialEatProgress: number;
   skipTutorialOnboarding: () => void;
@@ -59,8 +64,12 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
   gameStateRef,
   setGameState,
   setShowAtlasModal,
+  setShowMissionsModal,
   showDebugPanel,
   setShowDebugPanel,
+  isMuted,
+  activeBgmMeta,
+  onToggleMute,
   tutorialStep,
   tutorialEatProgress,
   skipTutorialOnboarding,
@@ -383,6 +392,64 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     </span>
                   </button>
 
+                  {/* Compact Missions & Achievements Medallion with Badge */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-testid="hud-missions-btn"
+                    {...bindMultiTouchButton(() => setShowMissionsModal(true))}
+                    aria-label={
+                      lang === 'zh' ? '每日任务与生涯成就' : 'Missions & Achievements'
+                    }
+                    title={
+                      lang === 'zh'
+                        ? `每日任务与生涯成就${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount} 可领)` : ''}`
+                        : `Missions & Achievements${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount} ready)` : ''}`
+                    }
+                    className="game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border border-amber-400/50 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
+                  >
+                    <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={20} />
+                    {hudState.unclaimedRetentionCount > 0 && (
+                      <span
+                        data-testid="hud-missions-badge"
+                        className="absolute -top-1 -right-1 z-20 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 border border-slate-950 text-slate-950 font-mono-num font-black text-[9px] flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-bounce pointer-events-none"
+                      >
+                        {hudState.unclaimedRetentionCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Compact Adaptive BGM & Audio Mute Medallion */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-testid="hud-bgm-toggle-btn"
+                    {...bindMultiTouchButton(onToggleMute)}
+                    aria-label={
+                      lang === 'zh'
+                        ? isMuted
+                          ? '开启音乐与音效'
+                          : '静音音乐与音效'
+                        : isMuted
+                        ? 'Unmute BGM & Audio'
+                        : 'Mute BGM & Audio'
+                    }
+                    title={
+                      lang === 'zh'
+                        ? `${isMuted ? '已静音' : 'BGM'}: ${activeBgmMeta.nameZh} (${activeBgmMeta.bpm} BPM) [M]`
+                        : `${isMuted ? 'Muted' : 'BGM'}: ${activeBgmMeta.nameEn} (${activeBgmMeta.bpm} BPM) [M]`
+                    }
+                    className={`game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0 ${
+                      isMuted
+                        ? 'border-slate-600/60 text-slate-400'
+                        : 'border-cyan-400/50 text-cyan-200'
+                    }`}
+                  >
+                    <span className="text-sm sm:text-base leading-none">
+                      {isMuted ? '🔇' : '🎵'}
+                    </span>
+                  </button>
+
                   {/* Single Compact Pause Medallion */}
                   <button
                     type="button"
@@ -398,7 +465,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                 </motion.div>
               </div>
 
-              {/* Row 2: Full-Width Centered Contextual Strip (Combo / Frenzy + 3-Step Onboarding Banner, Zero Squishing) */}
+              {/* Row 2: Full-Width Centered Contextual Strip (Combo / Frenzy + 3-Step Onboarding Banner + Non-Blocking Mission Toast, Zero Squishing) */}
               <div className="flex flex-col items-center gap-1 w-full">
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
                   <AnimatePresence>
@@ -434,6 +501,41 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     )}
                   </AnimatePresence>
                 </div>
+
+                {/* Non-Blocking Mission / Achievement Completion Toast Banner (pointer-events-none so steering is never blocked) */}
+                <AnimatePresence>
+                  {hudState.retentionToast && (
+                    <motion.div
+                      key={hudState.retentionToast.id}
+                      data-testid="hud-retention-toast"
+                      initial={{ opacity: 0, y: -12, scale: 0.92 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -10, scale: 0.92 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 380,
+                        damping: 26,
+                      }}
+                      className="pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-slate-900/95 to-amber-950/90 border border-amber-400/75 shadow-[0_0_24px_rgba(251,191,36,0.45)] max-w-[92vw]"
+                    >
+                      <span className="text-base sm:text-lg shrink-0">
+                        {hudState.retentionToast.badgeIcon}
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="font-display font-black text-[11px] sm:text-xs text-amber-300 leading-tight">
+                          {lang === 'zh'
+                            ? hudState.retentionToast.titleZh
+                            : hudState.retentionToast.titleEn}
+                        </span>
+                        <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] text-slate-200 leading-tight">
+                          {lang === 'zh'
+                            ? hudState.retentionToast.subtitleZh
+                            : hudState.retentionToast.subtitleEn}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 {/* Non-Blocking 3-Step Hands-On Onboarding Banner (Full-Width Centered, Never Overlaps Top Bar) */}
                 <AnimatePresence mode="wait">

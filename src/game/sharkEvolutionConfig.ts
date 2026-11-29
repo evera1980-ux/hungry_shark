@@ -136,6 +136,62 @@ export interface SharkMetaSaveData {
   sharkBestScores?: Record<string, number>;
   /** Per-shark highest claimed mastery crown tier (0 = none, 1 = Bronze, 2 = Silver, 3 = Gold) */
   sharkMasteryTiers?: Record<string, number>;
+  /** P2-1 Phase C: Daily Missions state (3 daily slots + 3/3 bonus chest + refresh counters) */
+  dailyMissions?: {
+    dateKey: string;
+    generationSnapshot: number;
+    freeRefreshesUsed: number;
+    adRefreshesUsed: number;
+    bonusChestClaimed: boolean;
+    slots: [
+      {
+        slotIndex: 0 | 1 | 2;
+        slotTier: 1 | 2 | 3;
+        templateId: string;
+        progress: number;
+        target: number;
+        rewardCoins: number;
+        rewardGenes: number;
+        claimed: boolean;
+        notified?: boolean;
+      },
+      {
+        slotIndex: 0 | 1 | 2;
+        slotTier: 1 | 2 | 3;
+        templateId: string;
+        progress: number;
+        target: number;
+        rewardCoins: number;
+        rewardGenes: number;
+        claimed: boolean;
+        notified?: boolean;
+      },
+      {
+        slotIndex: 0 | 1 | 2;
+        slotTier: 1 | 2 | 3;
+        templateId: string;
+        progress: number;
+        target: number;
+        rewardCoins: number;
+        rewardGenes: number;
+        claimed: boolean;
+        notified?: boolean;
+      },
+    ];
+  };
+  /** P2-1 Phase C: Per-achievement highest claimed tier (0..5) */
+  achievements?: Record<string, { claimedTier: number; notifiedTier?: number }>;
+  /** P2-1 Phase C: Lifetime career statistics for Milestone Achievements */
+  lifetimeStats?: {
+    totalPreyEaten: number;
+    totalBountiesCompleted: number;
+    totalGoldenEaten: number;
+    totalArmorCrushed: number;
+    totalBehemothsEaten: number;
+    totalFrenziesTriggered: number;
+    bestComboReached: number;
+    totalTerracesShattered: number;
+  };
 }
 
 export interface PermanentProgressRunContext {
@@ -517,6 +573,51 @@ export function loadSharkMetaSave(): SharkMetaSaveData {
         parsed.sharkMasteryTiers && typeof parsed.sharkMasteryTiers === 'object'
           ? { ...parsed.sharkMasteryTiers }
           : {},
+      dailyMissions:
+        parsed.dailyMissions &&
+        typeof parsed.dailyMissions === 'object' &&
+        Array.isArray(parsed.dailyMissions.slots) &&
+        parsed.dailyMissions.slots.length === 3
+          ? parsed.dailyMissions
+          : undefined,
+      achievements:
+        parsed.achievements && typeof parsed.achievements === 'object'
+          ? { ...parsed.achievements }
+          : undefined,
+      lifetimeStats:
+        parsed.lifetimeStats && typeof parsed.lifetimeStats === 'object'
+          ? {
+              totalPreyEaten: Math.max(0, Math.floor(parsed.lifetimeStats.totalPreyEaten || 0)),
+              totalBountiesCompleted: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalBountiesCompleted || 0)
+              ),
+              totalGoldenEaten: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalGoldenEaten || 0)
+              ),
+              totalArmorCrushed: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalArmorCrushed || 0)
+              ),
+              totalBehemothsEaten: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalBehemothsEaten || 0)
+              ),
+              totalFrenziesTriggered: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalFrenziesTriggered || 0)
+              ),
+              bestComboReached: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.bestComboReached || 0)
+              ),
+              totalTerracesShattered: Math.max(
+                0,
+                Math.floor(parsed.lifetimeStats.totalTerracesShattered || 0)
+              ),
+            }
+          : undefined,
     };
   } catch {
     return createDefaultMetaSave();

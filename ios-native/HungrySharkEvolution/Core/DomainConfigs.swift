@@ -502,6 +502,78 @@ public struct AdsAndMonetizationConfigTable: Decodable, Sendable {
     public let onboardingStarterGift: OnboardingStarterGiftConfig
 }
 
+public struct DailyGenerationRewardConfig: Decodable, Sendable {
+    public let generation: Int
+    public let row: Int
+    public let nameZh: String
+    public let nameEn: String
+    public let slot1Coins: Int
+    public let slot1Genes: Int
+    public let slot2Coins: Int
+    public let slot2Genes: Int
+    public let slot3Coins: Int
+    public let slot3Genes: Int
+    public let bonusChestCoins: Int
+    public let bonusChestGenes: Int
+    public let totalDailyCoins: Int
+    public let totalDailyGenes: Int
+}
+
+public struct DailyMissionTemplateConfig: Decodable, Sendable {
+    public let id: String
+    public let slotPool: Int
+    public let metric: String
+    public let icon: String
+    public let titleZh: String
+    public let titleEn: String
+    public let descZh: String
+    public let descEn: String
+    public let targetsByGen: [Int]
+    public let minRequiredGen: Int
+    public let minRequiredBodyLengthM: Double
+}
+
+public struct DailyMissionsConfigSection: Decodable, Sendable {
+    public let slotsPerDay: Int
+    public let freeRefreshesPerDay: Int
+    public let adRefreshesPerDay: Int
+    public let generationRewards: [DailyGenerationRewardConfig]
+    public let templates: [DailyMissionTemplateConfig]
+}
+
+public struct AchievementTierConfig: Decodable, Sendable {
+    public let tier: Int
+    public let tierNameZh: String
+    public let tierNameEn: String
+    public let target: Int
+    public let rewardCoins: Int
+    public let rewardGenes: Int
+}
+
+public struct AchievementConfig: Decodable, Sendable {
+    public let id: String
+    public let category: String
+    public let metric: String
+    public let icon: String
+    public let titleZh: String
+    public let titleEn: String
+    public let descZh: String
+    public let descEn: String
+    public let tiers: [AchievementTierConfig]
+}
+
+public struct AchievementsConfigSection: Decodable, Sendable {
+    public let totalBudgetCoins: Int
+    public let totalBudgetGenes: Int
+    public let items: [AchievementConfig]
+}
+
+public struct RetentionConfigTable: Decodable, Sendable {
+    public let schemaVersion: Int
+    public let dailyMissions: DailyMissionsConfigSection
+    public let achievements: AchievementsConfigSection
+}
+
 // MARK: - Singleton Registry
 
 public enum DomainConfigs {
@@ -559,6 +631,10 @@ public enum DomainConfigs {
     public static let adsAndMonetization: AdsAndMonetizationConfigTable = decodeJSON(
         "ads_and_monetization_config",
         as: AdsAndMonetizationConfigTable.self
+    )
+    public static let retentionMissionsAchievements: RetentionConfigTable = decodeJSON(
+        "retention_missions_achievements_config",
+        as: RetentionConfigTable.self
     )
 
     public static let sharkTraitsById: [String: SharkTraitsConfig] = Dictionary(

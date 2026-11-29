@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { BgmThemeMeta } from '../../game/audio';
 import { Lang } from '../../game/i18n';
 import { SharkFormConfig } from '../../game/sharkEvolutionConfig';
 import { GameState, HudStateSnapshot } from '../../game/sim/types';
@@ -16,7 +17,9 @@ export interface PauseModalOverlayProps {
   gameState: GameState;
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   setShowAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowMissionsModal: React.Dispatch<React.SetStateAction<boolean>>;
   isMuted: boolean;
+  activeBgmMeta: BgmThemeMeta;
   replayTutorialOnboarding: () => void;
   hudState: HudStateSnapshot;
   startNewRun: (withMaxMechaTrial?: boolean) => void;
@@ -31,7 +34,9 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
   gameState,
   setGameState,
   setShowAtlasModal,
+  setShowMissionsModal,
   isMuted,
+  activeBgmMeta,
   replayTutorialOnboarding,
   hudState,
   startNewRun,
@@ -64,11 +69,22 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
                 dataTestId="pause-setting-modal"
                 title={lang === 'zh' ? '暂停' : 'PAUSE'}
               >
-                {/* Subtitle: Unlocked Shark Forms */}
-                <p className="h-[6.5%] shrink-0 flex items-center justify-center text-[2.45cqw] font-display font-bold text-slate-200/95 tracking-wide text-center leading-none">
-                  {lang === 'zh'
-                    ? `已解锁鲨鱼形态: ${hudState.unlockedFormsCount} / 48`
-                    : `Unlocked Shark Forms: ${hudState.unlockedFormsCount} / 48`}
+                {/* Subtitle: Unlocked Shark Forms + Active Adaptive BGM Theme */}
+                <p className="h-[6.5%] shrink-0 flex items-center justify-center gap-2 text-[2.25cqw] font-display font-bold text-slate-200/95 tracking-wide text-center leading-none">
+                  <span>
+                    {lang === 'zh'
+                      ? `已解锁形态: ${hudState.unlockedFormsCount}/48`
+                      : `Forms: ${hudState.unlockedFormsCount}/48`}
+                  </span>
+                  <span className="text-cyan-300/90">
+                    {isMuted
+                      ? lang === 'zh'
+                        ? '· 🔇 BGM 已静音'
+                        : '· 🔇 BGM Muted'
+                      : lang === 'zh'
+                      ? `· 🎵 ${activeBgmMeta.nameZh}`
+                      : `· 🎵 ${activeBgmMeta.nameEn}`}
+                  </span>
                 </p>
 
                 {/* Row 1: Shortened Shark Summary Card + Right Evolve Button */}
@@ -139,23 +155,37 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
                   >
                     {lang === 'zh'
                       ? isMuted
-                        ? '音效: 关'
-                        : '音效: 开'
+                        ? '音乐/音效: 关'
+                        : '音乐/音效: 开'
                       : isMuted
-                      ? 'Audio: OFF'
-                      : 'Audio: ON'}
+                      ? 'BGM/SFX: OFF'
+                      : 'BGM/SFX: ON'}
                   </UiSettingButton>
                 </div>
 
-                {/* Row 4: Full-Width Gold Replay Onboarding Tutorial Button */}
-                <UiSettingButton
-                  settingKey="SETTING_BTN_TUTORIAL"
-                  onClick={replayTutorialOnboarding}
-                  className="w-full h-[13.8%] shrink-0"
-                  labelClassName="text-[2.35cqw]"
-                >
-                  {lang === 'zh' ? '重温新手引导' : 'Replay Onboarding Tutorial'}
-                </UiSettingButton>
+                {/* Row 4: 2-Column Missions/Achievements + Replay Onboarding Tutorial */}
+                <div className="grid grid-cols-2 gap-[2.2cqw] w-full h-[13.8%] shrink-0">
+                  <UiSettingButton
+                    settingKey="SETTING_BTN_TUTORIAL"
+                    dataTestId="pause-missions-btn"
+                    onClick={() => setShowMissionsModal(true)}
+                    className="w-full h-full"
+                    labelClassName="text-[2.25cqw]"
+                  >
+                    {lang === 'zh'
+                      ? `任务 / 成就${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`
+                      : `Missions${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`}
+                  </UiSettingButton>
+
+                  <UiSettingButton
+                    settingKey="SETTING_BTN_TUTORIAL"
+                    onClick={replayTutorialOnboarding}
+                    className="w-full h-full"
+                    labelClassName="text-[2.2cqw]"
+                  >
+                    {lang === 'zh' ? '重温新手引导' : 'Replay Tutorial'}
+                  </UiSettingButton>
+                </div>
 
                 {/* Row 5: 2-Column Restart Run + Return to Main Menu */}
                 <div className="grid grid-cols-2 gap-[2.2cqw] w-full h-[13.2%] shrink-0">
