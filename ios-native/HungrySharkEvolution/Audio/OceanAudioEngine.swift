@@ -25,18 +25,17 @@ public final class OceanAudioEngine {
     private var sfxVoices: [SfxVoice] = []
     private var nextVoiceIndex: Int = 0
 
-    private let ambientShallowPlayer = AVAudioPlayerNode()
-    private let ambientTwilightPlayer = AVAudioPlayerNode()
-    private let ambientAbyssPlayer = AVAudioPlayerNode()
+    private let bgmThemePlayer = AVAudioPlayerNode()
+    private var activeBgmThemeKey: String? = nil
 
     private var buffers: [String: AVAudioPCMBuffer] = [:]
+    private let boostPulseVariantCount: Int = 16
 
     private var isEngineConfigured: Bool = false
     private var isEngineRunning: Bool = false
     private var isMuted: Bool = false
     private var isBackgrounded: Bool = false
     private var isInterrupted: Bool = false
-    private var ambientLoopsScheduled: Bool = false
 
     private var lastBoostPulseTime: TimeInterval = 0
     private var lastRockShatterTime: TimeInterval = 0
@@ -102,7 +101,7 @@ public final class OceanAudioEngine {
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.isEngineRunning = false
-                self.ambientLoopsScheduled = false
+                self.activeBgmThemeKey = nil
                 self.resumeEngineIfAllowed()
             }
         }
@@ -134,9 +133,8 @@ public final class OceanAudioEngine {
 
     private func pauseEngineInternal() {
         guard isEngineConfigured else { return }
-        ambientShallowPlayer.pause()
-        ambientTwilightPlayer.pause()
-        ambientAbyssPlayer.pause()
+        bgmThemePlayer.pause()
+        activeBgmThemeKey = nil
         for v in sfxVoices {
             v.player.stop()
         }
@@ -144,7 +142,6 @@ public final class OceanAudioEngine {
             engine.pause()
         }
         isEngineRunning = false
-        ambientLoopsScheduled = false
     }
 
     private func resumeEngineIfAllowed() {
@@ -185,7 +182,7 @@ public final class OceanAudioEngine {
         engine.attach(sfxMixer)
         engine.attach(ambientMixer)
         sfxMixer.outputVolume = 0.92
-        ambientMixer.outputVolume = 0.72
+        ambientMixer.outputVolume = 0.76
 
         engine.connect(sfxMixer, to: engine.mainMixerNode, format: audioFormat)
         engine.connect(ambientMixer, to: engine.mainMixerNode, format: audioFormat)
@@ -202,89 +199,120 @@ public final class OceanAudioEngine {
             sfxVoices.append(SfxVoice(player: player, varispeed: varispeed))
         }
 
-        for ambPlayer in [ambientShallowPlayer, ambientTwilightPlayer, ambientAbyssPlayer] {
-            ambPlayer.volume = 0.0
-            engine.attach(ambPlayer)
-            engine.connect(ambPlayer, to: ambientMixer, format: audioFormat)
-        }
+        bgmThemePlayer.volume = 0.0
+        engine.attach(bgmThemePlayer)
+        engine.connect(bgmThemePlayer, to: ambientMixer, format: audioFormat)
 
         synthesizeAllBuffers()
         isEngineConfigured = true
     }
 
-    private func startAmbientLoopsIfNeeded() {
-        guard isEngineRunning && !ambientLoopsScheduled else { return }
-        scheduleLoop(ambientShallowPlayer, key: "amb_shallow")
-        scheduleLoop(ambientTwilightPlayer, key: "amb_twilight")
-        scheduleLoop(ambientAbyssPlayer, key: "amb_abyss")
-        ambientLoopsScheduled = true
-    }
-
     private func pauseAmbientLoops() {
         guard isEngineConfigured else { return }
-        ambientShallowPlayer.volume = 0.0
-        ambientTwilightPlayer.volume = 0.0
-        ambientAbyssPlayer.volume = 0.0
-        if ambientLoopsScheduled {
-            ambientShallowPlayer.pause()
-            ambientTwilightPlayer.pause()
-            ambientAbyssPlayer.pause()
-            ambientLoopsScheduled = false
+        bgmThemePlayer.volume = 0.0
+        if activeBgmThemeKey != nil {
+            bgmThemePlayer.pause()
+            activeBgmThemeKey = nil
         }
     }
 
-    private func scheduleLoop(_ player: AVAudioPlayerNode, key: String) {
-        guard let buf = buffers[key] else { return }
-        player.stop()
-        player.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
-        if engine.isRunning {
-            player.play()
+    private func ensureBgmThemePlaying(themeKey: String, depthMeters: Double) {
+        if buffers[themeKey] == nil {
+            buffers[themeKey] = makeWebAdaptiveBgmLoopBuffer(themeKey: themeKey)
         }
+        guard let buf = buffers[themeKey] else { return }
+
+        if activeBgmThemeKey != themeKey || !bgmThemePlayer.isPlaying {
+            bgmThemePlayer.stop()
+            bgmThemePlayer.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
+            if engine.isRunning {
+                bgmThemePlayer.play()
+            }
+            activeBgmThemeKey = themeKey
+        }
+
+        // Mirror Web src/game/audio.ts dynamic volume & depth attenuation
+        let targetVol: Double
+        if themeKey == "ABYSS_SONAR" {
+            let depthRatio = min(1.0, max(0.0, (depthMeters - 2000.0) / 14000.0))
+            targetVol = 0.72 - depthRatio * 0.12
+        } else if themeKey == "GOLDEN_FRENZY" {
+            targetVol = 0.82
+        } else if themeKey == "TITLE_OVERTURE" {
+            targetVol = 0.68
+        } else {
+            targetVol = 0.76
+        }
+        bgmThemePlayer.volume = Float(targetVol)
     }
 
-    // MARK: - 3-Layer Depth-Reactive Ocean Ambient Mixer
+    // MARK: - 4-Theme Adaptive Deep-Sea Sci-Fi Swimming & BGM Mixer (1:1 Parity with Web src/game/audio.ts)
 
-    /// Updates crossfade gain of shallow / twilight / abyss ocean beds (~10Hz throttled).
-    /// Completely silent on the Title screen, Loading screen, Atlas modal, and Pause screen so there is ZERO idle hum.
-    public func updateAmbientDepth(worldY: Double, isPlaying: Bool, isPaused: Bool) {
-        if !isPlaying || isPaused || isMuted || isBackgrounded || isInterrupted {
+    /// Resolves and plays the exact same 4-Theme Adaptive Deep-Sea Sci-Fi audio (`TITLE_OVERTURE`,
+    /// `SHALLOW_CRUISE`, `ABYSS_SONAR`, `GOLDEN_FRENZY`) as Web `src/game/audio.ts`.
+    public func updateAmbientDepth(
+        worldY: Double,
+        isPlaying: Bool,
+        isPaused: Bool,
+        gameState: String? = nil,
+        frenzyTimer: Double = 0.0
+    ) {
+        let effectiveState = gameState ?? (isPlaying ? "playing" : "paused")
+        let shouldPlay = !isMuted &&
+            !isBackgrounded &&
+            !isInterrupted &&
+            !isPaused &&
+            (effectiveState == "title" || (effectiveState == "playing" && isPlaying))
+
+        if !shouldPlay {
             pauseAmbientLoops()
             return
         }
+
         let now = CACurrentMediaTime()
         guard now - lastAmbientUpdateTime >= 0.095 else { return }
         lastAmbientUpdateTime = now
 
         guard ensureEngineRunning() else { return }
-        startAmbientLoopsIfNeeded()
 
         let depthM = GameRules.worldYToMeterDepth(max(0.0, worldY))
-        let shallowWeight = max(0.0, min(1.0, 1.0 - max(0.0, depthM - 160.0) / 480.0))
-        let abyssWeight = max(0.0, min(1.0, (depthM - 750.0) / 1100.0))
-        let twilightWeight = max(0.0, min(1.0, 1.0 - shallowWeight - abyssWeight))
+        let themeKey: String
+        if effectiveState == "title" {
+            themeKey = "TITLE_OVERTURE"
+        } else if frenzyTimer > 0.0 {
+            themeKey = "GOLDEN_FRENZY"
+        } else if depthM >= 2000.0 {
+            themeKey = "ABYSS_SONAR"
+        } else {
+            themeKey = "SHALLOW_CRUISE"
+        }
 
-        let masterBedScale = 0.22
-        ambientShallowPlayer.volume = Float(shallowWeight * masterBedScale)
-        ambientTwilightPlayer.volume = Float(twilightWeight * masterBedScale * 0.92)
-        ambientAbyssPlayer.volume = Float(abyssWeight * masterBedScale * 0.88)
+        ensureBgmThemePlaying(themeKey: themeKey, depthMeters: depthM)
     }
 
-    // MARK: - Gameplay & UI Sound Effects
+    // MARK: - Gameplay & UI Sound Effects (1:1 Parity with Web src/game/audio.ts)
 
     public func playBite(tier: Int, combo: Int) {
         let clampedTier = max(1, min(8, tier))
         let key = clampedTier >= 4 ? "bite_heavy" : "bite_light"
-        // Combo pitch climb mirrors escalating hunting excitement (+4% per stack, capped at +36%)
         let comboPitch = Float(1.0 + Double(min(9, max(0, combo))) * 0.04)
         let jitter = Float.random(in: 0.97...1.03)
         playBuffer(key: key, volume: 0.85, rate: comboPitch * jitter)
     }
 
+    /// 1:1 Web `playBoostPulse()` (`src/game/audio.ts`):
+    /// Pure sine wave (`osc.type = 'sine'`, zero white noise), random base frequency `f ∈ [190, 350] Hz`,
+    /// exponential ramp `f -> f * 1.65` in `0.09s`, exponential gain `0.09 -> 0.001` in `0.095s`, throttled at `0.11s`.
     public func playBoostPulse() {
         let now = CACurrentMediaTime()
         guard now - lastBoostPulseTime >= 0.11 else { return }
         lastBoostPulseTime = now
-        playBuffer(key: "boost_pulse", volume: 0.42, rate: Float.random(in: 0.96...1.06))
+        let variantIdx = Int.random(in: 0..<boostPulseVariantCount)
+        playBuffer(
+            key: "boost_pulse_\(variantIdx)",
+            volume: 0.88,
+            rate: Float.random(in: 0.985...1.015)
+        )
     }
 
     public func playArmorCrush(broken: Bool) {
@@ -360,55 +388,26 @@ public final class OceanAudioEngine {
         }
     }
 
-    // MARK: - Procedural Waveform Synthesis (1:1 Parity with Web audio.ts + Native Depth Beds)
+    // MARK: - Procedural Waveform Synthesis (Exact 1:1 Parity with Web src/game/audio.ts)
 
     private func synthesizeAllBuffers() {
         buffers["bite_light"] = makeBiteBuffer(startHz: 290.0, endHz: 55.0, popStartHz: 460.0)
-        buffers["bite_heavy"] = makeBiteBuffer(startHz: 185.0, endHz: 46.0, popStartHz: 360.0)
-        buffers["boost_pulse"] = makeBoostPulseBuffer()
+        buffers["bite_heavy"] = makeBiteBuffer(startHz: 185.0, endHz: 55.0, popStartHz: 620.0)
+        for idx in 0..<boostPulseVariantCount {
+            let ratio = Double(idx) / Double(max(1, boostPulseVariantCount - 1))
+            let startHz = 190.0 + ratio * 160.0
+            buffers["boost_pulse_\(idx)"] = makeWebBoostPulseBuffer(startHz: startHz)
+        }
         buffers["armor_crack"] = makeArmorBuffer(broken: false)
         buffers["armor_crush"] = makeArmorBuffer(broken: true)
         buffers["rock_shatter"] = makeRockShatterBuffer()
         buffers["hit"] = makeHitBuffer()
         buffers["coin"] = makeDualChimeBuffer(f1: 880.0, f2: 1318.5, duration: 0.16)
         buffers["gene"] = makeDualChimeBuffer(f1: 1046.5, f2: 1567.98, duration: 0.19)
-        buffers["evolution"] = makeArpeggioBuffer(notes: [261.63, 329.63, 392.0, 523.25, 659.25], stagger: 0.055, noteDur: 0.24)
+        buffers["evolution"] = makeArpeggioBuffer(notes: [261.63, 329.63, 392.0, 523.25, 659.25], stagger: 0.055, noteDur: 0.38)
         buffers["frenzy"] = makeArpeggioBuffer(notes: [392.0, 493.88, 587.33, 783.99, 987.77], stagger: 0.042, noteDur: 0.26)
         buffers["ui_tick"] = makeSweepBuffer(duration: 0.036, startHz: 780.0, endHz: 420.0, peakAmp: 0.28, isTriangle: false)
-        buffers["wheel_detent"] = makeSweepBuffer(duration: 0.018, startHz: 1120.0, endHz: 340.0, peakAmp: 0.22, isTriangle: true)
-
-        // Seamless 6.0-second submerged underwater ambience (sparse rising bubbles + soft distant deep-water harmonics;
-        // zero surface wave/surf noise and zero continuous low-frequency drone hum).
-        buffers["amb_shallow"] = makeUnderwaterAmbienceBuffer(
-            duration: 6.0,
-            bubbleCount: 11,
-            minBubbleHz: 330.0,
-            maxBubbleHz: 610.0,
-            bubbleGain: 0.16,
-            harmonicFreqHz: nil,
-            harmonicGain: 0.0,
-            seed: 0x1029_3847
-        )
-        buffers["amb_twilight"] = makeUnderwaterAmbienceBuffer(
-            duration: 6.0,
-            bubbleCount: 7,
-            minBubbleHz: 210.0,
-            maxBubbleHz: 370.0,
-            bubbleGain: 0.14,
-            harmonicFreqHz: 293.66,
-            harmonicGain: 0.055,
-            seed: 0x5678_1234
-        )
-        buffers["amb_abyss"] = makeUnderwaterAmbienceBuffer(
-            duration: 6.0,
-            bubbleCount: 4,
-            minBubbleHz: 155.0,
-            maxBubbleHz: 235.0,
-            bubbleGain: 0.12,
-            harmonicFreqHz: 174.61,
-            harmonicGain: 0.070,
-            seed: 0x9ABC_DEF1
-        )
+        buffers["wheel_detent"] = makeSweepBuffer(duration: 0.016, startHz: 1120.0, endHz: 340.0, peakAmp: 0.22, isTriangle: true)
     }
 
     private func allocateBuffer(duration: Double) -> AVAudioPCMBuffer? {
@@ -430,48 +429,57 @@ public final class OceanAudioEngine {
         return 2.0 * p - 1.0
     }
 
+    private func midiToHz(_ midi: Int) -> Double {
+        return 440.0 * pow(2.0, Double(midi - 69) / 12.0)
+    }
+
+    /// Exact 1:1 Web `playBite(tier)` (`src/game/audio.ts`):
+    /// 1. Triangle crunch transient (`startHz -> 55Hz` in `0.13s`, gain `0.26 -> 0.001` in `0.14s`)
+    /// 2. Crisp sine bubble pop overtone starting at `t = 0.03s` (`popStartHz -> 980Hz` in `0.09s`, gain `0.16 -> 0.001`)
     private func makeBiteBuffer(startHz: Double, endHz: Double, popStartHz: Double) -> AVAudioPCMBuffer? {
-        let duration = 0.145
+        let duration = 0.14
         guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
         var crunchPhase = 0.0
         var popPhase = 0.0
         for i in 0..<n {
             let t = Double(i) / sampleRate
-            let prog = min(1.0, t / 0.14)
-            let crunchHz = startHz * pow(endHz / startHz, prog)
+            let crunchProg = min(1.0, t / 0.13)
+            let crunchHz = startHz * pow(endHz / startHz, crunchProg)
             crunchPhase += crunchHz / sampleRate
-            let crunchEnv = max(0.0, exp(-t * 28.0))
+            let crunchEnv = 0.26 * pow(0.001 / 0.26, min(1.0, t / 0.14))
 
             var popSample = 0.0
-            if t < 0.10 {
-                let pProg = t / 0.10
+            if t >= 0.03 && t <= 0.13 {
+                let localT = t - 0.03
+                let pProg = min(1.0, localT / 0.09)
                 let popHz = popStartHz * pow(980.0 / popStartHz, pProg)
                 popPhase += popHz / sampleRate
-                let popEnv = exp(-t * 36.0)
-                popSample = sin(2.0 * .pi * popPhase) * popEnv * 0.26
+                let popEnv = 0.16 * pow(0.001 / 0.16, min(1.0, localT / 0.10))
+                popSample = sin(2.0 * .pi * popPhase) * popEnv
             }
-            let sample = triWave(crunchPhase) * crunchEnv * 0.42 + popSample
+            let sample = (triWave(crunchPhase) * crunchEnv + popSample) * 1.65
             ch[i] = Float(max(-0.95, min(0.95, sample)))
         }
         return buf
     }
 
-    private func makeBoostPulseBuffer() -> AVAudioPCMBuffer? {
-        let duration = 0.10
+    /// Exact 1:1 Web `playBoostPulse()` (`src/game/audio.ts`):
+    /// Pure sine wave (`osc.type = 'sine'`, ZERO white noise), start frequency `f ∈ [190, 350] Hz`,
+    /// exponential frequency ramp `f -> f * 1.65` in `0.09s`, exponential gain ramp `0.09 -> 0.001` in `0.095s`.
+    private func makeWebBoostPulseBuffer(startHz f: Double) -> AVAudioPCMBuffer? {
+        let duration = 0.095
         guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
         var phase = 0.0
-        var noiseSeed: UInt32 = 0x9E37_79B9
         for i in 0..<n {
             let t = Double(i) / sampleRate
-            let prog = min(1.0, t / 0.09)
-            let hz = 190.0 * pow(350.0 / 190.0, prog)
+            let freqProg = min(1.0, t / 0.09)
+            let hz = f * pow(1.65, freqProg)
             phase += hz / sampleRate
-            noiseSeed = noiseSeed &* 1664525 &+ 1013904223
-            let white = (Double(noiseSeed & 0xFFFF) / 32768.0) - 1.0
-            let env = sin(.pi * min(1.0, t / duration)) * exp(-t * 14.0)
-            let sample = (sin(2.0 * .pi * phase) * 0.55 + white * 0.18) * env * 0.34
+            let gainProg = min(1.0, t / duration)
+            let env = 0.09 * pow(0.001 / 0.09, gainProg)
+            let sample = sin(2.0 * .pi * phase) * env * 3.2
             ch[i] = Float(max(-0.95, min(0.95, sample)))
         }
         return buf
@@ -503,45 +511,46 @@ public final class OceanAudioEngine {
         return buf
     }
 
+    /// Exact 1:1 Web `playRockShatter()` (`src/game/audio.ts`):
+    /// Pure sawtooth sub-bass fracture (`118 -> 34Hz` in `0.24s`) + triangle limestone crack at `t = 0.015s` (`340 -> 88Hz`), zero white noise.
     private func makeRockShatterBuffer() -> AVAudioPCMBuffer? {
-        let duration = 0.27
+        let duration = 0.26
         guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
         var subPhase = 0.0
         var crackPhase = 0.0
-        var noiseSeed: UInt32 = 0x5A17_C4A1
         for i in 0..<n {
             let t = Double(i) / sampleRate
-            let subHz = 118.0 * pow(34.0 / 118.0, min(1.0, t / 0.25))
+            let subHz = 128.0 * pow(34.0 / 128.0, min(1.0, t / 0.24))
             subPhase += subHz / sampleRate
-            let subEnv = exp(-t * 13.5)
+            let subEnv = 0.24 * pow(0.001 / 0.24, min(1.0, t / 0.26))
 
             var crack = 0.0
-            if t < 0.16 {
-                let crackHz = 340.0 * pow(88.0 / 340.0, t / 0.15)
+            if t >= 0.015 && t <= 0.15 {
+                let localT = t - 0.015
+                let crackHz = 380.0 * pow(88.0 / 380.0, min(1.0, localT / 0.125))
                 crackPhase += crackHz / sampleRate
-                crack = triWave(crackPhase) * exp(-t * 26.0) * 0.30
+                let crackEnv = 0.16 * pow(0.001 / 0.16, min(1.0, localT / 0.135))
+                crack = triWave(crackPhase) * crackEnv
             }
 
-            noiseSeed = noiseSeed &* 1664525 &+ 1013904223
-            let rumbleNoise = ((Double(noiseSeed & 0xFFFF) / 32768.0) - 1.0) * exp(-t * 22.0) * 0.16
-            let sample = sawWave(subPhase) * subEnv * 0.36 + crack + rumbleNoise
+            let sample = (sawWave(subPhase) * subEnv + crack) * 1.6
             ch[i] = Float(max(-0.95, min(0.95, sample)))
         }
         return buf
     }
 
     private func makeHitBuffer() -> AVAudioPCMBuffer? {
-        let duration = 0.26
+        let duration = 0.25
         guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
         var phase = 0.0
         for i in 0..<n {
             let t = Double(i) / sampleRate
-            let hz = 165.0 * pow(72.0 / 165.0, min(1.0, t / 0.24))
+            let hz = 165.0 + (72.0 - 165.0) * min(1.0, t / 0.24)
             phase += hz / sampleRate
-            let env = exp(-t * 12.0)
-            ch[i] = Float(max(-0.95, min(0.95, sawWave(phase) * env * 0.34)))
+            let env = 0.24 * pow(0.001 / 0.24, min(1.0, t / duration))
+            ch[i] = Float(max(-0.95, min(0.95, sawWave(phase) * env * 1.5)))
         }
         return buf
     }
@@ -549,15 +558,13 @@ public final class OceanAudioEngine {
     private func makeDualChimeBuffer(f1: Double, f2: Double, duration: Double) -> AVAudioPCMBuffer? {
         guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
-        var p1 = 0.0
-        var p2 = 0.0
+        var phase = 0.0
         for i in 0..<n {
             let t = Double(i) / sampleRate
-            p1 += f1 / sampleRate
-            p2 += f2 / sampleRate
-            let e1 = exp(-t * 20.0)
-            let e2 = t >= 0.04 ? exp(-(t - 0.04) * 22.0) : 0.0
-            let sample = sin(2.0 * .pi * p1) * e1 * 0.24 + sin(2.0 * .pi * p2) * e2 * 0.24
+            let hz = t < 0.045 ? f1 : f2
+            phase += hz / sampleRate
+            let env = 0.14 * pow(0.001 / 0.14, min(1.0, t / duration))
+            let sample = sin(2.0 * .pi * phase) * env * 1.9
             ch[i] = Float(max(-0.95, min(0.95, sample)))
         }
         return buf
@@ -567,18 +574,25 @@ public final class OceanAudioEngine {
         let totalDur = Double(max(0, notes.count - 1)) * stagger + noteDur + 0.02
         guard let buf = allocateBuffer(duration: totalDur), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
-        for i in 0..<n {
-            let t = Double(i) / sampleRate
-            var mix = 0.0
-            for (idx, freq) in notes.enumerated() {
-                let start = Double(idx) * stagger
-                if t >= start && t <= start + noteDur {
-                    let localT = t - start
-                    let env = min(1.0, localT / 0.01) * exp(-localT * 12.0)
-                    mix += triWave(freq * localT) * env * 0.18
-                }
+        var raw = [Double](repeating: 0.0, count: n)
+        for (idx, freq) in notes.enumerated() {
+            let startIdx = Int((Double(idx) * stagger * sampleRate).rounded())
+            let lenSamples = Int((noteDur * sampleRate).rounded())
+            var phase = 0.0
+            let isTri = idx % 2 == 0
+            for j in 0..<lenSamples {
+                let dst = startIdx + j
+                if dst >= n { break }
+                let localT = Double(j) / sampleRate
+                let hz = freq * pow(1.03, min(1.0, localT / max(0.01, noteDur)))
+                phase += hz / sampleRate
+                let env = 0.15 * pow(0.001 / 0.15, min(1.0, localT / max(0.01, noteDur)))
+                let wave = isTri ? triWave(phase) : sin(2.0 * .pi * phase)
+                raw[dst] += wave * env * 1.5
             }
-            ch[i] = Float(max(-0.95, min(0.95, mix)))
+        }
+        for i in 0..<n {
+            ch[i] = Float(max(-0.95, min(0.95, raw[i])))
         }
         return buf
     }
@@ -598,71 +612,328 @@ public final class OceanAudioEngine {
         return buf
     }
 
-    /// Generates a calm submerged underwater ambience loop built purely from sparse Minnaert micro-bubbles
-    /// and optional soft fading deep-water harmonic shimmer (zero surface wave/surf white noise, zero drone hum).
-    private func makeUnderwaterAmbienceBuffer(
-        duration: Double,
-        bubbleCount: Int,
-        minBubbleHz: Double,
-        maxBubbleHz: Double,
-        bubbleGain: Double,
-        harmonicFreqHz: Double?,
-        harmonicGain: Double,
-        seed: UInt32
-    ) -> AVAudioPCMBuffer? {
-        guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
+    /// Synthesizes the exact 4-bar (`64`-step) loop for each of the 4 Web themes (`TITLE_OVERTURE`,
+    /// `SHALLOW_CRUISE`, `ABYSS_SONAR`, `GOLDEN_FRENZY`) from `src/game/audio.ts`, including pad chords,
+    /// sub-bass, crystal marimba / sonar ping arpeggios, hydro-pulse percussion, underwater echo delay, and low-pass filter.
+    private func makeWebAdaptiveBgmLoopBuffer(themeKey: String) -> AVAudioPCMBuffer? {
+        let bpm: Double
+        let cutoffHz: Double
+        let chords: [[Int]]
+        let arps: [[Int]]
+        let basses: [[Int]]
+
+        switch themeKey {
+        case "TITLE_OVERTURE":
+            bpm = 92.0
+            cutoffHz = 2400.0
+            chords = [
+                [50, 57, 60, 64],
+                [46, 53, 57, 62],
+                [43, 50, 53, 58],
+                [45, 52, 57, 61]
+            ]
+            arps = [
+                [62, 0, 65, 0, 69, 0, 72, 0, 69, 0, 65, 0, 64, 0, 60, 0],
+                [58, 0, 62, 0, 65, 0, 69, 0, 65, 0, 62, 0, 60, 0, 57, 0],
+                [55, 0, 58, 0, 62, 0, 65, 0, 67, 0, 62, 0, 58, 0, 55, 0],
+                [57, 0, 61, 0, 64, 0, 69, 0, 67, 0, 64, 0, 61, 0, 57, 0]
+            ]
+            basses = [
+                [38, 0, 0, 0, 0, 0, 38, 0, 0, 0, 45, 0, 0, 0, 0, 0],
+                [34, 0, 0, 0, 0, 0, 34, 0, 0, 0, 41, 0, 0, 0, 0, 0],
+                [31, 0, 0, 0, 0, 0, 31, 0, 0, 0, 38, 0, 0, 0, 0, 0],
+                [33, 0, 0, 0, 0, 0, 33, 0, 0, 0, 40, 0, 0, 0, 0, 0]
+            ]
+        case "ABYSS_SONAR":
+            bpm = 96.0
+            cutoffHz = 1550.0
+            chords = [
+                [48, 55, 60, 63],
+                [49, 56, 60, 65],
+                [43, 50, 55, 58],
+                [41, 48, 53, 56]
+            ]
+            arps = [
+                [84, 0, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 75, 0, 0, 0],
+                [85, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 72, 0, 0, 0],
+                [82, 0, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 74, 0, 0, 0],
+                [80, 0, 0, 0, 0, 0, 77, 0, 0, 0, 0, 0, 72, 0, 0, 0]
+            ]
+            basses = [
+                [36, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 43, 0, 0, 0],
+                [37, 0, 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 44, 0, 0, 0],
+                [31, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 38, 0, 0, 0],
+                [29, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 36, 0, 0, 0]
+            ]
+        case "GOLDEN_FRENZY":
+            bpm = 136.0
+            cutoffHz = 4800.0
+            chords = [
+                [50, 57, 62, 65],
+                [46, 53, 58, 62],
+                [48, 55, 60, 64],
+                [45, 52, 57, 61]
+            ]
+            arps = [
+                [62, 65, 69, 74, 62, 65, 69, 76, 62, 65, 69, 74, 77, 76, 74, 69],
+                [58, 62, 65, 70, 58, 62, 65, 74, 58, 62, 65, 70, 74, 72, 70, 65],
+                [60, 64, 67, 72, 60, 64, 67, 76, 60, 64, 67, 72, 76, 74, 72, 67],
+                [57, 61, 64, 69, 57, 61, 64, 73, 57, 61, 64, 69, 76, 73, 69, 64]
+            ]
+            basses = [
+                [38, 38, 50, 38, 38, 50, 38, 45, 38, 38, 50, 38, 41, 41, 45, 50],
+                [34, 34, 46, 34, 34, 46, 34, 41, 34, 34, 46, 34, 38, 38, 41, 46],
+                [36, 36, 48, 36, 36, 48, 36, 43, 36, 36, 48, 36, 40, 40, 43, 48],
+                [33, 33, 45, 33, 33, 45, 33, 40, 33, 33, 45, 33, 37, 37, 40, 45]
+            ]
+        default: // "SHALLOW_CRUISE"
+            bpm = 108.0
+            cutoffHz = 3400.0
+            chords = [
+                [53, 57, 60, 64],
+                [55, 59, 62, 64],
+                [52, 55, 59, 62],
+                [57, 60, 64, 67]
+            ]
+            arps = [
+                [65, 69, 72, 0, 76, 72, 69, 65, 67, 0, 72, 76, 0, 72, 69, 0],
+                [67, 71, 74, 0, 79, 74, 71, 67, 69, 0, 74, 76, 0, 74, 71, 0],
+                [64, 67, 71, 0, 74, 71, 67, 64, 67, 0, 71, 74, 0, 71, 67, 0],
+                [69, 72, 76, 0, 79, 76, 72, 69, 72, 0, 76, 79, 0, 76, 72, 69]
+            ]
+            basses = [
+                [41, 0, 0, 41, 0, 0, 48, 0, 41, 0, 0, 45, 0, 0, 48, 0],
+                [43, 0, 0, 43, 0, 0, 50, 0, 43, 0, 0, 47, 0, 0, 50, 0],
+                [40, 0, 0, 40, 0, 0, 47, 0, 40, 0, 0, 43, 0, 0, 47, 0],
+                [45, 0, 0, 45, 0, 0, 52, 0, 45, 0, 0, 48, 0, 0, 52, 0]
+            ]
+        }
+
+        let stepDur = 60.0 / bpm / 4.0
+        let totalSteps = 64
+        let totalDur = Double(totalSteps) * stepDur
+        guard let buf = allocateBuffer(duration: totalDur), let ch = buf.floatChannelData?[0] else { return nil }
         let n = Int(buf.frameLength)
-        var raw = [Double](repeating: 0.0, count: n)
+        var dry = [Double](repeating: 0.0, count: n)
+        var delaySend = [Double](repeating: 0.0, count: n)
 
-        var rng = seed
-        func nextUnit() -> Double {
-            rng = rng &* 1664525 &+ 1013904223
-            return Double(rng >> 16) / 65536.0
-        }
-
-        // 1. Sparse submerged underwater bubble droplets (wrapped cleanly across the loop boundary)
-        for idx in 0..<max(0, bubbleCount) {
-            let slotBase = (Double(idx) + 0.15 + nextUnit() * 0.70) / Double(max(1, bubbleCount))
-            let startSample = Int((slotBase * Double(n)).rounded()) % n
-            let bubbleDur = 0.032 + nextUnit() * 0.030
-            let lenSamples = max(64, Int((bubbleDur * sampleRate).rounded()))
-            let startHz = minBubbleHz + nextUnit() * (maxBubbleHz - minBubbleHz)
-            let pitchSweep = 1.38 + nextUnit() * 0.32
-            let localGain = bubbleGain * (0.65 + nextUnit() * 0.35)
-
+        func addVoice(
+            startTime: Double,
+            duration: Double,
+            startHz: Double,
+            endHz: Double,
+            peakGain: Double,
+            endGain: Double,
+            attackDur: Double,
+            waveType: Int, // 0: sine, 1: triangle, 2: sawtooth
+            sendToDelay: Bool
+        ) {
+            let startSample = Int((startTime * sampleRate).rounded())
+            let count = max(1, Int((duration * sampleRate).rounded()))
+            let attackSamples = max(1, Int((attackDur * sampleRate).rounded()))
             var phase = 0.0
-            for j in 0..<lenSamples {
-                let t = Double(j) / sampleRate
-                let u = Double(j) / Double(lenSamples)
-                let hz = startHz * pow(pitchSweep, u)
+            let safeEndGain = max(0.0001, endGain)
+            let safePeak = max(0.0002, peakGain)
+            for j in 0..<count {
+                let u = Double(j) / Double(count)
+                let hz = startHz == endHz ? startHz : startHz * pow(endHz / startHz, u)
                 phase += hz / sampleRate
-                let attack = min(1.0, t / 0.0045)
-                let decay = exp(-u * 4.8) * (1.0 - u)
-                let sample = sin(2.0 * .pi * phase) * attack * decay * localGain
-                raw[(startSample + j) % n] += sample
+                let env: Double
+                if j < attackSamples {
+                    env = safePeak * (Double(j) / Double(attackSamples))
+                } else {
+                    let decayU = Double(j - attackSamples) / Double(max(1, count - attackSamples))
+                    env = safePeak * pow(safeEndGain / safePeak, decayU)
+                }
+                let w: Double
+                if waveType == 1 {
+                    w = triWave(phase)
+                } else if waveType == 2 {
+                    w = sawWave(phase)
+                } else {
+                    w = sin(2.0 * .pi * phase)
+                }
+                let s = w * env
+                let idx = (startSample + j) % n
+                dry[idx] += s
+                if sendToDelay {
+                    delaySend[idx] += s * 0.28
+                }
             }
         }
 
-        // 2. Optional distant deep-water harmonic shimmer (fades from 0 -> peak -> 0 over ~2.6s, plenty of quiet rest)
-        if let f0 = harmonicFreqHz, harmonicGain > 0.0 {
-            let swellStart = Int((Double(n) * 0.22).rounded())
-            let swellLen = min(n / 2, Int((sampleRate * 2.6).rounded()))
-            var p1 = 0.0
-            var p2 = 0.0
-            for j in 0..<swellLen {
-                let u = Double(j) / Double(swellLen)
-                let win = sin(.pi * u)
-                let env = win * win
-                let vibrato = 1.0 + 0.004 * sin(2.0 * .pi * 0.65 * (Double(j) / sampleRate))
-                p1 += (f0 * vibrato) / sampleRate
-                p2 += (f0 * 1.5 * vibrato) / sampleRate
-                let tone = sin(2.0 * .pi * p1) * 0.76 + sin(2.0 * .pi * p2) * 0.24
-                raw[(swellStart + j) % n] += tone * env * harmonicGain
+        let padVoiceGain = themeKey == "ABYSS_SONAR" ? 0.055 : (themeKey == "TITLE_OVERTURE" ? 0.060 : 0.048)
+        let bassPeak = themeKey == "GOLDEN_FRENZY" ? 0.16 : (themeKey == "ABYSS_SONAR" ? 0.21 : 0.15)
+        let bassWave = themeKey == "GOLDEN_FRENZY" ? 2 : 1
+        let bassHold = themeKey == "GOLDEN_FRENZY" ? stepDur * 0.92 : stepDur * 2.6
+
+        for bar in 0..<4 {
+            let chord = chords[bar]
+            let barStart = Double(bar * 16) * stepDur
+            let padDur = stepDur * 16.0
+            let padAttack = min(0.65, padDur * 0.28)
+            for (vIdx, midi) in chord.enumerated() {
+                let detune = 1.0 + (Double(vIdx) - 1.5) * 0.0018
+                let hz = midiToHz(midi) * detune
+                addVoice(
+                    startTime: barStart,
+                    duration: padDur,
+                    startHz: hz,
+                    endHz: hz,
+                    peakGain: padVoiceGain,
+                    endGain: 0.0008,
+                    attackDur: padAttack,
+                    waveType: vIdx % 2 == 0 ? 0 : 1,
+                    sendToDelay: vIdx == chord.count - 1
+                )
+            }
+
+            for step in 0..<16 {
+                let stepTime = barStart + Double(step) * stepDur
+                let bassMidi = basses[bar][step]
+                if bassMidi > 0 {
+                    let bHz = midiToHz(bassMidi)
+                    addVoice(
+                        startTime: stepTime,
+                        duration: bassHold,
+                        startHz: bHz,
+                        endHz: bHz,
+                        peakGain: bassPeak,
+                        endGain: 0.001,
+                        attackDur: 0.018,
+                        waveType: bassWave,
+                        sendToDelay: false
+                    )
+                }
+
+                let arpMidi = arps[bar][step]
+                if arpMidi > 0 {
+                    let aHz = midiToHz(arpMidi)
+                    if themeKey == "ABYSS_SONAR" {
+                        addVoice(
+                            startTime: stepTime,
+                            duration: 0.48,
+                            startHz: aHz,
+                            endHz: aHz * 0.985,
+                            peakGain: 0.11,
+                            endGain: 0.0008,
+                            attackDur: 0.008,
+                            waveType: 0,
+                            sendToDelay: true
+                        )
+                    } else {
+                        let aDur = themeKey == "GOLDEN_FRENZY" ? stepDur * 1.15 : stepDur * 1.95
+                        let aPeak = themeKey == "GOLDEN_FRENZY" ? 0.115 : 0.095
+                        let aWave = themeKey == "GOLDEN_FRENZY" ? 1 : 0
+                        addVoice(
+                            startTime: stepTime,
+                            duration: aDur,
+                            startHz: aHz,
+                            endHz: aHz,
+                            peakGain: aPeak,
+                            endGain: 0.0008,
+                            attackDur: 0.010,
+                            waveType: aWave,
+                            sendToDelay: true
+                        )
+                    }
+                }
+
+                // Percussion step matching schedulePercussionStep in Web src/game/audio.ts
+                if themeKey == "GOLDEN_FRENZY" {
+                    if step % 4 == 0 {
+                        addVoice(
+                            startTime: stepTime,
+                            duration: 0.12,
+                            startHz: 145.0,
+                            endHz: 38.0,
+                            peakGain: 0.24,
+                            endGain: 0.001,
+                            attackDur: 0.003,
+                            waveType: 0,
+                            sendToDelay: false
+                        )
+                    }
+                    if step % 2 == 1 {
+                        addVoice(
+                            startTime: stepTime,
+                            duration: 0.035,
+                            startHz: 3200.0,
+                            endHz: 1400.0,
+                            peakGain: 0.045,
+                            endGain: 0.0008,
+                            attackDur: 0.002,
+                            waveType: 1,
+                            sendToDelay: false
+                        )
+                    }
+                } else if themeKey == "SHALLOW_CRUISE" {
+                    if step == 0 || step == 8 {
+                        addVoice(
+                            startTime: stepTime,
+                            duration: 0.10,
+                            startHz: 96.0,
+                            endHz: 42.0,
+                            peakGain: 0.11,
+                            endGain: 0.001,
+                            attackDur: 0.004,
+                            waveType: 0,
+                            sendToDelay: false
+                        )
+                    } else if step == 4 || step == 12 {
+                        addVoice(
+                            startTime: stepTime,
+                            duration: 0.05,
+                            startHz: 520.0,
+                            endHz: 1180.0,
+                            peakGain: 0.032,
+                            endGain: 0.0008,
+                            attackDur: 0.003,
+                            waveType: 0,
+                            sendToDelay: true
+                        )
+                    }
+                } else if themeKey == "ABYSS_SONAR" && step == 0 {
+                    addVoice(
+                        startTime: stepTime,
+                        duration: 0.24,
+                        startHz: 72.0,
+                        endHz: 28.0,
+                        peakGain: 0.16,
+                        endGain: 0.001,
+                        attackDur: 0.005,
+                        waveType: 0,
+                        sendToDelay: false
+                    )
+                }
             }
         }
 
+        // Underwater feedback delay network (delay = 0.34s, feedback = 0.36, lowpass = 1450Hz) wrapped across loop
+        let delaySamples = max(1, Int((0.34 * sampleRate).rounded()))
+        var delayLine = delaySend
+        let delayAlpha = min(1.0, (2.0 * .pi * 1450.0) / (sampleRate + 2.0 * .pi * 1450.0))
+        var delayLP = 0.0
+        for pass in 0..<2 {
+            for i in 0..<n {
+                let prevIdx = (i - delaySamples + n) % n
+                let echoed = delayLine[prevIdx] * 0.36
+                delayLP += delayAlpha * (echoed - delayLP)
+                if pass == 0 {
+                    delayLine[i] = delaySend[i] + delayLP
+                } else {
+                    delayLine[i] = delaySend[i] + delayLP
+                    dry[i] += delayLine[prevIdx]
+                }
+            }
+        }
+
+        // Master 1-pole low-pass filter at theme cutoffHz
+        let masterAlpha = min(1.0, (2.0 * .pi * cutoffHz) / (sampleRate + 2.0 * .pi * cutoffHz))
+        var lpState = 0.0
         for i in 0..<n {
-            ch[i] = Float(max(-0.35, min(0.35, raw[i])))
+            lpState += masterAlpha * (dry[i] - lpState)
+            ch[i] = Float(max(-0.85, min(0.85, lpState * 0.85)))
         }
         return buf
     }

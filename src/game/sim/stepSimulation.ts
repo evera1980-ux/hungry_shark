@@ -34,7 +34,6 @@ import {
 } from '../sharkEvolutionConfig';
 import { soundFX } from '../audio';
 import {
-  adManager,
   getOnboardingStarterGiftConfig,
   getTrialTargetSharkSpec,
 } from '../adManager';
@@ -1549,13 +1548,6 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               ? finalMastery.newCrownTier
               : 0,
           });
-          if (
-            permEligibility.allowRunRecords &&
-            settledSave.totalRunsPlayed >=
-              adManager.getInterstitialProtectedRunsCount()
-          ) {
-            adManager.showInterstitialAd();
-          }
           clearAllInputs();
           document.body.dataset.state = 'gameover';
           setGameState('gameover');

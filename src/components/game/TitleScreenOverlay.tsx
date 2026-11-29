@@ -165,10 +165,11 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
                 onClick={handleTrialSharkAd}
                 className="w-[146px] sm:w-[138px] md:w-[156px]"
                 labelClassName="text-[9.5px] sm:text-[10px] md:text-[11px]"
+                badgeText={lang === 'zh' ? '📺 免费试玩' : '📺 FREE TRIAL'}
               >
                 {lang === 'zh'
-                  ? `试玩 · ${trialTargetForm.nameZh}`
-                  : `Trial · ${trialTargetForm.nameEn}`}
+                  ? trialTargetForm.nameZh
+                  : trialTargetForm.nameEn}
               </UiBannerButton>
             </motion.div>
           </motion.section>

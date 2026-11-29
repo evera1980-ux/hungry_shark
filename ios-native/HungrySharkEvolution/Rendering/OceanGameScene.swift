@@ -549,7 +549,9 @@ public final class OceanGameScene: SKScene {
         OceanAudioEngine.shared.updateAmbientDepth(
             worldY: sharkY,
             isPlaying: vm.gameState == "playing" && !vm.showEvolutionAtlas,
-            isPaused: isPaused
+            isPaused: isPaused || vm.showEvolutionAtlas,
+            gameState: vm.gameState,
+            frenzyTimer: vm.frenzyActive ? vm.frenzyTimer : 0.0
         )
 
         // 2. Sea-Surface Locked Camera Tracking (scaled by invZoom so look-ahead stays natural at 0.22x giant zoom)

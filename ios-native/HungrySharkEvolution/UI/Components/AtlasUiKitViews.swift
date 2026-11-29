@@ -81,6 +81,84 @@ private struct BannerPressButtonStyle: ButtonStyle {
     }
 }
 
+/// Clipped single-line text that preserves 100% full font size and zero ellipsis truncation,
+/// staying stationary when it fits and smoothly ping-pong scrolling horizontally when wider than the button plate.
+private struct AutoMarqueeBannerText: View {
+    let text: String
+    let fontSize: CGFloat
+    let fontWeight: Font.Weight
+    let color: Color
+    let shadowRadius: CGFloat
+
+    @State private var textWidth: CGFloat = 0
+    @State private var containerWidth: CGFloat = 0
+    @State private var atEnd: Bool = false
+
+    private var overflowDistance: CGFloat {
+        max(0, ceil(textWidth - containerWidth))
+    }
+
+    var body: some View {
+        let lineH = ceil(fontSize * 1.24)
+        GeometryReader { geo in
+            let availW = max(1, geo.size.width)
+            let shift = overflowDistance > 1 ? (atEnd ? -overflowDistance : 0) : 0
+            ZStack(alignment: .leading) {
+                Text(text)
+                    .font(.system(size: fontSize, weight: fontWeight))
+                    .foregroundColor(color)
+                    .shadow(color: .black.opacity(0.92), radius: shadowRadius, x: 0, y: 1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .background(
+                        GeometryReader { textGeo in
+                            Color.clear
+                                .onAppear {
+                                    textWidth = textGeo.size.width
+                                    containerWidth = availW
+                                    restartMarqueeIfNeeded()
+                                }
+                                .onChange(of: textGeo.size.width) { newW in
+                                    textWidth = newW
+                                    containerWidth = availW
+                                    restartMarqueeIfNeeded()
+                                }
+                        }
+                    )
+                    .offset(x: shift)
+            }
+            .frame(width: availW, height: lineH, alignment: .leading)
+            .clipped()
+            .onAppear {
+                containerWidth = availW
+                restartMarqueeIfNeeded()
+            }
+            .onChange(of: availW) { newAvailW in
+                containerWidth = newAvailW
+                restartMarqueeIfNeeded()
+            }
+            .onChange(of: text) { _ in
+                atEnd = false
+                restartMarqueeIfNeeded()
+            }
+        }
+        .frame(height: lineH)
+        .clipped()
+    }
+
+    private func restartMarqueeIfNeeded() {
+        let diff = max(0, ceil(textWidth - containerWidth))
+        guard diff > 1 else {
+            atEnd = false
+            return
+        }
+        let duration = max(1.8, min(4.2, 1.2 + Double(diff) * 0.035))
+        atEnd = false
+        withAnimation(.easeInOut(duration: duration).delay(0.6).repeatForever(autoreverses: true)) {
+            atEnd = true
+        }
+    }
+}
+
 /// Home & HUD Horizontal Banner Button (`buttons_16e3a0cf.png`: UI_BAR_BTN_GREEN / BLUE / GOLD)
 public struct UiBannerButtonView<LeftContent: View>: View {
     public let bannerKey: String // "UI_BAR_BTN_GREEN", "UI_BAR_BTN_BLUE", "UI_BAR_BTN_GOLD"
@@ -146,24 +224,27 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                         .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(title)
-                            .font(.system(size: max(10.5, min(14.5, height * 0.25)), weight: .black))
-                            .foregroundColor(.white)
-                            .shadow(color: .black.opacity(0.92), radius: 2, x: 0, y: 1)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.68)
+                        AutoMarqueeBannerText(
+                            text: title,
+                            fontSize: max(10.5, min(14.5, height * 0.25)),
+                            fontWeight: .black,
+                            color: .white,
+                            shadowRadius: 2
+                        )
                         if let sub = subtitle {
-                            Text(sub)
-                                .font(.system(size: max(7.5, min(10.0, height * 0.165)), weight: .heavy))
-                                .foregroundColor(.white.opacity(0.92))
-                                .shadow(color: .black.opacity(0.92), radius: 1.5, x: 0, y: 1)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.68)
+                            AutoMarqueeBannerText(
+                                text: sub,
+                                fontSize: max(7.5, min(10.0, height * 0.165)),
+                                fontWeight: .heavy,
+                                color: .white.opacity(0.92),
+                                shadowRadius: 1.5
+                            )
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, width * 0.055)
                     .padding(.trailing, isGreen ? width * 0.12 : width * 0.06)
+                    .clipped()
                 }
                 .frame(width: width, height: height)
                 .allowsHitTesting(false)

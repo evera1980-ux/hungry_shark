@@ -399,9 +399,11 @@ public struct ContentView: View {
                     // 3. Gold Apex Trial Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GOLD",
-                        title: vm.lang == "zh" ? "试驾 · \(showcaseName)" : "TRIAL · \(showcaseName)",
+                        title: showcaseName,
                         subtitle: vm.lang == "zh" ? "📺 免费体验高阶巨兽" : "📺 FREE APEX TRIAL",
-                        badgeText: "T\(showcase.baseBiteTier) · Lv.\(vm.trialConfig.trialInRunLevel)",
+                        badgeText: vm.lang == "zh"
+                            ? "📺 试玩 · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)"
+                            : "📺 TRIAL · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)",
                         width: btnW,
                         height: btnH,
                         leftContent: {

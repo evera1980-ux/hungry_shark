@@ -104,12 +104,112 @@ const VARIANT_FALLBACK_BG: Record<UiBannerButtonVariant, string> = {
   gold: 'linear-gradient(90deg, rgba(245,158,11,0.92) 0%, rgba(180,83,9,0.92) 100%)',
 };
 
+interface AutoMarqueeSpanProps {
+  children: React.ReactNode;
+  className?: string;
+  align?: 'center' | 'start';
+}
+
+/**
+ * Strictly clips text inside its parent container (`overflow-hidden`) at full font size
+ * with zero ellipsis truncation. If the text fits (`scrollWidth <= clientWidth`), it stays
+ * stationary; if it exceeds the container width, it smoothly ping-pong scrolls horizontally
+ * on the GPU compositor thread so every character is readable without overflowing the button.
+ */
+const AutoMarqueeSpan: React.FC<AutoMarqueeSpanProps> = ({
+  children,
+  className = '',
+  align = 'center',
+}) => {
+  const viewportRef = useRef<HTMLSpanElement | null>(null);
+  const textRef = useRef<HTMLSpanElement | null>(null);
+  const [overflowPx, setOverflowPx] = useState<number>(0);
+
+  useEffect(() => {
+    const viewportEl = viewportRef.current;
+    const textEl = textRef.current;
+    if (!viewportEl || !textEl) return;
+
+    const measure = () => {
+      if (!viewportRef.current || !textRef.current) return;
+      const diff = Math.ceil(
+        textRef.current.scrollWidth - viewportRef.current.clientWidth
+      );
+      setOverflowPx(diff > 1 ? diff : 0);
+    };
+
+    measure();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(viewportEl);
+      ro.observe(textEl);
+    }
+    return () => {
+      if (ro) ro.disconnect();
+    };
+  }, [children]);
+
+  useEffect(() => {
+    const textEl = textRef.current;
+    if (!textEl || typeof textEl.animate !== 'function') return;
+
+    if (overflowPx <= 0) {
+      textEl.style.transform = 'translate3d(0px, 0, 0)';
+      return;
+    }
+
+    const durationMs = Math.max(3600, Math.min(8600, 2400 + overflowPx * 42));
+    const anim = textEl.animate(
+      [
+        { transform: 'translate3d(0px, 0, 0)', offset: 0 },
+        { transform: 'translate3d(0px, 0, 0)', offset: 0.18 },
+        { transform: `translate3d(-${overflowPx}px, 0, 0)`, offset: 0.5 },
+        { transform: `translate3d(-${overflowPx}px, 0, 0)`, offset: 0.68 },
+        { transform: 'translate3d(0px, 0, 0)', offset: 1 },
+      ],
+      {
+        duration: durationMs,
+        iterations: Infinity,
+        easing: 'ease-in-out',
+      }
+    );
+
+    return () => {
+      anim.cancel();
+      textEl.style.transform = 'translate3d(0px, 0, 0)';
+    };
+  }, [overflowPx]);
+
+  const justifyClass =
+    overflowPx > 0
+      ? 'justify-start'
+      : align === 'start'
+      ? 'justify-start'
+      : 'justify-center';
+
+  return (
+    <span
+      ref={viewportRef}
+      className={`w-full overflow-hidden flex items-center ${justifyClass}`}
+    >
+      <span
+        ref={textRef}
+        className={`inline-block whitespace-nowrap will-change-transform ${className}`}
+      >
+        {children}
+      </span>
+    </span>
+  );
+};
+
 interface UiBannerButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant: UiBannerButtonVariant;
   dataTestId?: string;
   dataStart?: boolean;
   labelClassName?: string;
+  badgeText?: React.ReactNode;
 }
 
 /**
@@ -122,6 +222,7 @@ export const UiBannerButton: React.FC<UiBannerButtonProps> = ({
   dataStart,
   className = '',
   labelClassName = '',
+  badgeText,
   children,
   disabled,
   ...rest
@@ -175,10 +276,15 @@ export const UiBannerButton: React.FC<UiBannerButtonProps> = ({
           className="absolute inset-0 w-full h-full object-fill select-none pointer-events-none drop-shadow-[0_8px_20px_rgba(2,6,23,0.72)]"
         />
       )}
+      {badgeText && (
+        <span className="absolute -top-1.5 right-1.5 z-30 px-1.5 py-[1px] rounded-full bg-slate-950/92 border border-amber-400/75 text-amber-200 font-display font-extrabold text-[8.5px] sm:text-[9px] leading-tight whitespace-nowrap shadow-[0_2px_8px_rgba(2,6,23,0.85)] pointer-events-none">
+          {badgeText}
+        </span>
+      )}
       <span
-        className={`relative z-10 w-full flex items-center justify-center text-center font-display font-extrabold text-white hud-stroke whitespace-nowrap leading-none tracking-wide ${textPaddingClass} ${labelClassName}`}
+        className={`relative z-10 w-full flex items-center justify-center text-center font-display font-extrabold text-white hud-stroke leading-none tracking-wide ${textPaddingClass} ${labelClassName}`}
       >
-        {children}
+        <AutoMarqueeSpan>{children}</AutoMarqueeSpan>
       </span>
     </button>
   );
@@ -385,7 +491,7 @@ export const UiSettingButton: React.FC<UiSettingButtonProps> = ({
         />
       )}
       <span
-        className={`relative z-10 w-full h-full flex items-center font-display font-extrabold whitespace-nowrap leading-none tracking-wide ${alignClass} ${labelClassName}`}
+        className={`relative z-10 w-full h-full overflow-hidden flex items-center font-display font-extrabold whitespace-nowrap leading-none tracking-wide ${alignClass} ${labelClassName}`}
       >
         {extractedIconUrl &&
           settingKey !== 'SETTING_BTN_RESUME' &&
@@ -398,7 +504,13 @@ export const UiSettingButton: React.FC<UiSettingButtonProps> = ({
               className="w-[3.1cqw] h-[3.1cqw] object-contain select-none pointer-events-none shrink-0 drop-shadow-[0_1px_3px_rgba(2,6,23,0.75)]"
             />
           )}
-        <span>{children}</span>
+        <span className="min-w-0 max-w-full overflow-hidden inline-flex items-center">
+          <AutoMarqueeSpan
+            align={settingKey === 'SETTING_BTN_RESUME' ? 'start' : 'center'}
+          >
+            {children}
+          </AutoMarqueeSpan>
+        </span>
       </span>
     </button>
   );
