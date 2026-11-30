@@ -1475,7 +1475,7 @@ public enum GameRules {
         delta: RunRetentionDelta,
         dateKey: String? = nil
     ) -> SharkMetaSaveData {
-        let eligibility = getPermanentProgressEligibility(context: runContext)
+        let eligibility = getPermanentProgressEligibility(runContext)
         if !eligibility.allowMissions && !eligibility.allowAchievements {
             return save
         }
