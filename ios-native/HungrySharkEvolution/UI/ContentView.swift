@@ -272,10 +272,10 @@ public struct ContentView: View {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: .yellow))
                             .scaleEffect(1.6)
-                        Text(vm.lang == "zh" ? "正在连接 Google 激励视频广告..." : "Connecting to Google Video Ad...")
+                        Text(vm.t("title_connecting_ad"))
                             .font(.system(size: 13, weight: .bold))
                             .foregroundColor(.white)
-                        Text(vm.lang == "zh" ? "广告准备中，即将为您全屏播放" : "Preparing full-screen player...")
+                        Text(vm.t("title_connecting_ad_sub"))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -314,7 +314,7 @@ public struct ContentView: View {
         rawBottom: CGFloat
     ) -> some View {
         let showcase = vm.nextShowcaseSharkForm
-        let showcaseName = vm.lang == "zh" ? showcase.nameZh : showcase.nameEn
+        let showcaseName = vm.t("shark_name_\(showcase.id)")
         let fullW = max(320.0, geo.size.width)
         let fullH = max(240.0, geo.size.height)
         // Exact 1323x371 (3.566:1) aspect ratio box so SwiftUI never adds vertical centering dead space above the title
@@ -355,8 +355,8 @@ public struct ContentView: View {
                                 .frame(width: 6, height: 6)
                             Text(
                                 vm.save.soundEnabled
-                                    ? (vm.lang == "zh" ? "BGM 开启" : "BGM ON")
-                                    : (vm.lang == "zh" ? "静音" : "MUTED")
+                                    ? vm.t("title_bgm_on_short")
+                                    : vm.t("title_bgm_muted_short")
                             )
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(.white)
@@ -410,7 +410,7 @@ public struct ContentView: View {
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GREEN",
                         title: vm.t("btn_start"),
-                        subtitle: vm.lang == "zh" ? "立即潜入深海" : "START HUNTING",
+                        subtitle: vm.t("title_start_sub"),
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -427,12 +427,10 @@ public struct ContentView: View {
                     let evoReady = GameRules.getNextEvolutionTarget(save: vm.save)?.check.canUnlockNow ?? false
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_BLUE",
-                        title: vm.lang == "zh"
-                            ? "进化 (\(vm.save.unlockedSharkIds.count)/48)"
-                            : "EVOLVE (\(vm.save.unlockedSharkIds.count)/48)",
+                        title: vm.t("title_btn_evolution", ["unlocked": "\(vm.save.unlockedSharkIds.count)"]),
                         subtitle: evoReady
-                            ? (vm.lang == "zh" ? "可立即破茧进化" : "READY TO EVOLVE")
-                            : (vm.lang == "zh" ? "48阶基因图谱" : "48-SHARK ATLAS"),
+                            ? vm.t("title_evolve_ready_sub")
+                            : vm.t("title_evolve_atlas_sub"),
                         badgeText: "\(vm.save.bankedCoins)C · \(vm.save.bankedGenes)G",
                         width: btnW,
                         height: btnH,
@@ -448,11 +446,11 @@ public struct ContentView: View {
                     // 3. Blue Missions & Career Honors Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_BLUE",
-                        title: vm.lang == "zh" ? "任务与成就" : "MISSIONS",
-                        subtitle: vm.lang == "zh" ? "每日悬赏 · 生涯荣誉" : "BOUNTIES & HONORS",
+                        title: vm.t("title_missions_title"),
+                        subtitle: vm.t("title_missions_sub"),
                         badgeText: retentionBadgeCount > 0
-                            ? (vm.lang == "zh" ? "可领 \(retentionBadgeCount)" : "\(retentionBadgeCount) READY")
-                            : "G\(vm.save.dailyMissions?.generationIndex ?? 1) TIER",
+                            ? vm.t("title_missions_ready_badge", ["count": "\(retentionBadgeCount)"])
+                            : vm.t("missions_gen_tier", ["gen": "\(vm.save.dailyMissions?.generationIndex ?? 1)"]),
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -469,10 +467,11 @@ public struct ContentView: View {
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GOLD",
                         title: showcaseName,
-                        subtitle: vm.lang == "zh" ? "免费体验高阶巨兽" : "FREE APEX TRIAL",
-                        badgeText: vm.lang == "zh"
-                            ? "试玩 · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)"
-                            : "TRIAL · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)",
+                        subtitle: vm.t("title_trial_sub"),
+                        badgeText: vm.t(
+                            "title_trial_level_badge",
+                            ["bite": "\(showcase.baseBiteTier)", "lv": "\(vm.trialConfig.trialInRunLevel)"]
+                        ),
                         width: btnW,
                         height: btnH,
                         leftContent: {

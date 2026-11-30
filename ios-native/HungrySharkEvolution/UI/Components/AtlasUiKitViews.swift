@@ -434,8 +434,8 @@ public struct UiAvatarDataBarView: View {
                         HStack(spacing: 2) {
                             Text(
                                 vm.frenzyActive
-                                    ? (vm.lang == "zh" ? "🔥 狂暴" : "🔥 FRENZY")
-                                    : (hpPct < 0.28 ? (vm.lang == "zh" ? "⚠️ 濒危" : "⚠️ LOW HP") : "HP")
+                                    ? vm.t("hud_hp_frenzy_short")
+                                    : (hpPct < 0.28 ? vm.t("hud_hp_low_short") : "HP")
                             )
                             .font(.system(size: 7.5, weight: .black))
                             .lineLimit(1)

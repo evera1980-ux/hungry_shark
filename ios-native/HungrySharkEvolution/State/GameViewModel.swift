@@ -187,13 +187,20 @@ public final class GameViewModel: ObservableObject {
     }
 
     // MARK: - Bilingual I18N (en / zh, default: en)
+    private static let supportedLangMap: [String: String] = ["zh": "zh", "en": "en"]
+    private static let nextLanguageMap: [String: String] = ["zh": "en", "en": "zh"]
+    private static let i18nTables: [String: [String: String]] = [
+        "zh": GameConfigGenerated.i18nZh,
+        "en": GameConfigGenerated.i18nEn
+    ]
+
     public var lang: String {
-        save.language == "zh" ? "zh" : "en"
+        Self.supportedLangMap[save.language] ?? "en"
     }
 
     public func t(_ key: String, _ params: [String: String] = [:]) -> String {
-        let dict = lang == "en" ? GameConfigGenerated.i18nEn : GameConfigGenerated.i18nZh
-        var text = dict[key] ?? GameConfigGenerated.i18nEn[key] ?? key
+        let dict = Self.i18nTables[lang] ?? GameConfigGenerated.i18nEn
+        var text = dict[key] ?? GameConfigGenerated.i18nEn[key] ?? GameConfigGenerated.i18nZh[key] ?? key
         for (k, v) in params {
             text = text.replacingOccurrences(of: "{\(k)}", with: v)
         }
@@ -206,7 +213,7 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func toggleLanguage() {
-        save.language = (lang == "en") ? "zh" : "en"
+        save.language = Self.nextLanguageMap[lang] ?? "en"
         persistSave()
         playUiTick()
     }
@@ -510,12 +517,10 @@ public final class GameViewModel: ObservableObject {
         let prevTier = save.sharkMasteryTiers[activeId] ?? 0
         let seenTier = max(prevTier, announcedCrownTier)
         let config = GameRules.getSharkMasteryConfig(form: activeSharkForm)
-        for t in config.tiers where t.tier > seenTier && score >= t.targetScore {
-            announcedCrownTier = t.tier
-            let title = lang == "zh" ? t.labelZh : t.labelEn
-            crownHudToastText = lang == "zh"
-                ? "👑 达成 \(title)（结算时发放奖励）"
-                : "👑 \(title) UNLOCKED (Paid on Settlement)"
+        for tierDef in config.tiers where tierDef.tier > seenTier && score >= tierDef.targetScore {
+            announcedCrownTier = tierDef.tier
+            let title = self.t("crown_tier_name_\(tierDef.tier)")
+            crownHudToastText = self.t("toast_crown_settlement_pending", ["title": title])
         }
     }
 
@@ -732,16 +737,12 @@ public final class GameViewModel: ObservableObject {
             },
             onUnavailable: { [weak self] in
                 guard let self = self else { return }
-                self.adUnavailableMessage = self.lang == "zh"
-                    ? "暂时没有可用的广告，请稍后再试"
-                    : "No ads currently available. Please try again later."
+                self.adUnavailableMessage = self.t("ad_err_AD_UNAVAILABLE")
                 self.playUiTick()
             },
             onCooldown: { [weak self] seconds in
                 guard let self = self else { return }
-                self.adUnavailableMessage = self.lang == "zh"
-                    ? "补给冷却中，请 \(seconds) 秒后再试"
-                    : "Reward cooling down. Please try again in \(seconds)s."
+                self.adUnavailableMessage = self.t("ad_err_COOLDOWN", ["sec": "\(seconds)"])
                 self.playUiTick()
             }
         )
@@ -853,15 +854,11 @@ public final class GameViewModel: ObservableObject {
                 },
                 onUnavailable: { [weak self] in
                     guard let self = self else { return }
-                    self.adUnavailableMessage = self.lang == "zh"
-                        ? "暂时没有可用的广告，请稍后再试"
-                        : "No ads currently available. Please try again later."
+                    self.adUnavailableMessage = self.t("ad_err_AD_UNAVAILABLE")
                 },
                 onCooldown: { [weak self] seconds in
                     guard let self = self else { return }
-                    self.adUnavailableMessage = self.lang == "zh"
-                        ? "冷却中，请 \(seconds) 秒后再试"
-                        : "Please try again in \(seconds)s."
+                    self.adUnavailableMessage = self.t("ad_err_COOLDOWN", ["sec": "\(seconds)"])
                 }
             )
         } else {

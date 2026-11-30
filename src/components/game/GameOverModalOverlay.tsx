@@ -42,7 +42,6 @@ export interface GameOverModalOverlayProps {
 }
 
 export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
-  lang,
   t,
   gameState,
   setGameState,
@@ -82,6 +81,8 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
     !settlementDoubled &&
     (runSnapshot.coinsEarned > 0 || runSnapshot.genesEarned > 0);
   const canRevive = reviveOffered && !settlementDoubled;
+  const activeSnapShark =
+    getSharkFormById(runSnapshot.activeSharkId) ?? activeHudSharkForm;
 
   return (
     <AnimatePresence>
@@ -111,18 +112,16 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
               dataTestId="gameover-settlement-modal"
               variant="settlement"
               headerIconKey="UI_ICON_SCORE_TROPHY"
-              title={lang === 'zh' ? '狩猎结算' : 'REPORT'}
+              title={t('settlement_modal_title')}
             >
               {/* Row 0: Permanent Account Banked Currencies Strip */}
               <div className="h-[5.8%] shrink-0 flex items-center justify-center gap-[1.3cqw] text-[2.0cqw] font-sans font-bold text-slate-200/95 tracking-wide leading-none">
                 <span>
-                  {hudState.trialActive
-                    ? lang === 'zh'
-                      ? '试玩奖励已存入账户（不计王冠/纪录）：'
-                      : 'Trial harvest banked (No Crown/Record):'
-                    : lang === 'zh'
-                    ? '本局金币与基因已永久存入账户：'
-                    : 'Run coins & genes permanently banked:'}
+                  {t(
+                    hudState.trialActive
+                      ? 'settlement_trial_banked_hint'
+                      : 'settlement_standard_banked_hint'
+                  )}
                 </span>
                 <span className="text-amber-300 font-mono-num font-extrabold inline-flex items-center gap-[0.45cqw]">
                   <UiAtlasIcon
@@ -157,13 +156,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                 }
                 sharkName={
                   <span className="inline-flex items-center gap-[0.8cqw]">
-                    <span>
-                      {lang === 'zh'
-                        ? (getSharkFormById(runSnapshot.activeSharkId) ??
-                            activeHudSharkForm).nameZh
-                        : (getSharkFormById(runSnapshot.activeSharkId) ??
-                            activeHudSharkForm).nameEn}
-                    </span>
+                    <span>{t(`shark_name_${activeSnapShark.id}`)}</span>
                     {runSnapshot.masteryCrownTier > 0 && (
                       <span className="text-[2.6cqw] leading-none">
                         {runSnapshot.masteryCrownTier === 3
@@ -175,11 +168,11 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     )}
                   </span>
                 }
-                subtitle={
-                  lang === 'zh'
-                    ? `强化 Lv.${hudState.activeUpgradeLevel}/10 · 咬合 T${hudState.biteTier} · 本局吞噬 ${runSnapshot.preyEaten} 条猎物`
-                    : `Lv.${hudState.activeUpgradeLevel}/10 · Bite T${hudState.biteTier} · Devoured ${runSnapshot.preyEaten} Prey`
-                }
+                subtitle={t('settlement_shark_subtitle', {
+                  lv: hudState.activeUpgradeLevel,
+                  bite: hudState.biteTier,
+                  eaten: runSnapshot.preyEaten,
+                })}
                 actionButton={
                   <UiSettingButton
                     settingKey="SETTING_BTN_EVOLVE"
@@ -190,7 +183,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     className="w-full h-full"
                     labelClassName="text-[2.2cqw]"
                   >
-                    {lang === 'zh' ? '进化' : 'Evolve'}
+                    {t('pause_btn_evolve')}
                   </UiSettingButton>
                 }
               />
@@ -211,8 +204,9 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     <span>{runSnapshot.score}</span>
                   </div>
                   <div className="text-[1.55cqw] font-mono text-amber-200/80 mt-[0.35cqw] leading-none whitespace-nowrap">
-                    {lang === 'zh' ? '最高' : 'PB'}:{' '}
-                    {runSnapshot.personalBestScore.toLocaleString()}
+                    {t('settlement_pb_label', {
+                      score: runSnapshot.personalBestScore.toLocaleString(),
+                    })}
                   </div>
                 </div>
 
@@ -225,24 +219,20 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     {runSnapshot.maxDepth}m
                   </div>
                   <div className="text-[1.55cqw] font-sans text-sky-200/75 mt-[0.35cqw] leading-none whitespace-nowrap">
-                    {runSnapshot.maxDepth > 1150
-                      ? lang === 'zh'
-                        ? '深渊海沟带'
-                        : 'Abyssal Trench'
-                      : runSnapshot.maxDepth > 520
-                      ? lang === 'zh'
-                        ? '暮光中层带'
-                        : 'Twilight Zone'
-                      : lang === 'zh'
-                      ? '阳光珊瑚礁'
-                      : 'Sunlit Reef'}
+                    {t(
+                      runSnapshot.maxDepth > 1150
+                        ? 'settlement_zone_abyss'
+                        : runSnapshot.maxDepth > 520
+                        ? 'settlement_zone_twilight'
+                        : 'settlement_zone_shallow'
+                    )}
                   </div>
                 </div>
 
                 {/* Col 3: Run Harvest */}
                 <div className="rounded-[1.5cqw] bg-gradient-to-b from-[#15283d]/95 to-[#091224]/98 border border-emerald-400/35 shadow-[inset_0_1px_10px_rgba(16,185,129,0.14)] flex flex-col items-center justify-center px-[1cqw]">
                   <div className="text-[1.75cqw] font-sans font-bold text-slate-300 leading-none">
-                    {lang === 'zh' ? '本局收获' : 'Harvest'}
+                    {t('settlement_col_harvest')}
                   </div>
                   <div className="font-display font-extrabold text-[2.3cqw] text-amber-300 font-mono-num flex items-center justify-center gap-[0.8cqw] mt-[0.5cqw] leading-none whitespace-nowrap">
                     <span className="inline-flex items-center gap-[0.25cqw]">
@@ -266,24 +256,25 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     {runSnapshot.masteryCoinsBonus > 0 ||
                     runSnapshot.masteryGenesBonus > 0
                       ? `👑 +${runSnapshot.masteryCoinsBonus}🪙 +${runSnapshot.masteryGenesBonus}🧬`
-                      : lang === 'zh'
-                      ? '已永久入库'
-                      : 'Banked'}
+                      : t('settlement_harvest_banked')}
                   </div>
                 </div>
 
                 {/* Col 4: Evolution Progress */}
                 <div className="rounded-[1.5cqw] bg-gradient-to-b from-[#1e1b44]/95 to-[#0b0f24]/98 border border-purple-400/35 shadow-[inset_0_1px_10px_rgba(192,132,252,0.16)] flex flex-col items-center justify-center px-[1cqw]">
                   <div className="text-[1.75cqw] font-sans font-bold text-slate-300 leading-none">
-                    {lang === 'zh' ? '进化进度' : 'Evolution'}
+                    {t('settlement_col_evolution')}
                   </div>
                   <div className="font-display font-extrabold text-[2.95cqw] text-purple-300 font-mono-num mt-[0.4cqw] leading-none">
                     {runSnapshot.unlockedFormsCount} / 48
                   </div>
                   <div className="text-[1.55cqw] font-mono text-purple-200/80 mt-[0.35cqw] leading-none whitespace-nowrap">
-                    {lang === 'zh'
-                      ? `图谱加成 +${Math.max(0, (runSnapshot.unlockedFormsCount - 1) * 2)}%`
-                      : `Atlas +${Math.max(0, (runSnapshot.unlockedFormsCount - 1) * 2)}%`}
+                    {t('settlement_atlas_bonus', {
+                      pct: Math.max(
+                        0,
+                        (runSnapshot.unlockedFormsCount - 1) * 2
+                      ),
+                    })}
                   </div>
                 </div>
               </div>
@@ -311,16 +302,10 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   labelClassName="text-[2.15cqw]"
                 >
                   {!reviveOffered
-                    ? lang === 'zh'
-                      ? '✓ 本局已复活过'
-                      : '✓ Already Revived'
+                    ? t('settlement_revive_used')
                     : settlementDoubled
-                    ? lang === 'zh'
-                      ? '已翻倍不可复活'
-                      : 'Settled (No Revive)'
-                    : lang === 'zh'
-                    ? '📺 原地满血复活'
-                    : '📺 Full HP Revive'}
+                    ? t('settlement_revive_blocked_by_2x')
+                    : t('settlement_revive_btn')}
                 </UiSettingButton>
               </div>
 
@@ -336,16 +321,10 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   labelClassName="text-[2.1cqw]"
                 >
                   {!permElig.allowDoubleSettlementAd
-                    ? lang === 'zh'
-                      ? '试玩不可翻倍'
-                      : 'Trial: No 2X'
+                    ? t('settlement_double_blocked_trial')
                     : settlementDoubled
-                    ? lang === 'zh'
-                      ? '✓ 已翻倍领取'
-                      : '✓ 2X Claimed'
-                    : lang === 'zh'
-                    ? '📺 收获×2倍'
-                    : '📺 2X Harvest'}
+                    ? t('settlement_double_claimed')
+                    : t('settlement_double_btn')}
                 </UiSettingButton>
 
                 <UiSettingButton
@@ -356,9 +335,9 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   className="w-full h-full"
                   labelClassName="text-[2.05cqw]"
                 >
-                  {lang === 'zh'
-                    ? `试玩 · ${trialTargetForm.nameZh}`
-                    : `Trial · ${trialTargetForm.nameEn}`}
+                  {t('settlement_trial_btn', {
+                    name: t(`shark_name_${trialTargetForm.id}`),
+                  })}
                 </UiSettingButton>
               </div>
 
@@ -372,7 +351,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   className="w-full h-full"
                   labelClassName="text-[2.05cqw]"
                 >
-                  {lang === 'zh' ? '进化 / 强化' : 'Evolution'}
+                  {t('settlement_evolve_btn')}
                 </UiSettingButton>
 
                 <UiSettingButton
@@ -382,9 +361,11 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   className="w-full h-full"
                   labelClassName="text-[2.05cqw]"
                 >
-                  {lang === 'zh'
-                    ? `任务 / 成就${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`
-                    : `Missions${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount})` : ''}`}
+                  {hudState.unclaimedRetentionCount > 0
+                    ? t('pause_btn_missions_ready', {
+                        count: hudState.unclaimedRetentionCount,
+                      })
+                    : t('pause_btn_missions')}
                 </UiSettingButton>
 
                 <UiSettingButton
@@ -394,7 +375,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   className="w-full h-full"
                   labelClassName="text-[2.05cqw]"
                 >
-                  {lang === 'zh' ? '返回主界面' : 'Main Menu'}
+                  {t('pause_btn_main_menu')}
                 </UiSettingButton>
               </div>
             </UiSettingModalFrame>
@@ -404,4 +385,3 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
     </AnimatePresence>
   );
 };
-

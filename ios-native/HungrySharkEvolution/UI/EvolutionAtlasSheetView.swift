@@ -20,7 +20,6 @@ public struct EvolutionAtlasSheetView: View {
         self._vm = ObservedObject(wrappedValue: vm)
     }
 
-    private var isZh: Bool { vm.lang == "zh" }
     private var allForms: [SharkFormConfig] { GameConfigGenerated.sharkForms }
 
     private var selectedIndex: Int {
@@ -31,20 +30,12 @@ public struct EvolutionAtlasSheetView: View {
         allForms[selectedIndex]
     }
 
-    private var lineageMeta: (nameZh: String, nameEn: String, colorHex: String) {
-        if let meta = GameConfigGenerated.sharkLineages.first(where: { $0.id == selectedForm.lineage }) {
-            return (meta.nameZh, meta.nameEn, meta.themeColorHex)
-        }
-        switch selectedForm.lineage {
-        case .APEX_BIO:
-            return ("狂暴巨齿系", "APEX JAWS", "#F97316")
-        case .CYBER_MECHA:
-            return ("机械赛博系", "CYBER MECHA", "#38BDF8")
-        case .ELEMENTAL_CORE:
-            return ("自然元素系", "ELEMENTAL CORE", "#10B981")
-        case .ELDER_ABYSS:
-            return ("深渊古神系", "ELDER ABYSS", "#A855F7")
-        }
+    private var lineageName: String {
+        vm.t("lineage_name_\(selectedForm.lineage.rawValue)")
+    }
+
+    private var lineageColorHex: String {
+        GameConfigGenerated.lineageMeta[selectedForm.lineage]?.themeColorHex ?? "#38BDF8"
     }
 
     public var body: some View {
@@ -77,7 +68,7 @@ public struct EvolutionAtlasSheetView: View {
                     // Top Trapezoidal Crest Title
                     ZStack {
                         AutoMarqueeBannerText(
-                            text: isZh ? "基因进化" : "EVOLUTION",
+                            text: vm.t("evo_crest_title"),
                             fontSize: max(11, min(15, targetH * 0.036)),
                             fontWeight: .black,
                             color: Color(hex: "FFFBEB"),
@@ -98,7 +89,7 @@ public struct EvolutionAtlasSheetView: View {
                             BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
                                 .hueRotation(.degrees(315))
                                 .saturation(1.25)
-                            Text(isZh ? "返回 ✕" : "CLOSE ✕")
+                            Text("\(vm.t("evo_close")) ✕")
                                 .font(.system(size: max(9, targetH * 0.024), weight: .black))
                                 .foregroundColor(.white)
                                 .shadow(color: .black, radius: 2)
@@ -197,9 +188,9 @@ public struct EvolutionAtlasSheetView: View {
             // 4 Global Bonus Pills
             HStack(spacing: 4) {
                 globalBonusChip(label: "HP +\(hpPct)%", colorHex: "34D399", headerH: headerH)
-                globalBonusChip(label: isZh ? "航速 +\(spdPct)%" : "SPD +\(spdPct)%", colorHex: "38BDF8", headerH: headerH)
-                globalBonusChip(label: isZh ? "收益 +\(rewardPct)%" : "YIELD +\(rewardPct)%", colorHex: "FACC15", headerH: headerH)
-                globalBonusChip(label: isZh ? "得分 +\(scorePct)%" : "SCORE +\(scorePct)%", colorHex: "FB923C", headerH: headerH)
+                globalBonusChip(label: vm.t("evo_header_buff_spd", ["val": "\(spdPct)"]), colorHex: "38BDF8", headerH: headerH)
+                globalBonusChip(label: vm.t("evo_header_buff_rwd", ["val": String(format: "%.2f", globalBonuses.rewardMultiplier)]), colorHex: "FACC15", headerH: headerH)
+                globalBonusChip(label: "\(vm.t("evo_stat_score")) +\(scorePct)%", colorHex: "FB923C", headerH: headerH)
             }
 
             Spacer(minLength: 3)
@@ -344,8 +335,9 @@ public struct EvolutionAtlasSheetView: View {
                         HStack(spacing: 4) {
                             Text("G\(form.generation) · #\(form.index + 1)/48")
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                .foregroundColor(Color(hex: lineageMeta.colorHex))
+                                .foregroundColor(Color(hex: lineageColorHex))
                             statusBadgePill(
+                                form: form,
                                 isTrial: isTrial,
                                 isActive: isActive,
                                 isUnlocked: isUnlocked,
@@ -353,7 +345,7 @@ public struct EvolutionAtlasSheetView: View {
                             )
                         }
                         AutoMarqueeBannerText(
-                            text: isZh ? form.nameZh : form.nameEn,
+                            text: vm.t("shark_name_\(form.id)"),
                             fontSize: max(12, min(15, stageH * 0.052)),
                             fontWeight: .black,
                             color: .white,
@@ -427,18 +419,19 @@ public struct EvolutionAtlasSheetView: View {
         .frame(width: stageW, height: stageH)
     }
 
-    private func statusBadgePill(isTrial: Bool, isActive: Bool, isUnlocked: Bool, canUnlockNow: Bool) -> some View {
+    private func statusBadgePill(form: SharkFormConfig, isTrial: Bool, isActive: Bool, isUnlocked: Bool, canUnlockNow: Bool) -> some View {
+        let curLv = vm.save.sharkUpgradeLevels[form.id] ?? 1
         let (label, bg, fg): (String, Color, Color) = {
             if isTrial {
-                return (isZh ? "试玩中" : "TRIAL", Color.yellow.opacity(0.85), Color(hex: "281202"))
+                return (vm.t("title_trial_badge"), Color.yellow.opacity(0.85), Color(hex: "281202"))
             } else if isActive {
-                return (isZh ? "出战中" : "ACTIVE", Color.green.opacity(0.85), .white)
+                return (vm.t("evo_btn_active"), Color.green.opacity(0.85), .white)
             } else if isUnlocked {
-                return (isZh ? "已解锁" : "UNLOCKED", Color.cyan.opacity(0.28), Color(hex: "A5F3FC"))
+                return (vm.t("evo_status_unlocked", ["lv": "\(curLv)"]), Color.cyan.opacity(0.28), Color(hex: "A5F3FC"))
             } else if canUnlockNow {
-                return (isZh ? "可进化" : "READY", Color.orange.opacity(0.88), .white)
+                return (vm.t("evo_status_ready"), Color.orange.opacity(0.88), .white)
             } else {
-                return (isZh ? "待解锁" : "LOCKED", Color.white.opacity(0.15), Color.white.opacity(0.75))
+                return (vm.t("evo_btn_locked"), Color.white.opacity(0.15), Color.white.opacity(0.75))
             }
         }()
 
@@ -563,15 +556,15 @@ public struct EvolutionAtlasSheetView: View {
                 // Sub-Panel A: Lineage + Tier + Real Body Length + Concise Trait
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
-                        Text(isZh ? lineageMeta.nameZh : lineageMeta.nameEn)
+                        Text(lineageName)
                             .font(.system(size: 8.5, weight: .black))
-                            .foregroundColor(Color(hex: lineageMeta.colorHex))
+                            .foregroundColor(Color(hex: lineageColorHex))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
                             .background(
                                 RoundedRectangle(cornerRadius: 4)
                                     .fill(Color.black.opacity(0.65))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex: lineageMeta.colorHex).opacity(0.45), lineWidth: 1))
+                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex: lineageColorHex).opacity(0.45), lineWidth: 1))
                             )
 
                         Text("T\(curStats.biteTier)")
@@ -596,7 +589,7 @@ public struct EvolutionAtlasSheetView: View {
                     }
 
                     AutoMarqueeBannerText(
-                        text: formatConciseSharkTrait(form: form),
+                        text: vm.t("shark_trait_concise_\(form.id)"),
                         fontSize: 9.5,
                         fontWeight: .bold,
                         color: Color(hex: "E0F2FE"),
@@ -614,59 +607,48 @@ public struct EvolutionAtlasSheetView: View {
                 // Sub-Panel B: 4-Column Stat Strip (HP, Bite, Speed, Boost)
                 HStack(spacing: 4) {
                     statMiniCell(
-                        label: isZh ? "生命" : "HP",
+                        label: vm.t("evo_stat_max_hp"),
                         val: "\(Int(curStats.maxHp))",
                         delta: showDelta ? "+\(max(1, Int(nextStats.maxHp - curStats.maxHp)))" : nil,
                         colorHex: "34D399"
                     )
                     statMiniCell(
-                        label: isZh ? "咬力" : "BITE",
+                        label: vm.t("evo_stat_bite_tier"),
                         val: "T\(curStats.biteTier)",
                         delta: (showDelta && nextStats.biteTier > curStats.biteTier) ? "+T\(nextStats.biteTier - curStats.biteTier)" : nil,
                         colorHex: "FB923C"
                     )
                     statMiniCell(
-                        label: isZh ? "航速" : "SPD",
+                        label: vm.t("evo_stat_speed"),
                         val: "\(Int(curStats.moveSpeed))",
                         delta: showDelta ? "+\(max(1, Int(nextStats.moveSpeed - curStats.moveSpeed)))" : nil,
                         colorHex: "38BDF8"
                     )
                     statMiniCell(
-                        label: isZh ? "加速" : "BST",
+                        label: vm.t("hud_mobile_boost"),
                         val: "\(Int(curStats.maxEnergy))",
                         delta: showDelta ? "+\(max(1, Int(nextStats.maxEnergy - curStats.maxEnergy)))" : nil,
                         colorHex: "C084FC"
                     )
                 }
 
-                // Sub-Panel C: 3-Column Mastery Crowns (crown_bronze, crown_silver, crown_gold, 2-row cells)
+                // Sub-Panel C: 3-Column Mastery Crowns
                 masteryCrownsSubPanel(form: form)
 
                 // Sub-Panel D: 10-Segment Body Reinforcement OR Unlock Prerequisites
                 if isUnlocked {
-                    bodyReinforcementSubPanel(
-                        curLv: curLv,
-                        maxLv: maxLv,
-                        isMaxLv: isMaxLv,
-                        coinCost: coinCost,
-                        geneCost: geneCost
-                    )
+                    bodyReinforcementSubPanel(curLv: curLv, maxLv: maxLv, isMaxLv: isMaxLv, coinCost: coinCost, geneCost: geneCost)
                 } else {
                     unlockPrerequisitesSubPanel(form: form, unlockCheck: unlockCheck)
                 }
 
                 Spacer(minLength: 1)
 
-                // Sub-Panel E: Fixed 57% : 43% Bottom Action Buttons (Never pushes Deploy button off-screen)
+                // Sub-Panel E: Fixed 57% : 43% Bottom Action Buttons
                 bottomActionRow(
-                    form: form,
-                    isUnlocked: isUnlocked,
-                    isActive: isActive,
-                    isMaxLv: isMaxLv,
-                    canAffordUpgrade: canAffordUpgrade,
-                    coinCost: coinCost,
-                    geneCost: geneCost,
-                    unlockCheck: unlockCheck
+                    form: form, curLv: curLv, isUnlocked: isUnlocked, isActive: isActive,
+                    isMaxLv: isMaxLv, canAffordUpgrade: canAffordUpgrade,
+                    coinCost: coinCost, geneCost: geneCost, unlockCheck: unlockCheck
                 )
             }
             .padding(.horizontal, max(12, deckW * 0.072))
@@ -725,7 +707,7 @@ public struct EvolutionAtlasSheetView: View {
                             .minimumScaleFactor(0.72)
                     }
                     if earned {
-                        Text(isZh ? "已达成 ✓" : "EARNED ✓")
+                        Text("\(vm.t("evo_mastery_claimed")) ✓")
                             .font(.system(size: 7.5, weight: .black))
                             .foregroundColor(Color(hex: "6EE7B7"))
                             .lineLimit(1)
@@ -742,30 +724,21 @@ public struct EvolutionAtlasSheetView: View {
                 .background(
                     RoundedRectangle(cornerRadius: 6)
                         .fill(Color(red: 2/255, green: 8/255, blue: 22/255).opacity(0.88))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(earned ? Color.yellow.opacity(0.5) : Color.cyan.opacity(0.22), lineWidth: 1)
-                        )
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(earned ? Color.yellow.opacity(0.5) : Color.cyan.opacity(0.22), lineWidth: 1))
                 )
             }
         }
     }
 
-    private func bodyReinforcementSubPanel(
-        curLv: Int,
-        maxLv: Int,
-        isMaxLv: Bool,
-        coinCost: Int,
-        geneCost: Int
-    ) -> some View {
+    private func bodyReinforcementSubPanel(curLv: Int, maxLv: Int, isMaxLv: Bool, coinCost: Int, geneCost: Int) -> some View {
         VStack(spacing: 4) {
             HStack {
-                Text(isZh ? "躯体基因强化" : "BODY REINFORCEMENT")
+                Text(vm.t("evo_body_lv_label"))
                     .font(.system(size: 8.5, weight: .black))
                     .foregroundColor(Color.cyan.opacity(0.9))
                 Spacer()
                 if isMaxLv {
-                    Text(isZh ? "MAX 满级破限" : "MAX LEVEL")
+                    Text(vm.t("evo_body_max_tier"))
                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
                         .foregroundColor(Color(hex: "6EE7B7"))
                 } else {
@@ -788,7 +761,6 @@ public struct EvolutionAtlasSheetView: View {
                 }
             }
 
-            // 10-Segment Glowing Bar
             HStack(spacing: 3) {
                 ForEach(1...maxLv, id: \.self) { seg in
                     let filled = seg <= curLv
@@ -816,15 +788,13 @@ public struct EvolutionAtlasSheetView: View {
 
     private func unlockPrerequisitesSubPanel(form: SharkFormConfig, unlockCheck: UnlockCheckResult) -> some View {
         let predName: String = {
-            if let pForm = unlockCheck.parentForm {
-                return isZh ? pForm.nameZh : pForm.nameEn
-            }
-            return isZh ? "初始解锁" : "Starter"
+            if let pForm = unlockCheck.parentForm { return vm.t("shark_name_\(pForm.id)") }
+            return vm.t("evo_gate_met")
         }()
 
         return VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(isZh ? "破茧解锁条件" : "UNLOCK PREREQUISITES")
+                Text(vm.t("evo_status_locked"))
                     .font(.system(size: 8.5, weight: .black))
                     .foregroundColor(Color(hex: "FDE68A"))
                 Spacer()
@@ -855,9 +825,7 @@ public struct EvolutionAtlasSheetView: View {
                         .foregroundColor(unlockCheck.parentLevelMet ? Color(hex: "34D399") : .red)
                     AutoMarqueeBannerText(
                         text: "\(predName) Lv.\(unlockCheck.parentUpgradeLevel)/\(unlockCheck.reqParentUpgradeLevel)",
-                        fontSize: 8.5,
-                        fontWeight: .bold,
-                        color: .white
+                        fontSize: 8.5, fontWeight: .bold, color: .white
                     )
                 }
                 if unlockCheck.reqMaxDepth > 0 {
@@ -876,16 +844,10 @@ public struct EvolutionAtlasSheetView: View {
         )
     }
 
-    // MARK: - Fixed 57% : 43% Bottom Action Row (Never squeezes Deploy button off-screen)
+    // MARK: - Fixed 57% : 43% Bottom Action Row
     private func bottomActionRow(
-        form: SharkFormConfig,
-        isUnlocked: Bool,
-        isActive: Bool,
-        isMaxLv: Bool,
-        canAffordUpgrade: Bool,
-        coinCost: Int,
-        geneCost: Int,
-        unlockCheck: UnlockCheckResult
+        form: SharkFormConfig, curLv: Int, isUnlocked: Bool, isActive: Bool,
+        isMaxLv: Bool, canAffordUpgrade: Bool, coinCost: Int, geneCost: Int, unlockCheck: UnlockCheckResult
     ) -> some View {
         GeometryReader { rowGeo in
             let spacing: CGFloat = 6
@@ -894,27 +856,20 @@ public struct EvolutionAtlasSheetView: View {
             let btnH = rowGeo.size.height
 
             HStack(spacing: spacing) {
-                // Left 57% Button: Upgrade Body OR Unlock Evolution
                 if isUnlocked {
                     Button {
-                        if canAffordUpgrade {
-                            _ = vm.upgradeSharkForm(form)
-                        }
+                        if canAffordUpgrade { _ = vm.upgradeSharkForm(form) }
                     } label: {
                         ZStack {
                             BundledWebpImageView(assetName: "evolution_ui_cyan_button_plate", contentMode: .fill)
                                 .opacity(canAffordUpgrade ? 1.0 : 0.45)
                             AutoMarqueeBannerText(
                                 text: isMaxLv
-                                    ? (isZh ? "已达最高强化 Lv.10" : "MAX LEVEL Lv.10")
+                                    ? vm.t("evo_btn_max")
                                     : geneCost > 0
-                                        ? (isZh ? "突破强化 · \(coinCost.formatted())C + \(geneCost)G" : "BREAKTHROUGH · \(coinCost.formatted())C + \(geneCost)G")
-                                        : (isZh ? "强化躯体 · \(coinCost.formatted())" : "UPGRADE · \(coinCost.formatted())"),
-                                fontSize: 10,
-                                fontWeight: .black,
-                                color: .white,
-                                shadowRadius: 2,
-                                alignment: .center
+                                        ? "\(vm.t("evo_btn_breakthrough_lv", ["lv": "\(curLv + 1)"])) · \(coinCost.formatted())C + \(geneCost)G"
+                                        : "\(vm.t("evo_btn_upgrade_lv", ["lv": "\(curLv + 1)"])) · \(coinCost.formatted())",
+                                fontSize: 10, fontWeight: .black, color: .white, shadowRadius: 2, alignment: .center
                             )
                             .padding(.horizontal, 10)
                         }
@@ -924,22 +879,16 @@ public struct EvolutionAtlasSheetView: View {
                     .disabled(!canAffordUpgrade || isMaxLv)
                 } else {
                     Button {
-                        if unlockCheck.canUnlockNow {
-                            _ = vm.unlockSharkForm(form)
-                        }
+                        if unlockCheck.canUnlockNow { _ = vm.unlockSharkForm(form) }
                     } label: {
                         ZStack {
                             BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
                                 .opacity(unlockCheck.canUnlockNow ? 1.0 : 0.42)
                             AutoMarqueeBannerText(
-                                text: unlockCheck.canUnlockNow
-                                    ? (isZh ? "立即破茧进化" : "EVOLVE NOW")
-                                    : (isZh ? "未满足解锁条件" : "PREREQUISITE LOCKED"),
-                                fontSize: 10,
-                                fontWeight: .black,
+                                text: unlockCheck.canUnlockNow ? vm.t("evo_btn_evolve_now") : vm.t("evo_btn_locked"),
+                                fontSize: 10, fontWeight: .black,
                                 color: unlockCheck.canUnlockNow ? Color(hex: "281202") : .white.opacity(0.8),
-                                shadowRadius: unlockCheck.canUnlockNow ? 0 : 1.5,
-                                alignment: .center
+                                shadowRadius: unlockCheck.canUnlockNow ? 0 : 1.5, alignment: .center
                             )
                             .padding(.horizontal, 10)
                         }
@@ -949,7 +898,6 @@ public struct EvolutionAtlasSheetView: View {
                     .disabled(!unlockCheck.canUnlockNow)
                 }
 
-                // Right 43% Button: Deploy / Active
                 Button {
                     if isUnlocked {
                         vm.selectSharkForm(form)
@@ -964,16 +912,10 @@ public struct EvolutionAtlasSheetView: View {
                         .opacity(isUnlocked ? 1.0 : 0.38)
 
                         AutoMarqueeBannerText(
-                            text: isActive
-                                ? (isZh ? "当前出战中" : "DEPLOYED")
-                                : isUnlocked
-                                    ? (isZh ? "切换出战" : "DEPLOY")
-                                    : (isZh ? "待解锁" : "LOCKED"),
-                            fontSize: 10,
-                            fontWeight: .black,
+                            text: isActive ? vm.t("evo_btn_active") : isUnlocked ? vm.t("evo_btn_deploy") : vm.t("evo_btn_locked"),
+                            fontSize: 10, fontWeight: .black,
                             color: isActive ? Color(hex: "281202") : .white,
-                            shadowRadius: isActive ? 0 : 2,
-                            alignment: .center
+                            shadowRadius: isActive ? 0 : 2, alignment: .center
                         )
                         .padding(.horizontal, 8)
                     }
@@ -984,17 +926,6 @@ public struct EvolutionAtlasSheetView: View {
             }
         }
         .frame(height: 29)
-    }
-
-    // MARK: - Concise Shark Trait Helper
-    private func formatConciseSharkTrait(form: SharkFormConfig) -> String {
-        let raw = isZh ? form.traitZh : form.traitEn
-        if !raw.isEmpty { return raw }
-        if isZh {
-            return "G\(form.generation) 阶深海掠食者 · 基础体长 \(String(format: "%.1fm", form.realBodyLengthM))"
-        } else {
-            return "G\(form.generation) Apex Predator · Base Length \(String(format: "%.1fm", form.realBodyLengthM))"
-        }
     }
 
     // MARK: - 120Hz Wheel Physics Helpers
@@ -1021,9 +952,7 @@ public struct EvolutionAtlasSheetView: View {
 
         let displacement = wheelTarget - wheelPosition
         if abs(displacement) < 0.0015 && abs(wheelVelocity) < 0.008 {
-            if wheelPosition != wheelTarget {
-                wheelPosition = wheelTarget
-            }
+            if wheelPosition != wheelTarget { wheelPosition = wheelTarget }
             return false
         }
         let springForce = displacement * 28.0

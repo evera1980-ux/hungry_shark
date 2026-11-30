@@ -96,7 +96,7 @@ public struct FixedEvolutionHudButton: View {
 
                 // 4. 上下方文案
                 VStack(spacing: 0) {
-                    Text(evoReady ? (vm.lang == "zh" ? "⚡立即进化" : "EVOLVE") : (vm.lang == "zh" ? "进化图鉴" : "ATLAS"))
+                    Text(evoReady ? vm.t("hud_fan_evolve_now") : vm.t("hud_fan_evolve_atlas"))
                         .font(.system(size: 7.5, weight: .black))
                         .foregroundColor(evoReady ? .yellow : .white)
                         .padding(.horizontal, 4)
@@ -110,7 +110,7 @@ public struct FixedEvolutionHudButton: View {
                     Spacer()
 
                     if evoReady, let target = targetForm {
-                        Text(vm.lang == "zh" ? target.nameZh : target.nameEn)
+                        Text(vm.t("shark_name_\(target.id)"))
                             .font(.system(size: 7.5, weight: .black))
                             .foregroundColor(Color(red: 167/255, green: 243/255, blue: 208/255))
                             .lineLimit(1)
@@ -197,7 +197,7 @@ extension ContentView {
                 let drop = vm.currentSupplyDropReward
                 skillFanSatelliteButton(
                     iconKey: "UI_ICON_GIFT",
-                    label: vm.lang == "zh" ? "免费空投" : "AIRDROP",
+                    label: vm.t("hud_fan_airdrop"),
                     costText: "📺+\(drop.coins)🪙+\(drop.genes)🧬",
                     ringColor: .yellow,
                     enabled: true,
@@ -211,7 +211,7 @@ extension ContentView {
             // 1. 0° Left Slot: Gold Frenzy (UI_BTN_GOLD_FRENZY)
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GOLD_FRENZY",
-                label: vm.lang == "zh" ? "狂暴" : "FRENZY",
+                label: vm.t("hud_fan_frenzy"),
                 costText: "🪙\(goldCost)",
                 ringColor: .yellow,
                 enabled: canGold,
@@ -224,7 +224,7 @@ extension ContentView {
             // 2. 45° Diagonal Slot: Gene Surge (UI_BTN_GENE_SURGE)
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GENE_SURGE",
-                label: vm.lang == "zh" ? "突破" : "SURGE",
+                label: vm.t("hud_fan_surge"),
                 costText: "🧬\(geneCost)",
                 ringColor: .mint,
                 enabled: canGene,
@@ -238,8 +238,8 @@ extension ContentView {
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_BODY_UPGRADE",
                 label: vm.activeUpgradeLevel >= 10
-                    ? "MAX"
-                    : (vm.lang == "zh" ? "强化Lv.\(vm.activeUpgradeLevel)" : "UP Lv.\(vm.activeUpgradeLevel)"),
+                    ? vm.t("evo_btn_max")
+                    : vm.t("hud_fan_upg_lv", ["lv": "\(vm.activeUpgradeLevel)"]),
                 costText: vm.activeUpgradeLevel >= 10
                     ? "Lv.10"
                     : (upGeneCost > 0 ? "🪙\(upCoinCost) 🧬\(upGeneCost)" : "🪙\(upCoinCost)"),
@@ -333,7 +333,7 @@ extension ContentView {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 5) {
-                                    Text(vm.lang == "zh" ? form.nameZh : form.nameEn)
+                                    Text(vm.t("shark_name_\(form.id)"))
                                         .font(.system(size: 13, weight: .black))
                                         .foregroundColor(.white)
                                     Text("Lv.\(vm.activeUpgradeLevel)/10")
@@ -354,7 +354,7 @@ extension ContentView {
                                     vm.showMissionsSheet = true
                                 } label: {
                                     HStack(spacing: 3) {
-                                        Text(vm.lang == "zh" ? "悬赏任务" : "MISSIONS")
+                                        Text(vm.t("pause_btn_missions"))
                                             .font(.system(size: 9.5, weight: .black))
                                             .foregroundColor(.white)
                                         if vm.unclaimedRetentionCount > 0 {
@@ -380,7 +380,7 @@ extension ContentView {
                                     vm.playUiTick()
                                     vm.showEvolutionAtlas = true
                                 } label: {
-                                    Text(vm.lang == "zh" ? "进化图谱" : "ATLAS")
+                                    Text(vm.t("hud_fan_evolve_atlas"))
                                         .font(.system(size: 9.5, weight: .black))
                                         .foregroundColor(.white)
                                         .padding(.horizontal, 8)
@@ -399,9 +399,9 @@ extension ContentView {
                     // 2. 4-Column Stat Pills
                     HStack(spacing: 6) {
                         pauseStatPill(label: vm.t("hud_score"), val: "\(vm.score)", color: .yellow)
-                        pauseStatPill(label: vm.lang == "zh" ? "最高等级" : "BEST LV", val: "Lv.\(vm.save.bestInRunLevel)", color: .cyan)
-                        pauseStatPill(label: vm.lang == "zh" ? "最大深度" : "MAX DEPTH", val: "\(Int(vm.save.maxDepthReached))m", color: .purple)
-                        pauseStatPill(label: vm.lang == "zh" ? "图谱收集" : "ATLAS", val: "\(vm.save.unlockedSharkIds.count)/48", color: .mint)
+                        pauseStatPill(label: vm.t("pause_best_lv"), val: "Lv.\(vm.save.bestInRunLevel)", color: .cyan)
+                        pauseStatPill(label: vm.t("pause_max_depth_short"), val: "\(Int(vm.save.maxDepthReached))m", color: .purple)
+                        pauseStatPill(label: vm.t("pause_atlas_short"), val: "\(vm.save.unlockedSharkIds.count)/48", color: .mint)
                     }
                     .frame(width: innerW)
 
@@ -411,8 +411,8 @@ extension ContentView {
                     HStack(spacing: 6) {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_LANG",
-                            label: vm.lang == "zh" ? "语言: 中文" : "LANG: EN",
-                            sublabel: vm.lang == "zh" ? "点击切换 EN" : "Tap for 中文",
+                            label: vm.t("pause_lang_label"),
+                            sublabel: vm.t("pause_lang_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -422,9 +422,9 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_SOUND",
                             label: vm.save.soundEnabled
-                                ? (vm.lang == "zh" ? "音效: 开启" : "SFX: ON")
-                                : (vm.lang == "zh" ? "音效: 静音" : "SFX: MUTE"),
-                            sublabel: vm.lang == "zh" ? "深海声呐反馈" : "Sonar Audio",
+                                ? vm.t("pause_btn_sound_on")
+                                : vm.t("pause_btn_sound_off"),
+                            sublabel: vm.t("pause_sound_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -433,8 +433,8 @@ extension ContentView {
 
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_TUTORIAL",
-                            label: vm.lang == "zh" ? "重播新手引导" : "TUTORIAL",
-                            sublabel: vm.lang == "zh" ? "3步交互教学" : "3-Step Guide",
+                            label: vm.t("pause_btn_replay_tutorial"),
+                            sublabel: vm.t("pause_tutorial_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -448,7 +448,7 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_RESTART",
                             label: vm.t("btn_resume"),
-                            sublabel: vm.lang == "zh" ? "返回深海战场" : "Back to Ocean",
+                            sublabel: vm.t("pause_resume_sub"),
                             width: halfW,
                             height: btnH * 1.08
                         ) {
@@ -458,7 +458,7 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_MAIN_MENU",
                             label: vm.t("btn_quit"),
-                            sublabel: vm.lang == "zh" ? "保存金币与基因" : "Save Progress",
+                            sublabel: vm.t("pause_quit_sub"),
                             width: halfW,
                             height: btnH * 1.08
                         ) {
@@ -519,12 +519,12 @@ extension ContentView {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 5) {
-                                    Text("\(vm.lang == "zh" ? form.nameZh : form.nameEn) · Lv.\(vm.inRunLevel)")
+                                    Text("\(vm.t("shark_name_\(form.id)")) · Lv.\(vm.inRunLevel)")
                                         .font(.system(size: 12.5, weight: .black))
                                         .foregroundColor(.white)
                                         .lineLimit(1)
                                     if let ms = vm.lastMasterySettlement, ms.isNewRecord {
-                                        Text(vm.lang == "zh" ? "新纪录" : "NEW BEST")
+                                        Text(vm.t("settlement_new_record"))
                                             .font(.system(size: 8.5, weight: .black))
                                             .foregroundColor(.yellow)
                                             .padding(.horizontal, 5)
@@ -533,26 +533,39 @@ extension ContentView {
                                     }
                                 }
                                 if vm.trialSharkIdForRun != nil {
-                                    Text(vm.lang == "zh"
-                                         ? "金币 +\(vm.runCoinsEarned) · 基因 +\(vm.runGenesEarned) · 试玩局"
-                                         : "Coins +\(vm.runCoinsEarned) · Genes +\(vm.runGenesEarned) · Trial")
-                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                        .foregroundColor(.yellow)
-                                        .lineLimit(1)
+                                    Text(
+                                        vm.t(
+                                            "settlement_trial_summary",
+                                            ["coins": "\(vm.runCoinsEarned)", "genes": "\(vm.runGenesEarned)"]
+                                        )
+                                    )
+                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.yellow)
+                                    .lineLimit(1)
                                 } else {
-                                    Text(vm.lang == "zh"
-                                         ? "金币 +\(vm.runCoinsEarned) · 基因 +\(vm.runGenesEarned) · 王冠 \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3"
-                                         : "Coins +\(vm.runCoinsEarned) · Genes +\(vm.runGenesEarned) · Crown \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3")
-                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                        .foregroundColor(.yellow)
-                                        .lineLimit(1)
+                                    Text(
+                                        vm.t(
+                                            "settlement_standard_summary",
+                                            [
+                                                "coins": "\(vm.runCoinsEarned)",
+                                                "genes": "\(vm.runGenesEarned)",
+                                                "crowns": "\(vm.save.sharkMasteryTiers[form.id] ?? 0)"
+                                            ]
+                                        )
+                                    )
+                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.yellow)
+                                    .lineLimit(1)
                                     if let ms = vm.lastMasterySettlement, (ms.totalBonusCoins > 0 || ms.totalBonusGenes > 0) {
-                                        Text(vm.lang == "zh"
-                                             ? "王冠首通奖励: +\(ms.totalBonusCoins) 金币 +\(ms.totalBonusGenes) 基因"
-                                             : "Crown Bonus: +\(ms.totalBonusCoins)C +\(ms.totalBonusGenes)G")
-                                            .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
-                                            .foregroundColor(.mint)
-                                            .lineLimit(1)
+                                        Text(
+                                            vm.t(
+                                                "settlement_crown_bonus",
+                                                ["coins": "\(ms.totalBonusCoins)", "genes": "\(ms.totalBonusGenes)"]
+                                            )
+                                        )
+                                        .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
+                                        .foregroundColor(.mint)
+                                        .lineLimit(1)
                                     }
                                 }
                             }
@@ -562,7 +575,7 @@ extension ContentView {
                                 vm.showMissionsSheet = true
                             } label: {
                                 HStack(spacing: 3) {
-                                    Text(vm.lang == "zh" ? "悬赏" : "BOUNTY")
+                                    Text(vm.t("missions_crest_bounties"))
                                         .font(.system(size: 9, weight: .black))
                                         .foregroundColor(.white)
                                     if vm.unclaimedRetentionCount > 0 {
@@ -601,8 +614,8 @@ extension ContentView {
                         HStack(spacing: 5) {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
-                                label: vm.lang == "zh" ? "免费复活" : "REVIVE",
-                                sublabel: vm.lang == "zh" ? "满血冲刺" : "Full HP",
+                                label: vm.t("settlement_revive_short"),
+                                sublabel: vm.t("settlement_revive_sub"),
                                 width: quarterW,
                                 height: btnH
                             ) {
@@ -612,8 +625,8 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_SOUND",
                                 label: vm.settlementDoubled
-                                    ? (vm.lang == "zh" ? "已翻倍" : "2X DONE")
-                                    : (vm.lang == "zh" ? "奖励×2倍" : "2X REWARD"),
+                                    ? vm.t("settlement_double_claimed")
+                                    : vm.t("settlement_double_btn"),
                                 sublabel: "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
                                 width: quarterW,
                                 height: btnH,
@@ -624,7 +637,7 @@ extension ContentView {
 
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_TUTORIAL",
-                                label: vm.lang == "zh" ? "进化图谱" : "EVOLVE",
+                                label: vm.t("settlement_evolve_btn"),
                                 sublabel: "\(vm.save.unlockedSharkIds.count)/48",
                                 width: quarterW,
                                 height: btnH
@@ -635,7 +648,7 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_MAIN_MENU",
                                 label: vm.t("btn_play_again"),
-                                sublabel: vm.lang == "zh" ? "再次潜入" : "Dive Again",
+                                sublabel: vm.t("settlement_play_again_sub"),
                                 width: quarterW,
                                 height: btnH
                             ) {
@@ -648,12 +661,12 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_SOUND",
                                 label: !vm.permanentProgressEligibility.allowDoubleSettlementAd
-                                    ? (vm.lang == "zh" ? "试玩不可翻倍" : "TRIAL: NO 2X")
+                                    ? vm.t("settlement_double_blocked_trial")
                                     : vm.settlementDoubled
-                                    ? (vm.lang == "zh" ? "已翻倍领取" : "2X CLAIMED")
-                                    : (vm.lang == "zh" ? "奖励×2倍" : "2X BOUNTY"),
+                                    ? vm.t("settlement_double_claimed")
+                                    : vm.t("settlement_double_btn"),
                                 sublabel: !vm.permanentProgressEligibility.allowDoubleSettlementAd
-                                    ? (vm.lang == "zh" ? "本局奖励已保留" : "Harvest Kept")
+                                    ? vm.t("settlement_harvest_banked")
                                     : "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
                                 width: thirdW,
                                 height: btnH,
@@ -664,7 +677,7 @@ extension ContentView {
 
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_TUTORIAL",
-                                label: vm.lang == "zh" ? "进化图谱" : "EVOLVE ATLAS",
+                                label: vm.t("settlement_evolve_btn"),
                                 sublabel: "\(vm.save.unlockedSharkIds.count)/48",
                                 width: thirdW,
                                 height: btnH
@@ -675,7 +688,7 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
                                 label: vm.t("btn_play_again"),
-                                sublabel: vm.lang == "zh" ? "立即再次潜入" : "Dive Again",
+                                sublabel: vm.t("settlement_play_again_sub"),
                                 width: thirdW,
                                 height: btnH
                             ) {
@@ -702,7 +715,7 @@ extension ContentView {
                 VStack(spacing: 8) {
                     Text("📺")
                         .font(.system(size: 38))
-                    Text(vm.lang == "zh" ? "广告提示" : "Ad Notice")
+                    Text(vm.t("ad_notice_title"))
                         .font(.system(size: 20, weight: .black))
                         .foregroundColor(.white)
                 }
@@ -718,7 +731,7 @@ extension ContentView {
                 Button {
                     vm.dismissAdUnavailableAlert()
                 } label: {
-                    Text(vm.lang == "zh" ? "知道了" : "Dismiss")
+                    Text(vm.t("ad_notice_dismiss"))
                         .font(.system(size: 15, weight: .black))
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)

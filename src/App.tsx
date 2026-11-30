@@ -348,7 +348,9 @@ export default function App() {
       setSimAd(nextAd);
     });
     adManager.registerErrorHandler((err: AdErrorInfo) => {
-      const msg = langRef.current === 'zh' ? err.messageZh : err.messageEn;
+      const msg = translate(`ad_err_${err.reason}`, langRef.current, {
+        sec: Math.max(1, Math.ceil((err.retryAfterMs ?? 0) / 1000)),
+      });
       setAdNotice(msg);
       if (adNoticeTimerRef.current !== null) {
         window.clearTimeout(adNoticeTimerRef.current);
@@ -812,9 +814,9 @@ export default function App() {
           0,
           180,
           'float_trial_start',
-          langRef.current === 'zh'
-            ? `限时试玩: ${activeForm.nameZh}`
-            : `TRIAL: ${activeForm.nameEn}`,
+          translate('float_trial_shark', langRef.current, {
+            name: translate(`shark_name_${activeForm.id}`, langRef.current),
+          }),
           '#38bdf8',
           1.25
         );
@@ -902,7 +904,7 @@ export default function App() {
           sim.shark.x,
           sim.shark.y - 38,
           'float_evo_ready',
-          `${langRef.current === 'zh' ? form.nameZh : form.nameEn} Lv.${nextLv}!`,
+          `${translate(`shark_name_${form.id}`, langRef.current)} Lv.${nextLv}!`,
           LINEAGE_META[form.lineage].badgeColor,
           1.22
         );
@@ -996,7 +998,7 @@ export default function App() {
           sim.shark.x,
           sim.shark.y - 42,
           'float_evo_ready',
-          `${langRef.current === 'zh' ? form.nameZh : form.nameEn}`,
+          translate(`shark_name_${form.id}`, langRef.current),
           LINEAGE_META[form.lineage].badgeColor,
           1.25
         );
@@ -1090,7 +1092,7 @@ export default function App() {
           sim.shark.x,
           sim.shark.y - 48,
           'float_evo_ready',
-          `⚡ ${langRef.current === 'zh' ? form.nameZh : form.nameEn}!`,
+          `⚡ ${translate(`shark_name_${form.id}`, langRef.current)}!`,
           '#fde047',
           1.38
         );
@@ -1195,7 +1197,7 @@ export default function App() {
         sim.shark.x,
         sim.shark.y - 40,
         'float_frenzy_start',
-        langRef.current === 'zh' ? '原地满血复活!' : 'REVIVED IN PLACE!',
+        translate('float_revived_in_place', langRef.current),
         '#fde047',
         1.35
       );

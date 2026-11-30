@@ -1,6 +1,92 @@
+import crownMasteryJson from '../../shared/configs/crown_mastery_config.json';
+import retentionJson from '../../shared/configs/retention_missions_achievements_config.json';
+import sharkEvolutionJson from '../../shared/configs/shark_evolution_config.json';
 import { PREY_140_I18N_EN, PREY_140_I18N_ZH } from './preyDatabase140';
 
 export type Lang = 'zh' | 'en';
+
+const TRAIT_CONDENSERS: Record<Lang, (rawTrait: string) => string> = {
+  en: (rawTrait) =>
+    rawTrait
+      .replace(/^Ultimate #48 Apex God!\s*/i, '')
+      .replace(/\bBase Bite Tier\s+/gi, 'Bite ')
+      .replace(/\bBite Tier\s+/gi, 'Bite ')
+      .replace(/\bBase HP\b/gi, 'HP')
+      .replace(/\bswim speed\b/gi, 'speed')
+      .replace(/\bboost energy (cost|drain|consumption)\b/gi, 'boost cost')
+      .replace(/\bboost energy recovery\b/gi, 'boost regen')
+      .replace(/\b(feeding )?score multiplier\b/gi, 'Score')
+      .replace(/\bGold Frenzy duration\b/gi, 'Frenzy')
+      .replace(/\bmagnet radius\b/gi, 'magnet')
+      .replace(/\bhunger HP drain( rate)?\b/gi, 'hunger drain')
+      .replace(/\bcoin & gene\b/gi, 'Coin/Gene')
+      .replace(/!+$/g, ''),
+  zh: (rawTrait) =>
+    rawTrait
+      .replace(
+        /^(浅海珊瑚礁完美拟态，|初具真鲨流线体型，|体表霓虹侧线感应猎物，|加固初代合金骨骼，|宽阔锤头具备超强电感应，|海洋中游速最快的真鲨之一，|蒸汽动力核心持续增压，|体内流淌滚烫岩浆，|经典深海霸主！|史前巨型剑齿觉醒，|修长尾鳍产生音爆推进，|全身覆盖钛合金装甲，|头部演化为巨型章鱼触手群，|史前海洋绝对霸主！|浑身流淌强酸辐射液，|流线超导推进躯体，|极寒晶甲减缓代谢，|周身环绕紫电引力场，|大陆架岩石重甲护体，|全身复眼洞察深渊，|超时空曲率引擎加持，|周身环绕黑洞漩涡，|化龙觉醒！|重装无畏舰躯体，|数字化幽灵躯体，|黄金海皇真身，|融合克拉肯巨妖基因，|体内孕育璀璨星河，|终极机械降神！|完全体沧溟海龙形态！|化身恒星烈阳照亮万米深渊，|奥术圣光护体，|无视深海高压代谢，|展开天界极光神翼，|48形态终极毕业古神！)/,
+        ''
+      )
+      .replace(/基础咬合阶位(直达|提升至|达)\s*/g, '咬合 ')
+      .replace(/咬合阶位(稳固提升至|达)?\s*/g, '咬合 ')
+      .replace(/基础生命(高达|达)\s*/g, '生命 ')
+      .replace(/基础游速\s*/g, '游速 ')
+      .replace(/冲刺(能量消耗|能耗)降低\s*/g, '冲刺能耗 -')
+      .replace(/饥饿(掉血速率|代谢|消耗|掉血)(降低|减缓)\s*/g, '饥饿 -')
+      .replace(/(连击捕食|捕食)?得分倍率(提升至)?\s*/g, '得分 ')
+      .replace(/（\+\d+%）/g, '')
+      .replace(/(金币与基因吸附范围|磁吸范围|磁吸半径|全屏磁吸)\s*/g, '磁吸 ')
+      .replace(/(金币与基因|基因与金币)(获取|收益)额外(提升)?\s*/g, '双币收益 ')
+      .replace(/黄金狂暴时长(延长)?\s*/g, '狂暴时长 ')
+      .replace(/翻倍（2\.0x）/g, ' 2.0x')
+      .replace(/！+$/g, ''),
+};
+
+export function condenseSharkTraitForLocale(rawTrait: string, locale: Lang): string {
+  return TRAIT_CONDENSERS[locale](rawTrait);
+}
+
+const LOCALE_SUFFIX: Record<Lang, 'Zh' | 'En'> = { zh: 'Zh', en: 'En' };
+
+function buildDomainI18nEntries(locale: Lang): Record<string, string> {
+  const sfx = LOCALE_SUFFIX[locale];
+  const entries: Record<string, string> = {};
+  for (const s of sharkEvolutionJson.sharks) {
+    const rec = s as unknown as Record<string, string>;
+    const trait = rec[`trait${sfx}`] ?? '';
+    entries[`shark_name_${s.id}`] = rec[`name${sfx}`] ?? '';
+    entries[`shark_title_${s.id}`] = rec[`title${sfx}`] ?? '';
+    entries[`shark_trait_${s.id}`] = trait;
+    entries[`shark_trait_concise_${s.id}`] = condenseSharkTraitForLocale(trait, locale);
+  }
+  for (const [lineageId, meta] of Object.entries(sharkEvolutionJson.lineageMeta)) {
+    const rec = meta as unknown as Record<string, string>;
+    entries[`lineage_name_${lineageId}`] = rec[`name${sfx}`] ?? '';
+    entries[`lineage_desc_${lineageId}`] = rec[`desc${sfx}`] ?? '';
+  }
+  for (const tpl of retentionJson.dailyMissions.templates) {
+    const rec = tpl as unknown as Record<string, string>;
+    entries[`mission_title_${tpl.id}`] = rec[`name${sfx}`] ?? '';
+    entries[`mission_desc_${tpl.id}`] = rec[`desc${sfx}`] ?? '';
+  }
+  for (const ach of retentionJson.achievements) {
+    const rec = ach as unknown as Record<string, string>;
+    entries[`ach_title_${ach.id}`] = rec[`name${sfx}`] ?? '';
+    entries[`ach_desc_${ach.id}`] = rec[`desc${sfx}`] ?? '';
+    for (const t of ach.tiers) {
+      const trec = t as unknown as Record<string, string>;
+      entries[`ach_tier_title_${ach.id}_${t.tier}`] = trec[`title${sfx}`] ?? '';
+    }
+  }
+  for (const tierDef of crownMasteryJson.sharks[0]?.tiers ?? []) {
+    const rec = tierDef as unknown as Record<string, string>;
+    entries[`crown_tier_name_${tierDef.tier}`] = rec[`name${sfx}`] ?? '';
+  }
+  return entries;
+}
+
+const DOMAIN_I18N_ZH = buildDomainI18nEntries('zh');
+const DOMAIN_I18N_EN = buildDomainI18nEntries('en');
 
 export const I18N: Record<Lang, Record<string, string>> = {
   zh: {
@@ -18,7 +104,6 @@ export const I18N: Record<Lang, Record<string, string>> = {
     btn_mute: '音效：开',
     btn_unmute: '音效：关',
     btn_export_html: '下载单文件 HTML 版',
-
     hud_hp: '生命值',
     hud_energy: '冲刺能量',
     hud_level: '进化等级',
@@ -29,40 +114,254 @@ export const I18N: Record<Lang, Record<string, string>> = {
     hud_bite_tier: '可吞噬等级',
     hud_frenzy: '黄金狂暴磁铁',
     hud_trial_active: '满级赛博神装试用中',
-
     zone_shallow: '浅海阳光珊瑚区',
     zone_twilight: '幽暗暮光中层带',
     zone_abyss: '克苏鲁深渊海沟',
-
     control_hint: '左下虚拟摇杆 / WASD / 方向键转向 · 右下按键 / 空格键 2倍速冲刺 · P键暂停',
-
-    // Factions
     faction_MECHA: '赛博机械',
     faction_ABYSS: '深海克苏鲁',
     faction_MAGMA: '远古熔岩',
-
-    // Slots
     slot_JAWS: '嘴部咬合器',
     slot_DORSAL: '背鳍推进器',
     slot_TAIL: '尾鳍引擎',
     slot_ARMOR: '躯干外骨骼',
     slot_AURA: '伴生基因环',
-
-    // Stat labels
     stat_speed: '游动移速',
     stat_bite: '咬合体积阈值',
     stat_hp_drain: '生命流失减缓',
     stat_boost_cost: '冲刺耗能降低',
     stat_magnet: '基因吸附范围',
-
-    // Retained Mine Hazard + 140 Marine Prey Species
     prey_tier6_name: '机械感应水雷',
     ...PREY_140_I18N_ZH,
+    ...DOMAIN_I18N_ZH,
+    bgm_name_TITLE_OVERTURE: '深海回响序曲',
+    bgm_name_SHALLOW_CRUISE: '阳光珊瑚巡航',
+    bgm_name_ABYSS_SONAR: '冥渊声呐脉冲',
+    bgm_name_GOLDEN_FRENZY: '黄金狂暴超频',
+    crown_tier_short_1: '铜冠',
+    crown_tier_short_2: '银冠',
+    crown_tier_short_3: '金冠',
 
+    // Startup Loading Stages
+    loading_stage_init: '正在潜入深海基因库...',
+    loading_stage_shark: '正在唤醒出战巨鲨...',
+    loading_stage_prey: '正在演化浅海生态鱼群...',
+    loading_stage_hud: '正在校准深海声呐与装甲界面...',
+    loading_stage_seabed: '正在构建 9 阶深海海床与珊瑚地貌...',
+    loading_stage_gpu: '正在预热 Metal GPU 渲染管线...',
+    loading_stage_ready: '深海猎场已就绪！',
+
+    // Title Screen
+    title_bgm_tooltip_muted: '点击开启音乐/音效: {name} ({bpm} BPM) [快捷键 M]',
+    title_bgm_tooltip_playing: '正在播放: {name} ({bpm} BPM) [快捷键 M]',
+    title_bgm_muted_short: '静音',
+    title_btn_evolution: '进化 ({unlocked}/48)',
+    title_btn_missions: '🏆 任务/成就',
+    title_trial_badge: '📺 免费试玩',
+    title_connecting_ad: '正在连接 Google AdMob 广告...',
+
+    // HUD & Skill Fan
     hud_target_fish: '悬赏目标鱼',
-    float_target_bounty: '悬赏目标达成! 额外大奖!',
+    hud_bounty_captured: '已捕食 {cur}/{req}',
+    hud_open_atlas_tooltip: '点击打开进化图谱 ({unlocked}/48)',
+    hud_atlas_badge: '图谱 {unlocked}/48',
+    hud_heat_tooltip: '{scoreLabel} · 狩猎热度 Lv.{level} (磁吸+{magnet}px / 能量恢复+{regen}/s)',
+    hud_debug_tooltip: '打开/收起实时调参面板 (Debug)',
+    hud_debug_short: '调参',
+    hud_missions_aria: '每日任务与生涯成就',
+    hud_missions_tooltip: '每日任务与生涯成就',
+    hud_missions_tooltip_ready: '每日任务与生涯成就 ({count} 可领)',
+    hud_bgm_unmute_aria: '开启音乐与音效',
+    hud_bgm_mute_aria: '静音音乐与音效',
+    hud_bgm_tooltip_muted: '已静音: {name} ({bpm} BPM) [M]',
+    hud_bgm_tooltip_playing: 'BGM: {name} ({bpm} BPM) [M]',
+    hud_onboard_eat_fish: '拖动左下摇杆（或触屏滑动），吞食比你小的鱼 ({progress}/3)',
+    hud_onboard_hold_boost: '按住右下【冲刺】键（或空格键）加速捕猎，还能撞碎刺豚与水雷！',
+    hud_onboard_hands_on_upg: '🎁 已赠新手补给！立即点击右下发光的【强化】或【突破】升级鲨鱼！',
+    hud_onboard_celebrate: '太棒了！点击左上角头像可随时打开【48阶进化图谱】，向深海进发吧！',
+    hud_onboard_got_it: '明白',
+    hud_onboard_skip: '跳过',
+    hud_joy_drag_hint: '🕹️ 拖动摇杆',
+    hud_boost_hold_hint: '👆 按住冲刺',
+    hud_upg_tap_hint: '👆 点此强化',
+    hud_fan_frenzy: '狂暴',
+    hud_fan_surge: '突破',
+    hud_fan_upg: '强化',
+    hud_fan_upg_tooltip: '强化躯体 Lv.{lv} (🪙{cost})',
+    hud_fan_evolve_now: '⚡立即进化',
+    hud_fan_evolve_atlas: '进化图鉴',
+    hud_fan_evolve_ready_tooltip: '点击立即进化：{name}',
+    hud_fan_evolve_open_tooltip: '点击查看48阶进化图谱',
+    hud_fan_supply_tooltip: '观看广告领取补给 (+{coins}🪙 +{genes}🧬)',
+    hud_fan_boost: '冲刺',
 
-    // Evolution Modal
+    // Pause Modal
+    pause_modal_title: '暂停',
+    pause_unlocked_forms: '已解锁形态: {unlocked}/48',
+    pause_bgm_muted: '· 🔇 BGM 已静音',
+    pause_bgm_playing: '· 🎵 {name}',
+    pause_shark_subtitle: '强化等级 Lv.{lv}/10 · 咬合 T{bite}',
+    pause_btn_evolve: '进化',
+    pause_btn_sound_on: '音乐/音效: 开',
+    pause_btn_sound_off: '音乐/音效: 关',
+    pause_btn_missions: '任务 / 成就',
+    pause_btn_missions_ready: '任务 / 成就 ({count})',
+    pause_btn_replay_tutorial: '重温新手引导',
+    pause_btn_restart: '重新开始',
+    pause_btn_main_menu: '返回主界面',
+
+    // Settlement / GameOver Modal
+    settlement_modal_title: '狩猎结算',
+    settlement_trial_banked_hint: '试玩奖励已存入账户（不计王冠/纪录）：',
+    settlement_standard_banked_hint: '本局金币与基因已永久存入账户：',
+    settlement_shark_subtitle: '强化 Lv.{lv}/10 · 咬合 T{bite} · 本局吞噬 {eaten} 条猎物',
+    settlement_pb_label: '最高: {score}',
+    settlement_zone_abyss: '深渊海沟带',
+    settlement_zone_twilight: '暮光中层带',
+    settlement_zone_shallow: '阳光珊瑚礁',
+    settlement_col_harvest: '本局收获',
+    settlement_harvest_banked: '已永久入库',
+    settlement_col_evolution: '进化进度',
+    settlement_atlas_bonus: '图谱加成 +{pct}%',
+    settlement_revive_used: '✓ 本局已复活过',
+    settlement_revive_blocked_by_2x: '已翻倍不可复活',
+    settlement_revive_btn: '📺 原地满血复活',
+    settlement_double_blocked_trial: '试玩不可翻倍',
+    settlement_double_claimed: '✓ 已翻倍领取',
+    settlement_double_btn: '📺 收获×2倍',
+    settlement_trial_btn: '试玩 · {name}',
+    settlement_evolve_btn: '进化 / 强化',
+
+    // Missions & Achievements Modal
+    missions_crest_bounties: '每日悬赏',
+    missions_crest_honors: '生涯成就',
+    missions_close: '关闭',
+    missions_gen_tier: 'G{gen} 世代倍率',
+    missions_gen_scale_hint: '悬赏随世代自动倍增',
+    missions_tab_daily: '每日悬赏',
+    missions_tab_ach: '生涯成就',
+    missions_claim_all: '一键全领 ({count})',
+    missions_bonus_tag: '全清奖',
+    missions_supply_chest_alt: '深海全清补给箱',
+    missions_supply_chest_title: '每日补给箱',
+    missions_supply_chest_obj: '完成 3 项悬赏解锁',
+    missions_info_link: '详情',
+    missions_prog_short: '进度',
+    missions_chest_claimed: '今日已开启',
+    missions_chest_open: '开启补给箱',
+    missions_chest_locked: '未解锁 ({cur}/3)',
+    missions_diff_abyss: '深渊级',
+    missions_diff_elite: '精英级',
+    missions_diff_normal: '常规级',
+    missions_refresh_free: '免费换',
+    missions_refresh_ad: '换({left})',
+    missions_slot_claimed: '悬赏已结清',
+    missions_slot_claim: '领取悬赏',
+    missions_slot_briefing: '战术简报',
+    missions_cat_ALL: '全部殿堂',
+    missions_cat_COLLECTION: '进化收集',
+    missions_cat_PREDATION: '顶级掠食',
+    missions_cat_COMBAT: '战斗技艺',
+    missions_cat_EXPLORATION: '深海探索',
+    missions_mastery_stars: '殿堂总星级',
+    missions_ach_maxed: '满星',
+    missions_ach_claim_tier: '领取 {tier}阶',
+    missions_ach_tier_label: '第 {tier} 阶',
+    missions_ach_ready_short: '可领',
+    missions_detail_chest_title: '深海每日全清重装补给箱',
+    missions_detail_chest_desc: '在每日重置前完成全部 3 项每日悬赏任务即可开启重装补给箱。箱内金币与基因产量随当前已解锁的最高鲨鱼世代（G1~G6）大幅倍增。',
+    missions_detail_open_chest_now: '立即开启补给箱',
+    missions_detail_close: '关闭简报',
+    missions_mode_high_watermark: '单局最高纪录',
+    missions_mode_cumulative: '跨局累计进度',
+    missions_detail_bounty_prog: '当前悬赏完成度',
+    missions_detail_claim_bounty: '立即领取悬赏',
+    missions_detail_ach_mastery: '已达成 {claimed}/5 阶',
+    missions_detail_career_record: '当前生涯累计纪录：',
+    missions_detail_claim_ach_tier: '领取第 {tier} 阶奖励',
+
+    // Concise Mission Objectives
+    missions_obj_DEVOUR_COUNT: '吞噬猎物 {n}条',
+    missions_obj_RUN_DEPTH_M: '单局下潜 {n}m',
+    missions_obj_RUN_LEVEL: '局内达 Lv.{n}',
+    missions_obj_BOUNTY_COMPLETED: '完成悬赏 {n}次',
+    missions_obj_ARMOR_CRUSH_COUNT: '冲刺破甲 {n}条',
+    missions_obj_GOLDEN_EATEN_COUNT: '吃黄金鱼 {n}条',
+    missions_obj_FRENZY_TRIGGERED_COUNT: '触发狂暴 {n}次',
+    missions_obj_RUN_MAX_COMBO: '达成 {n}连击',
+    missions_obj_BEHEMOTH_EATEN_COUNT: '击败巨兽 {n}头',
+    missions_obj_TERRACE_SHATTER_COUNT: '撞碎岩层 {n}处',
+    missions_obj_DEFAULT: '目标 {n}',
+
+    // Concise Achievement Objectives
+    ach_obj_UNLOCKED_SHARKS_COUNT: '解锁鲨鱼 {n}阶',
+    ach_obj_TOTAL_UPGRADE_LEVELS: '累计强化 {n}级',
+    ach_obj_TOTAL_MASTERY_CROWNS: '收集王冠 {n}顶',
+    ach_obj_LIFETIME_PREY_EATEN: '累计吞噬 {n}条',
+    ach_obj_LIFETIME_BOUNTIES_COMPLETED: '累计悬赏 {n}次',
+    ach_obj_LIFETIME_GOLDEN_EATEN: '累计黄金鱼 {n}条',
+    ach_obj_LIFETIME_ARMOR_CRUSHED: '累计破甲 {n}条',
+    ach_obj_LIFETIME_BEHEMOTHS_EATEN: '累计巨兽 {n}头',
+    ach_obj_LIFETIME_FRENZIES_TRIGGERED: '累计狂暴 {n}次',
+    ach_obj_BEST_DEPTH_REACHED_M: '极限下潜 {n}m',
+    ach_obj_BEST_COMBO_REACHED: '最高 {n}连击',
+    ach_obj_LIFETIME_TERRACES_SHATTERED: '累计碎岩 {n}处',
+    ach_obj_DEFAULT: '目标 {n}',
+
+    // Mission Tactical Hints
+    missions_hint_DEVOUR_COUNT: '战术指南：表层珊瑚浅海（0m~520m）密集刷新成群小型鱼类，适合快速累积吞噬数量。',
+    missions_hint_RUN_DEPTH_M: '战术指南：沿阶梯海床的下潜通道洞口持续向深海潜航，注意避开深海高阶掠食者与水雷。',
+    missions_hint_RUN_LEVEL: '战术指南：连续吞噬高经验猎物或黄金变异鱼，可在单局内迅速提升等级与体型。',
+    missions_hint_BOUNTY_COMPLETED: '战术指南：留意局内顶部悬赏雷达指引，优先猎杀带有准星标记的悬赏鱼群。',
+    missions_hint_ARMOR_CRUSH_COUNT: '战术指南：按住右下角涡轮冲刺键撞击同阶或带甲猎物，即可触发破甲击杀。',
+    missions_hint_GOLDEN_EATEN_COUNT: '战术指南：黄金变异生物浑身散发金光，吞噬后不仅计入进度，还能大幅充能狂暴槽。',
+    missions_hint_FRENZY_TRIGGERED_COUNT: '战术指南：通过高速连击填满狂暴槽，或点击局内狂暴按钮即可进入黄金狂暴状态。',
+    missions_hint_RUN_MAX_COMBO: '战术指南：在鱼群密集区使用短促冲刺连续衔接吞噬，避免连击倒计时中断。',
+    missions_hint_BEHEMOTH_EATEN_COUNT: '战术指南：深渊变异巨兽栖息于暮光带与深渊带（2000m 以下），建议提升咬合阶位后冲刺猎杀。',
+    missions_hint_TERRACE_SHATTER_COUNT: '战术指南：出战体长 ≥8m 的巨型鲨鱼，在浅海冲刺撞击阶梯海床岩壁即可将其粉碎。',
+
+    // Shark Evolution Atlas Modal
+    evo_crest_title: '基因进化',
+    evo_close: '关闭',
+    evo_header_atlas: '图谱',
+    evo_header_crowns: '王冠',
+    evo_header_global_buff: '图谱加成:',
+    evo_header_buff_hp: '生命×{val}',
+    evo_header_buff_spd: '游速+{val}%',
+    evo_header_buff_rwd: '收益×{val}',
+    evo_header_record: '最高纪录:',
+    evo_status_active: '出战中 · Lv.{lv}/10',
+    evo_status_unlocked: '已解锁 · Lv.{lv}/10',
+    evo_status_ready: '满足条件 · 可立即进化',
+    evo_status_locked: '未解锁形态',
+    evo_prev_shark_aria: '上一只鲨鱼',
+    evo_next_shark_aria: '下一只鲨鱼',
+    evo_lineage_trait_header: '{lineage} · 特性',
+    evo_bite_short: '咬合',
+    evo_stat_bite_tier: '咬合等级',
+    evo_stat_max_hp: '生命上限',
+    evo_stat_speed: '游速加成',
+    evo_stat_score: '得分倍率',
+    evo_mastery_title: '王冠奖励',
+    evo_mastery_best: '最高分',
+    evo_mastery_claimed: '已达成',
+    evo_gate_jump_tooltip: '点击跳转至前置鲨鱼：{name}',
+    evo_gate_met: '已达标',
+    evo_body_lv_label: '躯体强化',
+    evo_body_max_tier: '已满级突破',
+    evo_body_breakthrough_hint: 'Lv.5 / Lv.10 咬合+1',
+    evo_trial_preview_only: '试玩模式仅预览图谱（本局结束后可消费金币/基因）',
+    evo_btn_max: '已满级',
+    evo_btn_breakthrough_lv: '突破 Lv.{lv}',
+    evo_btn_upgrade_lv: '强化 Lv.{lv}',
+    evo_btn_active: '出战中',
+    evo_btn_deploy: '出战',
+    evo_btn_evolve_now: '立即进化',
+    evo_btn_locked: '条件未满',
+    evo_btn_supply_coins: '补给+{coins}',
+    evo_score_compact_100k: '{val10k}万',
+
+    // Evolution Organ Modal (Legacy)
     evo_modal_title: '基因突变 · 进化三选一',
     evo_modal_subtitle: '选择 1 个进化器官挂载至鲨鱼骨骼，或观看激励视频一次性全部激活！',
     evo_btn_select: '选择此项',
@@ -81,7 +380,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     stat_prey_eaten: '吞噬猎物总数',
     stat_organs_equipped: '已挂载进化器官',
 
-    // Simulated Ad Modal
+    // Simulated Ad & Google IMA Video Ad Overlay
     ad_sim_badge: '激励视频广告 · 模拟预览环境',
     ad_sim_title: '正在播放激励视频广告...',
     ad_sim_desc: '完整观看 3 秒即可免费领取深海基因超级奖励！',
@@ -94,8 +393,36 @@ export const I18N: Record<Lang, Record<string, string>> = {
     ad_env_wx: '微信小游戏广告组件',
     ad_env_tt: '抖音小游戏广告组件',
     ad_env_web: 'Google H5 / AdMob 激励广告',
+    ad_overlay_loading: '正在加载 Google 视频广告...',
+    ad_overlay_direct_stream: 'Google AdMob / H5 激励视频广告',
+    ad_overlay_ima_playing: 'Google IMA 激励视频播放中',
+    ad_overlay_muted: '🔇 静音',
+    ad_overlay_sound: '🔊 声音',
+    ad_overlay_claim_close: '✓ 领取奖励并关闭',
+    ad_overlay_reward_countdown: '{sec} 秒后可领取奖励',
+    ad_overlay_close_title: '关闭广告',
+    ad_overlay_unlocked_footer: '已达成激励条件',
+    ad_overlay_watch_footer: '观看完整视频以解锁奖励',
+    ad_err_COOLDOWN: '广告冷却中，请 {sec} 秒后再试',
+    ad_err_DAILY_CAP: '今日该广告次数已达上限，明天再来吧',
+    ad_err_IN_FLIGHT: '广告正在加载中，请稍候',
+    ad_err_UNCONFIGURED_AD_UNIT: '当前平台广告位未配置，暂不可用',
+    ad_err_DISMISSED: '需完整观看广告才能领取奖励',
+    ad_err_AD_UNAVAILABLE: '暂无可用广告，请检查网络后重试',
+    ad_err_NO_WINDOW: '暂无可用广告，请检查网络后重试',
 
-    // Floating Combat Texts
+    // Debug Panel
+    debug_panel_title: '实时调试面板 (Debug)',
+    debug_reset_btn: '重置默认',
+    debug_reg1_label: '1. 鱼群刷新数量',
+    debug_live_count: '同屏',
+    debug_reg2_label: '2. 猎物显示大小',
+    debug_reg3_label: '3. 2D Chunk 网格调试',
+    debug_grid_on: '已开启 (ON)',
+    debug_grid_off: '已关闭 (OFF)',
+
+    // Floating Combat & Toast Texts
+    float_target_bounty: '悬赏目标达成! 额外大奖!',
     float_devour: '一口吞噬!',
     float_crit: '基因暴击!',
     float_gold_rush: '黄金盛宴!',
@@ -109,6 +436,28 @@ export const I18N: Record<Lang, Record<string, string>> = {
     float_frenzy_start: '8秒黄金狂暴无敌开启!',
     float_trial_start: '满级赛博机械鲨已武装!',
     float_all_three: '三项进化器官全部挂载!',
+    float_trial_shark: '限时试玩: {name}',
+    float_revived_in_place: '原地满血复活!',
+    float_starter_gift: '🎁 新手补给 +{coins}🪙 +{genes}🧬!',
+    float_armor_crack: '⚡ 护甲裂纹!',
+    float_boost_to_crush: '⚠️ 按住冲刺破甲!',
+    float_mine_hit_short: '💥 触雷受损!',
+    float_deadly_predator: '⚠️ 致命天敌! 需T{tier}',
+    float_armor_crush_score: '💥 破甲粉碎! +{score}',
+    float_golden_devour_score: '✨ 黄金吞噬! +{score}',
+    float_behemoth_devour_score: '👾 巨兽吞噬! +{score}',
+    float_combo_chomp_score: '一口吞噬! +{score} · x{combo}🔥',
+    float_bounty_complete_reward: '🎯 悬赏达成! +{coins}🪙 +{genes}🧬',
+    float_golden_frenzy_awaken: '🔥 黄金狂暴觉醒!',
+    float_level_size_up: '⚡ LV.{lv} 体型成长!',
+    toast_daily_mission_ready_title: '🎯 每日任务达成：{title}',
+    toast_achievement_ready_title: '{icon} 生涯成就突破：{title} ({tierTitle})',
+    toast_retention_ready_sub: '可领取 +{coins}🪙 +{genes}🧬',
+    toast_crown_unlocked: '{icon} 达成{crown}！奖励 +{coins}🪙 +{genes}🧬',
+    toast_supply_drop_claimed: '🎁 空投补给已到账：+{coins}🪙 +{genes}🧬',
+    toast_starter_gift_claimed: '🎁 新手补给已发放：+{coins}🪙 +{genes}🧬',
+    toast_double_harvest_claimed: '✨ 本局结算收益已翻倍！',
+
     btn_gold_overdrive: '{cost}金币: 狂暴充能',
     btn_gene_surge: '{cost}基因: 突变跃迁',
     evo_btn_reroll: '{cost} 基因刷新器官',
@@ -153,7 +502,42 @@ export const I18N: Record<Lang, Record<string, string>> = {
     stat_peak_combo: '最高连击',
     btn_play_again: '再次捕食',
     hud_deep_dive_cue: '浅海缺乏巨兽猎物 · 撞穿海床潜入深海 (≥ {depth}m)',
-    hud_deep_dive_sub: '深渊常驻巨型掠食猎物群落'
+    hud_deep_dive_sub: '深渊常驻巨型掠食猎物群落',
+    title_connecting_ad_sub: '广告准备中，即将为您全屏播放',
+    title_bgm_on_short: 'BGM 开启',
+    title_start_sub: '立即潜入深海',
+    title_evolve_ready_sub: '可立即破茧进化',
+    title_evolve_atlas_sub: '48阶基因图谱',
+    title_missions_title: '任务与成就',
+    title_missions_sub: '每日悬赏 · 生涯荣誉',
+    title_missions_ready_badge: '可领 {count}',
+    title_trial_sub: '免费体验高阶巨兽',
+    title_trial_level_badge: '试玩 · T{bite} Lv.{lv}',
+    hud_hp_frenzy_short: '🔥 狂暴',
+    hud_hp_low_short: '⚠️ 濒危',
+    hud_fan_airdrop: '免费空投',
+    hud_fan_upg_lv: '强化Lv.{lv}',
+    pause_best_lv: '最高等级',
+    pause_max_depth_short: '最大深度',
+    pause_atlas_short: '图谱收集',
+    pause_lang_label: '语言: 中文',
+    pause_lang_sub: '点击切换 EN',
+    pause_sound_sub: '深海声呐反馈',
+    pause_tutorial_sub: '3步交互教学',
+    pause_resume_sub: '返回深海战场',
+    pause_quit_sub: '保存金币与基因',
+    settlement_new_record: '新纪录',
+    settlement_trial_summary: '金币 +{coins} · 基因 +{genes} · 试玩局',
+    settlement_standard_summary: '金币 +{coins} · 基因 +{genes} · 王冠 {crowns}/3',
+    settlement_crown_bonus: '王冠首通奖励: +{coins} 金币 +{genes} 基因',
+    settlement_revive_short: '免费复活',
+    settlement_revive_sub: '满血冲刺',
+    settlement_play_again_sub: '再次潜入',
+    ad_notice_title: '广告提示',
+    ad_notice_dismiss: '知道了',
+    toast_crown_settlement_pending: '👑 达成 {title}（结算时发放奖励）',
+    missions_bounty_slot_tag: '悬赏 #{slot}',
+    missions_bounty_detail_sub: '每日悬赏 #{slot} · 仅正式出战计入进度',
   },
   en: {
     game_title: 'deepsea:evolution',
@@ -170,7 +554,6 @@ export const I18N: Record<Lang, Record<string, string>> = {
     btn_mute: 'Audio: ON',
     btn_unmute: 'Audio: OFF',
     btn_export_html: 'Download Single-File HTML',
-
     hud_hp: 'Vitality HP',
     hud_energy: 'Boost Energy',
     hud_level: 'Evo Level',
@@ -181,47 +564,237 @@ export const I18N: Record<Lang, Record<string, string>> = {
     hud_bite_tier: 'Max Bite Tier',
     hud_frenzy: 'Gold Frenzy Magnet',
     hud_trial_active: 'Max Mecha Loadout Active',
-
     zone_shallow: 'Sunlit Coral Reef',
     zone_twilight: 'Twilight Mesopelagic Zone',
     zone_abyss: 'Cthulhu Hadal Trench',
-
     control_hint: 'Bottom-Left Joystick / WASD / Arrows to Steer · Bottom-Right / Space for 2x Boost · P to Pause',
-
-    // Factions
     faction_MECHA: 'Cyber Mecha',
     faction_ABYSS: 'Abyssal Cthulhu',
     faction_MAGMA: 'Ancient Magma',
-
-    // Slots
     slot_JAWS: 'Jaws Module',
     slot_DORSAL: 'Dorsal Fin',
     slot_TAIL: 'Tail Thruster',
     slot_ARMOR: 'Hull Armor',
     slot_AURA: 'Bio Aura',
-
-    // Stat labels
     stat_speed: 'Swim Speed',
     stat_bite: 'Bite Tier Threshold',
     stat_hp_drain: 'HP Drain Reduction',
     stat_boost_cost: 'Boost Cost Reduction',
     stat_magnet: 'Gene Magnet Radius',
-
-    // Retained Mine Hazard + 140 Marine Prey Species
     prey_tier6_name: 'Cyber Proximity Mine',
     ...PREY_140_I18N_EN,
-
+    ...DOMAIN_I18N_EN,
+    bgm_name_TITLE_OVERTURE: 'Abyssal Echo Overture',
+    bgm_name_SHALLOW_CRUISE: 'Sunlit Reef Cruise',
+    bgm_name_ABYSS_SONAR: 'Hadal Sonar Pulse',
+    bgm_name_GOLDEN_FRENZY: 'Golden Overdrive Frenzy',
+    crown_tier_short_1: 'Brz',
+    crown_tier_short_2: 'Slv',
+    crown_tier_short_3: 'Gld',
+    loading_stage_init: 'Diving into Abyssal Gene Bank...',
+    loading_stage_shark: 'Awakening Active Shark...',
+    loading_stage_prey: 'Spawning Shallow Reef Ecosystem...',
+    loading_stage_hud: 'Calibrating Sonar & HUD...',
+    loading_stage_seabed: 'Building 9-Tier Seabed & Coral Reefs...',
+    loading_stage_gpu: 'Warming Metal GPU Pipeline...',
+    loading_stage_ready: 'Abyssal Hunting Grounds Ready!',
+    title_bgm_tooltip_muted: 'Unmute BGM/SFX: {name} ({bpm} BPM) [M]',
+    title_bgm_tooltip_playing: 'Now Playing: {name} ({bpm} BPM) [M]',
+    title_bgm_muted_short: 'Muted',
+    title_btn_evolution: 'Evolution ({unlocked}/48)',
+    title_btn_missions: '🏆 Missions',
+    title_trial_badge: '📺 FREE TRIAL',
+    title_connecting_ad: 'Connecting Google AdMob...',
     hud_target_fish: 'Target Bounty',
-    float_target_bounty: 'TARGET BOUNTY CLAIMED!',
-
-    // Evolution Modal
+    hud_bounty_captured: 'Captured {cur}/{req}',
+    hud_open_atlas_tooltip: 'Open Evolution Atlas ({unlocked}/48)',
+    hud_atlas_badge: 'Atlas {unlocked}/48',
+    hud_heat_tooltip: '{scoreLabel} · Hunting Heat Lv.{level} (Magnet +{magnet}px / Regen +{regen}/s)',
+    hud_debug_tooltip: 'Toggle Live Debug Panel',
+    hud_debug_short: 'Debug',
+    hud_missions_aria: 'Missions & Achievements',
+    hud_missions_tooltip: 'Missions & Achievements',
+    hud_missions_tooltip_ready: 'Missions & Achievements ({count} ready)',
+    hud_bgm_unmute_aria: 'Unmute BGM & Audio',
+    hud_bgm_mute_aria: 'Mute BGM & Audio',
+    hud_bgm_tooltip_muted: 'Muted: {name} ({bpm} BPM) [M]',
+    hud_bgm_tooltip_playing: 'BGM: {name} ({bpm} BPM) [M]',
+    hud_onboard_eat_fish: 'Drag Joystick (or swipe) to eat smaller fish ({progress}/3)',
+    hud_onboard_hold_boost: 'Hold [Boost] button (or Spacebar) to dash & smash spiky hazards!',
+    hud_onboard_hands_on_upg: '🎁 Starter Gift granted! Tap glowing [UPG] or [Surge] on bottom-right!',
+    hud_onboard_celebrate: 'Awesome! Tap the Top-Left Avatar anytime to open the [48-Shark Atlas]!',
+    hud_onboard_got_it: 'Got it',
+    hud_onboard_skip: 'Skip',
+    hud_joy_drag_hint: '🕹️ Drag Here',
+    hud_boost_hold_hint: '👆 Hold Boost',
+    hud_upg_tap_hint: '👆 Tap UPG!',
+    hud_fan_frenzy: 'Frenzy',
+    hud_fan_surge: 'Surge',
+    hud_fan_upg: 'UPG',
+    hud_fan_upg_tooltip: 'Upgrade Body Lv.{lv} (🪙{cost})',
+    hud_fan_evolve_now: 'EVOLVE',
+    hud_fan_evolve_atlas: 'EVO',
+    hud_fan_evolve_ready_tooltip: 'Tap to Evolve: {name}',
+    hud_fan_evolve_open_tooltip: 'Open Evolution Atlas',
+    hud_fan_supply_tooltip: 'Watch Ad for Supply Drop (+{coins}🪙 +{genes}🧬)',
+    hud_fan_boost: 'Boost',
+    pause_modal_title: 'PAUSE',
+    pause_unlocked_forms: 'Forms: {unlocked}/48',
+    pause_bgm_muted: '· 🔇 BGM Muted',
+    pause_bgm_playing: '· 🎵 {name}',
+    pause_shark_subtitle: 'Body Level Lv.{lv}/10 · Bite T{bite}',
+    pause_btn_evolve: 'Evolve',
+    pause_btn_sound_on: 'BGM/SFX: ON',
+    pause_btn_sound_off: 'BGM/SFX: OFF',
+    pause_btn_missions: 'Missions',
+    pause_btn_missions_ready: 'Missions ({count})',
+    pause_btn_replay_tutorial: 'Replay Tutorial',
+    pause_btn_restart: 'Restart',
+    pause_btn_main_menu: 'Main Menu',
+    settlement_modal_title: 'REPORT',
+    settlement_trial_banked_hint: 'Trial harvest banked (No Crown/Record):',
+    settlement_standard_banked_hint: 'Run coins & genes permanently banked:',
+    settlement_shark_subtitle: 'Lv.{lv}/10 · Bite T{bite} · Devoured {eaten} Prey',
+    settlement_pb_label: 'PB: {score}',
+    settlement_zone_abyss: 'Abyssal Trench',
+    settlement_zone_twilight: 'Twilight Zone',
+    settlement_zone_shallow: 'Sunlit Reef',
+    settlement_col_harvest: 'Harvest',
+    settlement_harvest_banked: 'Banked',
+    settlement_col_evolution: 'Evolution',
+    settlement_atlas_bonus: 'Atlas +{pct}%',
+    settlement_revive_used: '✓ Already Revived',
+    settlement_revive_blocked_by_2x: 'Settled (No Revive)',
+    settlement_revive_btn: '📺 Full HP Revive',
+    settlement_double_blocked_trial: 'Trial: No 2X',
+    settlement_double_claimed: '✓ 2X Claimed',
+    settlement_double_btn: '📺 2X Harvest',
+    settlement_trial_btn: 'Trial · {name}',
+    settlement_evolve_btn: 'Evolution',
+    missions_crest_bounties: 'BOUNTIES',
+    missions_crest_honors: 'HONORS',
+    missions_close: 'CLOSE',
+    missions_gen_tier: 'G{gen} TIER',
+    missions_gen_scale_hint: 'Rewards scale with Generation',
+    missions_tab_daily: 'Daily Bounties',
+    missions_tab_ach: 'Career Honors',
+    missions_claim_all: 'Claim All ({count})',
+    missions_bonus_tag: 'BONUS',
+    missions_supply_chest_alt: 'Abyssal Supply Chest',
+    missions_supply_chest_title: 'SUPPLY CHEST',
+    missions_supply_chest_obj: 'Clear 3 bounties',
+    missions_info_link: 'Info',
+    missions_prog_short: 'PROG',
+    missions_chest_claimed: 'CLAIMED',
+    missions_chest_open: 'OPEN CHEST',
+    missions_chest_locked: 'LOCKED ({cur}/3)',
+    missions_diff_abyss: 'ABYSS',
+    missions_diff_elite: 'ELITE',
+    missions_diff_normal: 'NORMAL',
+    missions_refresh_free: 'Free',
+    missions_refresh_ad: 'Swap({left})',
+    missions_slot_claimed: 'CLAIMED',
+    missions_slot_claim: 'CLAIM',
+    missions_slot_briefing: 'BRIEFING',
+    missions_cat_ALL: 'All Honors',
+    missions_cat_COLLECTION: 'Evolution',
+    missions_cat_PREDATION: 'Predation',
+    missions_cat_COMBAT: 'Combat',
+    missions_cat_EXPLORATION: 'Abyssal',
+    missions_mastery_stars: 'MASTERY',
+    missions_ach_maxed: 'MAXED',
+    missions_ach_claim_tier: 'Claim T{tier}',
+    missions_ach_tier_label: 'Tier {tier}',
+    missions_ach_ready_short: 'READY',
+    missions_detail_chest_title: 'Abyssal Full-Clear Supply Chest',
+    missions_detail_chest_desc: 'Complete all 3 Daily Bounties before the daily reset to unlock this heavy supply chest. Rewards scale automatically with your highest unlocked Shark Generation (G1-G6).',
+    missions_detail_open_chest_now: 'OPEN CHEST NOW',
+    missions_detail_close: 'CLOSE',
+    missions_mode_high_watermark: 'Single-Run Record',
+    missions_mode_cumulative: 'Cumulative Across Runs',
+    missions_detail_bounty_prog: 'Bounty Progress',
+    missions_detail_claim_bounty: 'CLAIM BOUNTY',
+    missions_detail_ach_mastery: 'Mastery {claimed}/5',
+    missions_detail_career_record: 'Current Career Record:',
+    missions_detail_claim_ach_tier: 'CLAIM TIER {tier}',
+    missions_obj_DEVOUR_COUNT: 'Eat {n} prey',
+    missions_obj_RUN_DEPTH_M: 'Dive {n}m',
+    missions_obj_RUN_LEVEL: 'Reach Lv.{n}',
+    missions_obj_BOUNTY_COMPLETED: '{n} Bounties',
+    missions_obj_ARMOR_CRUSH_COUNT: 'Crush {n} armor',
+    missions_obj_GOLDEN_EATEN_COUNT: 'Eat {n} gold',
+    missions_obj_FRENZY_TRIGGERED_COUNT: '{n} Frenzies',
+    missions_obj_RUN_MAX_COMBO: '{n}x Combo',
+    missions_obj_BEHEMOTH_EATEN_COUNT: 'Slay {n} boss',
+    missions_obj_TERRACE_SHATTER_COUNT: 'Break {n} reefs',
+    missions_obj_DEFAULT: 'Goal {n}',
+    ach_obj_UNLOCKED_SHARKS_COUNT: 'Unlock {n} sharks',
+    ach_obj_TOTAL_UPGRADE_LEVELS: 'Total Lv.{n}',
+    ach_obj_TOTAL_MASTERY_CROWNS: 'Earn {n} crowns',
+    ach_obj_LIFETIME_PREY_EATEN: 'Eat {n} prey',
+    ach_obj_LIFETIME_BOUNTIES_COMPLETED: '{n} Bounties',
+    ach_obj_LIFETIME_GOLDEN_EATEN: 'Eat {n} gold',
+    ach_obj_LIFETIME_ARMOR_CRUSHED: 'Crush {n} armor',
+    ach_obj_LIFETIME_BEHEMOTHS_EATEN: 'Slay {n} boss',
+    ach_obj_LIFETIME_FRENZIES_TRIGGERED: '{n} Frenzies',
+    ach_obj_BEST_DEPTH_REACHED_M: 'Dive {n}m',
+    ach_obj_BEST_COMBO_REACHED: 'Best {n}x combo',
+    ach_obj_LIFETIME_TERRACES_SHATTERED: 'Break {n} reefs',
+    ach_obj_DEFAULT: 'Goal {n}',
+    missions_hint_DEVOUR_COUNT: 'Cruising through shallow coral reefs (0m-520m) offers dense schools of small prey for rapid devouring.',
+    missions_hint_RUN_DEPTH_M: 'Follow the downward canyon archways along the seabed terraces to descend into deeper ocean zones.',
+    missions_hint_RUN_LEVEL: 'Devour high-value golden prey and complete in-run bounties to rapidly gain EXP and level up.',
+    missions_hint_BOUNTY_COMPLETED: 'Watch the top HUD radar indicator for marked bounty targets and hunt them down before time expires.',
+    missions_hint_ARMOR_CRUSH_COUNT: 'Hold the Boost button while ramming large or armored prey to shatter their defense.',
+    missions_hint_GOLDEN_EATEN_COUNT: 'Golden mutant creatures emit a bright gold shimmer and grant bonus coins plus Frenzy charge.',
+    missions_hint_FRENZY_TRIGGERED_COUNT: 'Fill the Frenzy gauge by chaining rapid devours or tap the Gold Frenzy button when ready.',
+    missions_hint_RUN_MAX_COMBO: 'Swim through dense fish schools using short boost bursts to keep the combo timer alive.',
+    missions_hint_BEHEMOTH_EATEN_COUNT: 'Abyss Behemoths patrol the Twilight and Abyss zones (2000m+). Boost-attack their flanks to defeat them.',
+    missions_hint_TERRACE_SHATTER_COUNT: 'Deploy a giant shark (body length >= 8m) and boost-ram into cracked shallow seabed terrace shelves.',
+    evo_crest_title: 'EVOLUTION',
+    evo_close: 'CLOSE',
+    evo_header_atlas: 'Atlas',
+    evo_header_crowns: 'Crowns',
+    evo_header_global_buff: 'Global Buff:',
+    evo_header_buff_hp: 'HP×{val}',
+    evo_header_buff_spd: 'SPD+{val}%',
+    evo_header_buff_rwd: 'RWD×{val}',
+    evo_header_record: 'Record:',
+    evo_status_active: 'Active · Lv.{lv}/10',
+    evo_status_unlocked: 'Unlocked · Lv.{lv}/10',
+    evo_status_ready: 'Ready to Evolve',
+    evo_status_locked: 'Locked Specimen',
+    evo_prev_shark_aria: 'Previous Shark',
+    evo_next_shark_aria: 'Next Shark',
+    evo_lineage_trait_header: '{lineage} · Trait',
+    evo_bite_short: 'Bite',
+    evo_stat_bite_tier: 'Bite Tier',
+    evo_stat_max_hp: 'Max HP',
+    evo_stat_speed: 'Speed',
+    evo_stat_score: 'Score',
+    evo_mastery_title: 'Mastery',
+    evo_mastery_best: 'Best',
+    evo_mastery_claimed: 'CLAIMED',
+    evo_gate_jump_tooltip: 'Jump to prerequisite shark: {name}',
+    evo_gate_met: 'Met',
+    evo_body_lv_label: 'Body Lv.',
+    evo_body_max_tier: 'MAX Tier',
+    evo_body_breakthrough_hint: 'Lv.5 / Lv.10 Bite+1',
+    evo_trial_preview_only: 'Trial Preview Only (Spend currency after run)',
+    evo_btn_max: 'MAX',
+    evo_btn_breakthrough_lv: 'BRK Lv.{lv}',
+    evo_btn_upgrade_lv: 'UPG Lv.{lv}',
+    evo_btn_active: 'Active',
+    evo_btn_deploy: 'Deploy',
+    evo_btn_evolve_now: 'Evolve',
+    evo_btn_locked: 'Locked',
+    evo_btn_supply_coins: '+{coins}',
+    evo_score_compact_100k: '{val1k}k',
     evo_modal_title: 'Gene Mutation · Pick 1 of 3',
     evo_modal_subtitle: 'Mount 1 evolution organ onto your shark skeleton, or watch an ad to claim all 3!',
     evo_btn_select: 'Select',
     evo_btn_claim_all: 'Watch Ad: Claim All 3!',
     evo_slot_replace: 'Mounts to slot: ',
-
-    // Revive / Game Over Modal
     gameover_title: 'Vitality Depleted · Hunt Interrupted',
     gameover_subtitle: 'The abyssal hunger drained your stamina. Awaken ancient frenzy genes now?',
     btn_revive_ad: 'Watch Ad: Revive + 8s Gold Frenzy!',
@@ -232,8 +805,6 @@ export const I18N: Record<Lang, Record<string, string>> = {
     stat_max_depth: 'Max Depth Reached',
     stat_prey_eaten: 'Total Prey Devoured',
     stat_organs_equipped: 'Evolution Organs Mounted',
-
-    // Simulated Ad Modal
     ad_sim_badge: 'Rewarded Video Ad · Preview Simulator',
     ad_sim_title: 'Playing Rewarded Video Ad...',
     ad_sim_desc: 'Watch for 3 seconds to unlock your deep-sea genetic reward!',
@@ -246,8 +817,32 @@ export const I18N: Record<Lang, Record<string, string>> = {
     ad_env_wx: 'WeChat Mini-Game Ad SDK',
     ad_env_tt: 'Douyin Mini-Game Ad SDK',
     ad_env_web: 'Google H5 / AdMob Rewarded Ad',
-
-    // Floating Combat Texts
+    ad_overlay_loading: 'Loading Google Video Ad...',
+    ad_overlay_direct_stream: 'Google AdMob / H5 Rewarded Video',
+    ad_overlay_ima_playing: 'Google IMA Rewarded Video Playing',
+    ad_overlay_muted: '🔇 Muted',
+    ad_overlay_sound: '🔊 Sound',
+    ad_overlay_claim_close: '✓ Claim Reward & Close',
+    ad_overlay_reward_countdown: 'Reward in {sec}s',
+    ad_overlay_close_title: 'Close Ad',
+    ad_overlay_unlocked_footer: 'Reward Unlocked',
+    ad_overlay_watch_footer: 'Watch video to unlock reward',
+    ad_err_COOLDOWN: 'Ad cooling down, retry in {sec}s',
+    ad_err_DAILY_CAP: 'Daily ad limit reached for today',
+    ad_err_IN_FLIGHT: 'Ad is already loading',
+    ad_err_UNCONFIGURED_AD_UNIT: 'Ad unit not configured for this platform',
+    ad_err_DISMISSED: 'Watch the full ad to claim reward',
+    ad_err_AD_UNAVAILABLE: 'No ad available right now, please try again later',
+    ad_err_NO_WINDOW: 'No ad available right now, please try again later',
+    debug_panel_title: 'Live Debug Controls',
+    debug_reset_btn: 'Reset',
+    debug_reg1_label: '1. Fish Spawn Count',
+    debug_live_count: 'live',
+    debug_reg2_label: '2. Prey Display Size',
+    debug_reg3_label: '3. 2D Chunk Grid Debug',
+    debug_grid_on: 'ON',
+    debug_grid_off: 'OFF',
+    float_target_bounty: 'TARGET BOUNTY CLAIMED!',
     float_devour: 'DEVOURED!',
     float_crit: 'GENE CRIT!',
     float_gold_rush: 'GOLD BONANZA!',
@@ -261,6 +856,28 @@ export const I18N: Record<Lang, Record<string, string>> = {
     float_frenzy_start: '8s GOLD FRENZY UNLEASHED!',
     float_trial_start: 'MAX MECHA SHARK ARMED!',
     float_all_three: 'ALL 3 ORGANS MOUNTED!',
+    float_trial_shark: 'TRIAL: {name}',
+    float_revived_in_place: 'REVIVED IN PLACE!',
+    float_starter_gift: '🎁 Starter Gift +{coins}🪙 +{genes}🧬!',
+    float_armor_crack: '⚡ ARMOR CRACK!',
+    float_boost_to_crush: '⚠️ BOOST TO CRUSH!',
+    float_mine_hit_short: '💥 MINE HIT!',
+    float_deadly_predator: '⚠️ DEADLY! NEED T{tier}',
+    float_armor_crush_score: '💥 ARMOR CRUSH! +{score}',
+    float_golden_devour_score: '✨ GOLDEN! +{score}',
+    float_behemoth_devour_score: '👾 BEHEMOTH! +{score}',
+    float_combo_chomp_score: 'CHOMP! +{score} · x{combo}🔥',
+    float_bounty_complete_reward: '🎯 BOUNTY! +{coins}🪙 +{genes}🧬',
+    float_golden_frenzy_awaken: '🔥 GOLDEN FRENZY!',
+    float_level_size_up: '⚡ LV.{lv} SIZE UP!',
+    toast_daily_mission_ready_title: '🎯 Daily Mission Complete: {title}',
+    toast_achievement_ready_title: '{icon} Milestone Reached: {title} ({tierTitle})',
+    toast_retention_ready_sub: 'Ready to claim +{coins}🪙 +{genes}🧬',
+    toast_crown_unlocked: '{icon} {crown} Unlocked! +{coins}🪙 +{genes}🧬',
+    toast_supply_drop_claimed: '🎁 Supply Drop Claimed: +{coins}🪙 +{genes}🧬',
+    toast_starter_gift_claimed: '🎁 Starter Gift Granted: +{coins}🪙 +{genes}🧬',
+    toast_double_harvest_claimed: '✨ Run Harvest 2X Claimed!',
+
     btn_gold_overdrive: '{cost} Gold: Overdrive',
     btn_gene_surge: '{cost} Genes: Evo Surge',
     evo_btn_reroll: 'Reroll ({cost} Shards)',
@@ -305,15 +922,54 @@ export const I18N: Record<Lang, Record<string, string>> = {
     stat_peak_combo: 'Peak Combo',
     btn_play_again: 'HUNT AGAIN',
     hud_deep_dive_cue: 'SHALLOWS DEPLETED · SHATTER SEABED & DIVE DEEP (≥ {depth}m)',
-    hud_deep_dive_sub: 'Abyssal megafauna hunting grounds below'
-  }
+    hud_deep_dive_sub: 'Abyssal megafauna hunting grounds below',
+    title_connecting_ad_sub: 'Preparing full-screen player...',
+    title_bgm_on_short: 'BGM ON',
+    title_start_sub: 'START HUNTING',
+    title_evolve_ready_sub: 'READY TO EVOLVE',
+    title_evolve_atlas_sub: '48-SHARK ATLAS',
+    title_missions_title: 'MISSIONS',
+    title_missions_sub: 'BOUNTIES & HONORS',
+    title_missions_ready_badge: '{count} READY',
+    title_trial_sub: 'FREE APEX TRIAL',
+    title_trial_level_badge: 'TRIAL · T{bite} Lv.{lv}',
+    hud_hp_frenzy_short: '🔥 FRENZY',
+    hud_hp_low_short: '⚠️ LOW HP',
+    hud_fan_airdrop: 'AIRDROP',
+    hud_fan_upg_lv: 'UP Lv.{lv}',
+    pause_best_lv: 'BEST LV',
+    pause_max_depth_short: 'MAX DEPTH',
+    pause_atlas_short: 'ATLAS',
+    pause_lang_label: 'LANG: EN',
+    pause_lang_sub: 'Tap for 中文',
+    pause_sound_sub: 'Sonar Audio',
+    pause_tutorial_sub: '3-Step Guide',
+    pause_resume_sub: 'Back to Ocean',
+    pause_quit_sub: 'Save Progress',
+    settlement_new_record: 'NEW BEST',
+    settlement_trial_summary: 'Coins +{coins} · Genes +{genes} · Trial',
+    settlement_standard_summary: 'Coins +{coins} · Genes +{genes} · Crown {crowns}/3',
+    settlement_crown_bonus: 'Crown Bonus: +{coins}C +{genes}G',
+    settlement_revive_short: 'REVIVE',
+    settlement_revive_sub: 'Full HP',
+    settlement_play_again_sub: 'Dive Again',
+    ad_notice_title: 'Ad Notice',
+    ad_notice_dismiss: 'Dismiss',
+    toast_crown_settlement_pending: '👑 {title} UNLOCKED (Paid on Settlement)',
+    missions_bounty_slot_tag: 'BOUNTY #{slot}',
+    missions_bounty_detail_sub: 'Daily Bounty #{slot} · Standard runs only',
+  },
 };
 
 export function detectDefaultLang(): Lang {
   return 'en';
 }
 
-export function translate(key: string, lang: Lang, params?: Record<string, string | number>): string {
+export function translate(
+  key: string,
+  lang: Lang,
+  params?: Record<string, string | number>
+): string {
   const dict = I18N[lang] || I18N.en;
   let text = dict[key] ?? I18N.en[key] ?? I18N.zh[key] ?? key;
   if (params) {
@@ -321,5 +977,8 @@ export function translate(key: string, lang: Lang, params?: Record<string, strin
       text = text.split(`{${k}}`).join(String(v));
     }
   }
-  return text.replace(/\{[a-zA-Z0-9_]+\}/g, '').replace(/\s{2,}/g, ' ').trim();
+  return text
+    .replace(/\{[a-zA-Z0-9_]+\}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }

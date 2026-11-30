@@ -20,6 +20,7 @@ public final class SpriteAtlasManager: ObservableObject {
     public static let shared = SpriteAtlasManager()
 
     @Published public private(set) var loadingProgress: Double = 0.0
+    @Published public private(set) var loadingStageKey: String = "loading_stage_init"
     @Published public private(set) var loadingStageZh: String = "正在潜入深海基因库..."
     @Published public private(set) var loadingStageEn: String = "Diving into Abyssal Gene Bank..."
     @Published public private(set) var isReady: Bool = false
@@ -168,6 +169,7 @@ public final class SpriteAtlasManager: ObservableObject {
         guard !isPreloading else { return }
         isPreloading = true
         loadingProgress = 0.05
+        loadingStageKey = "loading_stage_shark"
         loadingStageZh = "正在唤醒出战巨鲨..."
         loadingStageEn = "Awakening Active Shark..."
 
@@ -211,6 +213,7 @@ public final class SpriteAtlasManager: ObservableObject {
                 }
                 self.atlasRevision &+= 1
                 self.loadingProgress = 0.25
+                self.loadingStageKey = "loading_stage_prey"
                 self.loadingStageZh = "正在演化浅海生态鱼群..."
                 self.loadingStageEn = "Spawning Shallow Reef Ecosystem..."
             }
@@ -243,6 +246,7 @@ public final class SpriteAtlasManager: ObservableObject {
                 self.activePrewarmDepthBand = 0
                 self.atlasRevision &+= 1
                 self.loadingProgress = 0.49
+                self.loadingStageKey = "loading_stage_hud"
                 self.loadingStageZh = "正在校准深海声呐与装甲界面..."
                 self.loadingStageEn = "Calibrating Sonar & HUD..."
             }
@@ -296,6 +300,7 @@ public final class SpriteAtlasManager: ObservableObject {
                 self.uiSettingIconImages.merge(settingResult.icons) { _, new in new }
                 self.atlasRevision &+= 1
                 self.loadingProgress = 0.68
+                self.loadingStageKey = "loading_stage_seabed"
                 self.loadingStageZh = "正在构建 9 阶深海海床与珊瑚地貌..."
                 self.loadingStageEn = "Building 9-Tier Seabed & Coral Reefs..."
             }
@@ -395,6 +400,7 @@ public final class SpriteAtlasManager: ObservableObject {
             // Stage 5 (0.93 -> 1.00): Lightweight Metal GPU Preload (ONLY active startup working set)
             await MainActor.run {
                 self.loadingProgress = 0.95
+                self.loadingStageKey = "loading_stage_gpu"
                 self.loadingStageZh = "正在预热 Metal GPU 渲染管线..."
                 self.loadingStageEn = "Warming Metal GPU Pipeline..."
 
@@ -410,6 +416,7 @@ public final class SpriteAtlasManager: ObservableObject {
                 SKTexture.preload(startupGpuTextures) {
                     Task { @MainActor in
                         self.loadingProgress = 1.0
+                        self.loadingStageKey = "loading_stage_ready"
                         self.loadingStageZh = "深海猎场已就绪！"
                         self.loadingStageEn = "Abyssal Hunting Grounds Ready!"
                         self.isPreloaded = true

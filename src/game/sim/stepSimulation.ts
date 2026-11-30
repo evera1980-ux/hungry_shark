@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../config';
+import { translate } from '../i18n';
 import {
   addEvolutionProgress,
   buildPredationRewardPlan,
@@ -402,9 +403,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   shark.x,
                   shark.y - 48 * worldScale,
                   'float_supply_drop',
-                  langRef.current === 'zh'
-                    ? `🎁 新手补给 +${giftCfg.coins}🪙 +${giftCfg.genes}🧬!`
-                    : `🎁 Starter Gift +${giftCfg.coins}🪙 +${giftCfg.genes}🧬!`,
+                  translate('float_starter_gift', langRef.current, {
+                    coins: giftCfg.coins,
+                    genes: giftCfg.genes,
+                  }),
                   '#fde047',
                   1.35
                 );
@@ -993,7 +995,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                     prey.x,
                     prey.y - 24 * worldScale,
                     'float_armor_crush',
-                    langRef.current === 'zh' ? '破甲裂缝!' : 'CRACK!',
+                    translate('float_armor_crack', langRef.current),
                     '#f97316',
                     1.15
                   );
@@ -1629,11 +1631,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.x,
               shark.y - 54 * worldScale,
               'float_evo_ready',
-              `${topNewTier.badgeIcon} ${
-                langRef.current === 'zh'
-                  ? topNewTier.nameZh
-                  : topNewTier.nameEn
-              }!`,
+              `${topNewTier.badgeIcon} ${translate(
+                `crown_tier_name_${topNewTier.tier}`,
+                langRef.current
+              )}!`,
               '#fde047',
               1.35
             );

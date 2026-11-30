@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AdPlacement, GOOGLE_ADS_CONFIG } from '../game/adManager';
-import { Lang } from '../game/i18n';
+import { Lang, translate } from '../game/i18n';
 
 interface GoogleRewardedVideoAdOverlayProps {
   placement: AdPlacement;
@@ -22,9 +22,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
   const [rewardUnlocked, setRewardUnlocked] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [usingDirectStream, setUsingDirectStream] = useState<boolean>(false);
-  const [adStatusText, setAdStatusText] = useState<string>(
-    lang === 'zh' ? '正在加载 Google 视频广告...' : 'Loading Google Video Ad...'
-  );
+  const [adStatusKey, setAdStatusKey] = useState<string>('ad_overlay_loading');
 
   // Countdown timer for reward eligibility
   useEffect(() => {
@@ -55,11 +53,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
     const startDirectStreamVideo = () => {
       if (cancelled) return;
       setUsingDirectStream(true);
-      setAdStatusText(
-        lang === 'zh'
-          ? 'Google AdMob / H5 激励视频广告'
-          : 'Google AdMob / H5 Rewarded Video'
-      );
+      setAdStatusKey('ad_overlay_direct_stream');
       try {
         videoEl.src = GOOGLE_ADS_CONFIG.fallbackVideoStreamUrl;
         videoEl.muted = false;
@@ -120,11 +114,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
 
             adsManager.addEventListener(ima.AdEvent.Type.STARTED, () => {
               if (cancelled) return;
-              setAdStatusText(
-                lang === 'zh'
-                  ? 'Google IMA 激励视频播放中'
-                  : 'Google IMA Rewarded Video Playing'
-              );
+              setAdStatusKey('ad_overlay_ima_playing');
             });
 
             const handleImaComplete = () => {
@@ -205,7 +195,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
         // Ignore cleanup errors
       }
     };
-  }, [lang, onReward, placement]);
+  }, [onReward, placement]);
 
   const toggleMute = () => {
     const nextMuted = !isMuted;
@@ -236,7 +226,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
             Ad
           </span>
           <span className="text-xs sm:text-sm font-semibold text-white/90 truncate">
-            {adStatusText}
+            {translate(adStatusKey, lang)}
           </span>
           <span className="hidden md:inline-block text-[11px] font-mono text-slate-400 truncate">
             ({GOOGLE_ADS_CONFIG.admobRewardedAdUnitId} · {GOOGLE_ADS_CONFIG.h5ClientId})
@@ -249,13 +239,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
             onClick={toggleMute}
             className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition-colors"
           >
-            {isMuted
-              ? lang === 'zh'
-                ? '🔇 静音'
-                : '🔇 Muted'
-              : lang === 'zh'
-                ? '🔊 声音'
-                : '🔊 Sound'}
+            {translate(isMuted ? 'ad_overlay_muted' : 'ad_overlay_sound', lang)}
           </button>
 
           {rewardUnlocked ? (
@@ -264,13 +248,13 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
               onClick={onReward}
               className="px-3.5 py-1.5 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer transition-transform active:scale-95"
             >
-              {lang === 'zh' ? '✓ 领取奖励并关闭' : '✓ Claim Reward & Close'}
+              {translate('ad_overlay_claim_close', lang)}
             </button>
           ) : (
             <div className="px-3 py-1 rounded-full bg-white/15 text-amber-300 font-mono-num font-bold text-xs">
-              {lang === 'zh'
-                ? `${secondsLeft} 秒后可领取奖励`
-                : `Reward in ${secondsLeft}s`}
+              {translate('ad_overlay_reward_countdown', lang, {
+                sec: secondsLeft,
+              })}
             </div>
           )}
 
@@ -283,7 +267,7 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
                 onCancel();
               }
             }}
-            title={lang === 'zh' ? '关闭广告' : 'Close Ad'}
+            title={translate('ad_overlay_close_title', lang)}
             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer"
           >
             ✕
@@ -317,13 +301,12 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
           Google AdSense for Games · Publisher ID: {GOOGLE_ADS_CONFIG.h5ClientId}
         </span>
         <span>
-          {rewardUnlocked
-            ? lang === 'zh'
-              ? '已达成激励条件'
-              : 'Reward Unlocked'
-            : lang === 'zh'
-              ? '观看完整视频以解锁奖励'
-              : 'Watch video to unlock reward'}
+          {translate(
+            rewardUnlocked
+              ? 'ad_overlay_unlocked_footer'
+              : 'ad_overlay_watch_footer',
+            lang
+          )}
         </span>
       </div>
     </div>

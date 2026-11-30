@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ensureRetentionStateInitialized,
   getAchievementMetricValue,
@@ -12,7 +12,7 @@ import {
   type DailyMissionSlotState,
 } from '../game/retentionSystem';
 import type { SharkMetaSaveData } from '../game/sharkEvolutionConfig';
-import type { Lang } from '../game/i18n';
+import { translate, type Lang } from '../game/i18n';
 import { AutoMarqueeSpan, UiAtlasIcon } from './UiAtlasIcon';
 
 export type RetentionTabId = 'DAILY_MISSIONS' | 'ACHIEVEMENTS';
@@ -123,33 +123,10 @@ function getAchievementEmblemUrl(metric: AchievementMetric): string {
 function formatConciseMissionObjective(
   metric: DailyMissionMetric,
   target: number,
-  isEn: boolean
+  lang: Lang
 ): string {
   const n = target.toLocaleString();
-  switch (metric) {
-    case 'DEVOUR_COUNT':
-      return isEn ? `Eat ${n} prey` : `吞噬猎物 ${n}条`;
-    case 'RUN_DEPTH_M':
-      return isEn ? `Dive ${n}m` : `单局下潜 ${n}m`;
-    case 'RUN_LEVEL':
-      return isEn ? `Reach Lv.${n}` : `局内达 Lv.${n}`;
-    case 'BOUNTY_COMPLETED':
-      return isEn ? `${n} Bounties` : `完成悬赏 ${n}次`;
-    case 'ARMOR_CRUSH_COUNT':
-      return isEn ? `Crush ${n} armor` : `冲刺破甲 ${n}条`;
-    case 'GOLDEN_EATEN_COUNT':
-      return isEn ? `Eat ${n} gold` : `吃黄金鱼 ${n}条`;
-    case 'FRENZY_TRIGGERED_COUNT':
-      return isEn ? `${n} Frenzies` : `触发狂暴 ${n}次`;
-    case 'RUN_MAX_COMBO':
-      return isEn ? `${n}x Combo` : `达成 ${n}连击`;
-    case 'BEHEMOTH_EATEN_COUNT':
-      return isEn ? `Slay ${n} boss` : `击败巨兽 ${n}头`;
-    case 'TERRACE_SHATTER_COUNT':
-      return isEn ? `Break ${n} reefs` : `撞碎岩层 ${n}处`;
-    default:
-      return isEn ? `Goal ${n}` : `目标 ${n}`;
-  }
+  return translate(`missions_obj_${metric}`, lang, { n });
 }
 
 /**
@@ -158,84 +135,17 @@ function formatConciseMissionObjective(
 function formatConciseAchievementObjective(
   metric: AchievementMetric,
   target: number,
-  isEn: boolean
+  lang: Lang
 ): string {
   const n = target.toLocaleString();
-  switch (metric) {
-    case 'UNLOCKED_SHARKS_COUNT':
-      return isEn ? `Unlock ${n} sharks` : `解锁鲨鱼 ${n}阶`;
-    case 'TOTAL_UPGRADE_LEVELS':
-      return isEn ? `Total Lv.${n}` : `累计强化 ${n}级`;
-    case 'TOTAL_MASTERY_CROWNS':
-      return isEn ? `Earn ${n} crowns` : `收集王冠 ${n}顶`;
-    case 'LIFETIME_PREY_EATEN':
-      return isEn ? `Eat ${n} prey` : `累计吞噬 ${n}条`;
-    case 'LIFETIME_BOUNTIES_COMPLETED':
-      return isEn ? `${n} Bounties` : `累计悬赏 ${n}次`;
-    case 'LIFETIME_GOLDEN_EATEN':
-      return isEn ? `Eat ${n} gold` : `累计黄金鱼 ${n}条`;
-    case 'LIFETIME_ARMOR_CRUSHED':
-      return isEn ? `Crush ${n} armor` : `累计破甲 ${n}条`;
-    case 'LIFETIME_BEHEMOTHS_EATEN':
-      return isEn ? `Slay ${n} boss` : `累计巨兽 ${n}头`;
-    case 'LIFETIME_FRENZIES_TRIGGERED':
-      return isEn ? `${n} Frenzies` : `累计狂暴 ${n}次`;
-    case 'BEST_DEPTH_REACHED_M':
-      return isEn ? `Dive ${n}m` : `极限下潜 ${n}m`;
-    case 'BEST_COMBO_REACHED':
-      return isEn ? `Best ${n}x combo` : `最高 ${n}连击`;
-    case 'LIFETIME_TERRACES_SHATTERED':
-      return isEn ? `Break ${n} reefs` : `累计碎岩 ${n}处`;
-    default:
-      return isEn ? `Goal ${n}` : `目标 ${n}`;
-  }
+  return translate(`ach_obj_${metric}`, lang, { n });
 }
 
-function getTacticalHintForMission(metric: DailyMissionMetric, isEn: boolean): string {
-  switch (metric) {
-    case 'DEVOUR_COUNT':
-      return isEn
-        ? 'Cruising through shallow coral reefs (0m-520m) offers dense schools of small prey for rapid devouring.'
-        : '战术指南：表层珊瑚浅海（0m~520m）密集刷新成群小型鱼类，适合快速累积吞噬数量。';
-    case 'RUN_DEPTH_M':
-      return isEn
-        ? 'Follow the downward canyon archways along the seabed terraces to descend into deeper ocean zones.'
-        : '战术指南：沿阶梯海床的下潜通道洞口持续向深海潜航，注意避开深海高阶掠食者与水雷。';
-    case 'RUN_LEVEL':
-      return isEn
-        ? 'Devour high-value golden prey and complete in-run bounties to rapidly gain EXP and level up.'
-        : '战术指南：连续吞噬高经验猎物或黄金变异鱼，可在单局内迅速提升等级与体型。';
-    case 'BOUNTY_COMPLETED':
-      return isEn
-        ? 'Watch the top HUD radar indicator for marked bounty targets and hunt them down before time expires.'
-        : '战术指南：留意局内顶部悬赏雷达指引，优先猎杀带有准星标记的悬赏鱼群。';
-    case 'ARMOR_CRUSH_COUNT':
-      return isEn
-        ? 'Hold the Boost button while ramming large or armored prey to shatter their defense.'
-        : '战术指南：按住右下角涡轮冲刺键撞击同阶或带甲猎物，即可触发破甲击杀。';
-    case 'GOLDEN_EATEN_COUNT':
-      return isEn
-        ? 'Golden mutant creatures emit a bright gold shimmer and grant bonus coins plus Frenzy charge.'
-        : '战术指南：黄金变异生物浑身散发金光，吞噬后不仅计入进度，还能大幅充能狂暴槽。';
-    case 'FRENZY_TRIGGERED_COUNT':
-      return isEn
-        ? 'Fill the Frenzy gauge by chaining rapid devours or tap the Gold Frenzy button when ready.'
-        : '战术指南：通过高速连击填满狂暴槽，或点击局内狂暴按钮即可进入黄金狂暴状态。';
-    case 'RUN_MAX_COMBO':
-      return isEn
-        ? 'Swim through dense fish schools using short boost bursts to keep the combo timer alive.'
-        : '战术指南：在鱼群密集区使用短促冲刺连续衔接吞噬，避免连击倒计时中断。';
-    case 'BEHEMOTH_EATEN_COUNT':
-      return isEn
-        ? 'Abyss Behemoths patrol the Twilight and Abyss zones (2000m+). Boost-attack their flanks to defeat them.'
-        : '战术指南：深渊变异巨兽栖息于暮光带与深渊带（2000m 以下），建议提升咬合阶位后冲刺猎杀。';
-    case 'TERRACE_SHATTER_COUNT':
-      return isEn
-        ? 'Deploy a giant shark (body length >= 8m) and boost-ram into cracked shallow seabed terrace shelves.'
-        : '战术指南：出战体长 ≥8m 的巨型鲨鱼，在浅海冲刺撞击阶梯海床岩壁即可将其粉碎。';
-    default:
-      return '';
-  }
+function getTacticalHintForMission(
+  metric: DailyMissionMetric,
+  lang: Lang
+): string {
+  return translate(`missions_hint_${metric}`, lang);
 }
 
 /**
@@ -329,7 +239,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
   const [activeTab, setActiveTab] = useState<RetentionTabId>(initialTab);
   const [categoryFilter, setCategoryFilter] = useState<AchievementCategoryFilter>('ALL');
   const [detailTarget, setDetailTarget] = useState<DetailModalTarget | null>(null);
-  const isEn = lang === 'en';
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) =>
+      translate(key, lang, params),
+    [lang]
+  );
 
   const normalizedMeta = useMemo(() => ensureRetentionStateInitialized(metaSave), [metaSave]);
   const dailyState = normalizedMeta.dailyMissions!;
@@ -380,15 +294,13 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
 
   const categories: {
     id: AchievementCategoryFilter;
-    zh: string;
-    en: string;
     emblemUrl: string;
   }[] = [
-    { id: 'ALL', zh: '全部殿堂', en: 'All Honors', emblemUrl: EMBLEM_URLS.CROWN_HONOR },
-    { id: 'COLLECTION', zh: '进化收集', en: 'Evolution', emblemUrl: EMBLEM_URLS.UNLOCK_ATLAS },
-    { id: 'PREDATION', zh: '顶级掠食', en: 'Predation', emblemUrl: EMBLEM_URLS.DEVOUR },
-    { id: 'COMBAT', zh: '战斗技艺', en: 'Combat', emblemUrl: EMBLEM_URLS.ARMOR_CRUSH },
-    { id: 'EXPLORATION', zh: '深海探索', en: 'Abyssal', emblemUrl: EMBLEM_URLS.DEPTH },
+    { id: 'ALL', emblemUrl: EMBLEM_URLS.CROWN_HONOR },
+    { id: 'COLLECTION', emblemUrl: EMBLEM_URLS.UNLOCK_ATLAS },
+    { id: 'PREDATION', emblemUrl: EMBLEM_URLS.DEVOUR },
+    { id: 'COMBAT', emblemUrl: EMBLEM_URLS.ARMOR_CRUSH },
+    { id: 'EXPLORATION', emblemUrl: EMBLEM_URLS.DEPTH },
   ];
 
   // Resolve detail popup payload if open
@@ -407,12 +319,8 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
   // Dynamic 4-char title that fits 100% inside the top hexagonal crest slot (20.8% width x 9.3% height)
   const topCrestTitle =
     activeTab === 'DAILY_MISSIONS'
-      ? isEn
-        ? 'BOUNTIES'
-        : '每日悬赏'
-      : isEn
-      ? 'HONORS'
-      : '生涯成就';
+      ? t('missions_crest_bounties')
+      : t('missions_crest_honors');
 
   return (
     <div
@@ -453,11 +361,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
             backgroundRepeat: 'no-repeat',
             filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
           }}
-          aria-label={isEn ? 'Close' : '关闭'}
+          aria-label={t('missions_close')}
         >
           <MetallicCloseSvg size={11} />
           <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-            {isEn ? 'CLOSE' : '关闭'}
+            {t('missions_close')}
           </span>
         </button>
 
@@ -482,12 +390,12 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   draggable={false}
                 />
                 <span className="text-[10px] sm:text-[11px] font-bold tracking-wider text-[#241302] drop-shadow-[0_1px_0_rgba(255,235,170,0.75)] whitespace-nowrap">
-                  G{currentGeneration} {isEn ? 'TIER' : '世代倍率'}
+                  {t('missions_gen_tier', { gen: currentGeneration })}
                 </span>
               </div>
               <div className="hidden lg:flex flex-col leading-tight">
                 <span className="text-[10px] font-bold text-[#9ec5dc] whitespace-nowrap">
-                  {isEn ? 'Rewards scale with Generation' : '悬赏随世代自动倍增'}
+                  {t('missions_gen_scale_hint')}
                 </span>
                 <span className="text-[9px] text-[#698ca3] font-semibold whitespace-nowrap">
                   {dailyState.dateKey}
@@ -531,7 +439,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       : 'text-[#d4e7f2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]'
                   }`}
                 >
-                  {isEn ? 'Daily Bounties' : '每日悬赏'}
+                  {t('missions_tab_daily')}
                 </span>
                 <span
                   className={`text-[9.5px] px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
@@ -586,7 +494,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       : 'text-[#d4e7f2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]'
                   }`}
                 >
-                  {isEn ? 'Career Honors' : '生涯成就'}
+                  {t('missions_tab_ach')}
                 </span>
                 <span
                   className={`text-[9.5px] px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
@@ -642,7 +550,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   }}
                 >
                   <span className="drop-shadow-[0_1px_0_rgba(255,240,180,0.75)]">
-                    {isEn ? `Claim All (${badgeCounts.totalReady})` : `一键全领 (${badgeCounts.totalReady})`}
+                    {t('missions_claim_all', { count: badgeCounts.totalReady })}
                   </span>
                 </button>
               )}
@@ -688,7 +596,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   {/* Top Pedestal Header (Fixed h-5 aligned with Bounty Card top bar) */}
                   <div className="relative z-20 w-full min-w-0 h-5 flex items-center justify-between gap-1 shrink-0">
                     <span className="px-1.5 py-0.5 rounded-xs bg-[#071524]/90 text-[9px] sm:text-[10px] font-black tracking-wide uppercase text-[#f7d788] whitespace-nowrap shrink-0">
-                      {isEn ? 'BONUS' : '全清奖'}
+                      {t('missions_bonus_tag')}
                     </span>
                     <span className="shrink-0 px-1.5 py-0.5 rounded-xs bg-[#071524]/90 text-[9px] sm:text-[10px] font-mono font-black text-[#6ae6ff]">
                       {completedDailyCount}/{dailyState.slots.length}
@@ -700,7 +608,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 transition-transform duration-300 group-hover:scale-105 shrink-0">
                       <img
                         src={SUPPLY_CHEST_URL}
-                        alt={isEn ? 'Abyssal Supply Chest' : '深海全清补给箱'}
+                        alt={t('missions_supply_chest_alt')}
                         className={`w-full h-full object-contain ${
                           allDailyCompleted && !dailyState.bonusChestClaimed
                             ? 'drop-shadow-[0_0_12px_rgba(255,205,75,0.65)]'
@@ -714,18 +622,18 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
 
                     <h3 className="w-full min-w-0 overflow-hidden text-[11px] sm:text-xs font-black text-[#f7d788] tracking-wide leading-tight drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)]">
                       <AutoMarqueeSpan align="center">
-                        {isEn ? 'SUPPLY CHEST' : '每日补给箱'}
+                        {t('missions_supply_chest_title')}
                       </AutoMarqueeSpan>
                     </h3>
 
                     <div className="w-full min-w-0 flex items-center justify-center gap-1 mt-0.5">
                       <div className="min-w-0 overflow-hidden text-[10px] sm:text-[11px] font-extrabold text-[#a7d4ed] leading-tight">
                         <AutoMarqueeSpan align="center">
-                          {isEn ? 'Clear 3 bounties' : '完成 3 项悬赏解锁'}
+                          {t('missions_supply_chest_obj')}
                         </AutoMarqueeSpan>
                       </div>
                       <span className="text-[9px] sm:text-[10px] font-black text-[#5eead4] underline decoration-[#5eead4]/60 whitespace-nowrap shrink-0">
-                        {isEn ? 'Info' : '详情'}
+                        {t('missions_info_link')}
                       </span>
                     </div>
 
@@ -733,7 +641,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     <div className="w-full mt-1">
                       <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-black mb-0.5 leading-none">
                         <span className="font-sans text-[#7fa6bf] whitespace-nowrap">
-                          {isEn ? 'PROG' : '进度'}
+                          {t('missions_prog_short')}
                         </span>
                         <span
                           className={`whitespace-nowrap ${
@@ -792,7 +700,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           backgroundRepeat: 'no-repeat',
                         }}
                       >
-                        {isEn ? 'CLAIMED' : '今日已开启'}
+                        {t('missions_chest_claimed')}
                       </div>
                     ) : (
                       <button
@@ -816,12 +724,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       >
                         <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
                           {allDailyCompleted
-                            ? isEn
-                              ? 'OPEN CHEST'
-                              : '开启补给箱'
-                            : isEn
-                            ? `LOCKED (${completedDailyCount}/3)`
-                            : `未解锁 (${completedDailyCount}/3)`}
+                            ? t('missions_chest_open')
+                            : t('missions_chest_locked', {
+                                cur: completedDailyCount,
+                              })}
                         </span>
                       </button>
                     )}
@@ -839,29 +745,29 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       100,
                       Math.round((slot.progress / Math.max(1, slot.target)) * 100)
                     );
-                    const title = isEn ? tmpl.nameEn : tmpl.nameZh;
+                    const title = t(`mission_title_${tmpl.id}`);
                     const conciseDesc = formatConciseMissionObjective(
                       tmpl.metric,
                       slot.target,
-                      isEn
+                      lang
                     );
                     const emblemUrl = getMissionEmblemUrl(tmpl.metric);
 
                     const diffMeta =
                       slot.slotTier === 3
                         ? {
-                            label: isEn ? 'ABYSS' : '深渊级',
+                            label: t('missions_diff_abyss'),
                             textCls: 'text-[#ff9ea8]',
                             barCls: 'from-[#f43f5e] via-[#f59e0b] to-[#fde047]',
                           }
                         : slot.slotTier === 2
                         ? {
-                            label: isEn ? 'ELITE' : '精英级',
+                            label: t('missions_diff_elite'),
                             textCls: 'text-[#ffd479]',
                             barCls: 'from-[#d97706] via-[#fbbf24] to-[#fef08a]',
                           }
                         : {
-                            label: isEn ? 'NORMAL' : '常规级',
+                            label: t('missions_diff_normal'),
                             textCls: 'text-[#7ce0ff]',
                             barCls: 'from-[#0284c7] via-[#2dd4bf] to-[#99f6e4]',
                           };
@@ -901,7 +807,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                   className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs bg-[#0b2238]/95 text-[9px] sm:text-[10px] font-black text-[#bce6ff] hover:text-white active:scale-95 transition cursor-pointer whitespace-nowrap"
                                 >
                                   <MetallicRefreshSvg size={10} />
-                                  <span>{isEn ? 'Free' : '免费换'}</span>
+                                  <span>{t('missions_refresh_free')}</span>
                                 </button>
                               ) : (
                                 <button
@@ -915,7 +821,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                   <span>
                                     {adRefreshCooldownSec > 0
                                       ? `${adRefreshCooldownSec}s`
-                                      : `${isEn ? 'Swap' : '换'}(${adRefreshesLeft})`}
+                                      : t('missions_refresh_ad', {
+                                          left: adRefreshesLeft,
+                                        })}
                                   </span>
                                 </button>
                               )}
@@ -931,7 +839,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               }
                               className="px-1.5 py-0.5 rounded-xs bg-[#071524]/90 text-[9px] sm:text-[10px] font-black text-[#9ec5dc] hover:text-[#ffd873] transition cursor-pointer whitespace-nowrap shrink-0"
                             >
-                              {isEn ? 'Info' : '详情'}
+                              {t('missions_info_link')}
                             </button>
                           )}
                         </div>
@@ -962,7 +870,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               </AutoMarqueeSpan>
                             </div>
                             <span className="text-[9px] sm:text-[10px] font-black text-[#5eead4] underline decoration-[#5eead4]/60 whitespace-nowrap shrink-0">
-                              {isEn ? 'Info' : '详情'}
+                              {t('missions_info_link')}
                             </span>
                           </div>
 
@@ -970,7 +878,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           <div className="w-full mt-1">
                             <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-black mb-0.5 leading-none">
                               <span className="font-sans text-[#7fa6bf] whitespace-nowrap">
-                                {isEn ? 'PROG' : '进度'}
+                                {t('missions_prog_short')}
                               </span>
                               <span
                                 className={`whitespace-nowrap ${
@@ -1023,7 +931,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                 backgroundRepeat: 'no-repeat',
                               }}
                             >
-                              {isEn ? 'CLAIMED' : '悬赏已结清'}
+                              {t('missions_slot_claimed')}
                             </div>
                           ) : canClaim ? (
                             <button
@@ -1039,7 +947,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               }}
                             >
                               <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-                                {isEn ? 'CLAIM' : '领取悬赏'}
+                                {t('missions_slot_claim')}
                               </span>
                             </button>
                           ) : (
@@ -1058,7 +966,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                 backgroundRepeat: 'no-repeat',
                               }}
                             >
-                              {isEn ? 'BRIEFING' : '战术简报'}
+                              {t('missions_slot_briefing')}
                             </button>
                           )}
                         </div>
@@ -1113,7 +1021,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                             }`}
                           >
                             <AutoMarqueeSpan align="start">
-                              {isEn ? cat.en : cat.zh}
+                              {t(`missions_cat_${cat.id}`)}
                             </AutoMarqueeSpan>
                           </div>
                         </button>
@@ -1133,7 +1041,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     <div className="w-full min-w-0 flex items-center justify-between gap-1 text-[10px] font-black text-[#f5d37e]">
                       <div className="min-w-0 flex-1 overflow-hidden">
                         <AutoMarqueeSpan align="start">
-                          {isEn ? 'MASTERY' : '殿堂总星级'}
+                          {t('missions_mastery_stars')}
                         </AutoMarqueeSpan>
                       </div>
                       <span className="shrink-0 flex items-center gap-1 whitespace-nowrap">
@@ -1171,11 +1079,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       100,
                       Math.round((metricValue / Math.max(1, activeTierDef.target)) * 100)
                     );
-                    const title = isEn ? ach.nameEn : ach.nameZh;
+                    const title = t(`ach_title_${ach.id}`);
                     const conciseDesc = formatConciseAchievementObjective(
                       ach.metric,
                       activeTierDef.target,
-                      isEn
+                      lang
                     );
                     const emblemUrl = getAchievementEmblemUrl(ach.metric);
 
@@ -1216,14 +1124,14 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                             </div>
                             {/* 5-Tier Metallic Star Sockets */}
                             <div className="flex items-center gap-0.5 mt-1">
-                              {ach.tiers.map((t) => (
+                              {ach.tiers.map((tierItem) => (
                                 <MetallicStarEmblem
-                                  key={t.tier}
+                                  key={tierItem.tier}
                                   size={12}
                                   state={
-                                    t.tier <= claimedTier
+                                    tierItem.tier <= claimedTier
                                       ? 'claimed'
-                                      : t.tier === claimedTier + 1 && canClaim
+                                      : tierItem.tier === claimedTier + 1 && canClaim
                                       ? 'ready'
                                       : 'locked'
                                   }
@@ -1242,7 +1150,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               </AutoMarqueeSpan>
                             </div>
                             <span className="text-[9px] sm:text-[10px] font-black text-[#5eead4] underline decoration-[#5eead4]/60 whitespace-nowrap shrink-0">
-                              {isEn ? 'Info' : '详情'}
+                              {t('missions_info_link')}
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-[9px] font-mono font-black text-[#7da3bc] mt-0.5 mb-0.5 leading-none">
@@ -1293,7 +1201,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               data-testid={`achievement-maxed-${ach.id}`}
                               className="px-2 py-0.5 rounded-xs bg-[#071524]/90 text-[9px] sm:text-[10px] font-black text-[#5eead4] whitespace-nowrap shrink-0"
                             >
-                              {isEn ? 'MAXED' : '满星'}
+                              {t('missions_ach_maxed')}
                             </span>
                           ) : canClaim ? (
                             <button
@@ -1309,7 +1217,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               }}
                             >
                               <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-                                {isEn ? `Claim T${claimedTier + 1}` : `领取 ${claimedTier + 1}阶`}
+                                {t('missions_ach_claim_tier', {
+                                  tier: claimedTier + 1,
+                                })}
                               </span>
                             </button>
                           ) : (
@@ -1320,7 +1230,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               }
                               className="px-2 py-0.5 rounded-xs bg-[#071524]/90 text-[9px] sm:text-[10px] font-bold text-[#93b5cc] hover:text-[#ffd873] cursor-pointer whitespace-nowrap shrink-0"
                             >
-                              {isEn ? `Tier ${claimedTier + 1}` : `第 ${claimedTier + 1} 阶`}
+                              {t('missions_ach_tier_label', {
+                                tier: claimedTier + 1,
+                              })}
                             </button>
                           )}
                         </div>
@@ -1366,10 +1278,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   backgroundRepeat: 'no-repeat',
                   filter: 'drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85))',
                 }}
-                aria-label={isEn ? 'Close' : '关闭'}
+                aria-label={t('missions_close')}
               >
                 <MetallicCloseSvg size={11} />
-                <span>{isEn ? 'CLOSE' : '关闭'}</span>
+                <span>{t('missions_close')}</span>
               </button>
 
               {/* Recessed Sci-Fi Interior of the Tactical Detail Frame (Flush inside top/bottom neon borders: top ~9.2%, bottom ~4.5%, sides ~5.2%) */}
@@ -1397,7 +1309,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                         <div className="w-full min-w-0 flex items-center justify-between gap-2">
                           <h3 className="min-w-0 flex-1 overflow-hidden text-sm sm:text-base font-black text-[#ffd873] tracking-wide">
                             <AutoMarqueeSpan align="start">
-                              {isEn ? 'Abyssal Full-Clear Supply Chest' : '深海每日全清重装补给箱'}
+                              {t('missions_detail_chest_title')}
                             </AutoMarqueeSpan>
                           </h3>
                           <span className="shrink-0 text-xs font-black text-[#6ae6ff] whitespace-nowrap">
@@ -1405,9 +1317,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           </span>
                         </div>
                         <p className="text-[11px] sm:text-xs text-[#b5d4e8] font-bold mt-1 leading-snug">
-                          {isEn
-                            ? 'Complete all 3 Daily Bounties before the daily reset to unlock this heavy supply chest. Rewards scale automatically with your highest unlocked Shark Generation (G1-G6).'
-                            : '在每日重置前完成全部 3 项每日悬赏任务即可开启重装补给箱。箱内金币与基因产量随当前已解锁的最高鲨鱼世代（G1~G6）大幅倍增。'}
+                          {t('missions_detail_chest_desc')}
                         </p>
                       </div>
                     </div>
@@ -1474,7 +1384,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                             backgroundRepeat: 'no-repeat',
                           }}
                         >
-                          {isEn ? 'OPEN CHEST NOW' : '立即开启补给箱'}
+                          {t('missions_detail_open_chest_now')}
                         </button>
                       )}
                       <button
@@ -1488,7 +1398,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           backgroundRepeat: 'no-repeat',
                         }}
                       >
-                        {isEn ? 'CLOSE' : '关闭简报'}
+                        {t('missions_detail_close')}
                       </button>
                     </div>
                   </>
@@ -1518,25 +1428,20 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                         <div className="w-full min-w-0 flex items-center justify-between gap-2">
                           <h3 className="min-w-0 flex-1 overflow-hidden text-sm sm:text-base font-black text-[#ffd873] tracking-wide">
                             <AutoMarqueeSpan align="start">
-                              {isEn ? detailMissionTemplate.nameEn : detailMissionTemplate.nameZh}
+                              {t(`mission_title_${detailMissionTemplate.id}`)}
                             </AutoMarqueeSpan>
                           </h3>
                           <span className="shrink-0 text-xs font-black text-[#6ae6ff] whitespace-nowrap">
                             {detailMissionTemplate.mode === 'HIGH_WATERMARK'
-                              ? isEn
-                                ? 'Single-Run Record'
-                                : '单局最高纪录'
-                              : isEn
-                              ? 'Cumulative Across Runs'
-                              : '跨局累计进度'}
+                              ? t('missions_mode_high_watermark')
+                              : t('missions_mode_cumulative')}
                           </span>
                         </div>
 
                         <p className="text-xs sm:text-[13px] text-[#e4f2fa] font-extrabold mt-0.5">
-                          {(isEn
-                            ? detailMissionTemplate.descEn
-                            : detailMissionTemplate.descZh
-                          ).replace('{target}', detailMissionSlot.target.toLocaleString())}
+                          {t(`mission_desc_${detailMissionTemplate.id}`, {
+                            target: detailMissionSlot.target.toLocaleString(),
+                          })}
                         </p>
                       </div>
                     </div>
@@ -1544,7 +1449,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     {/* Zone 2: Scrollable Tactical Guide & Progress Plaque */}
                     <div className="flex-1 min-h-0 overflow-y-auto my-2 flex flex-col justify-between gap-2">
                       <p className="text-[11px] sm:text-xs text-[#9ec2d8] font-semibold leading-relaxed">
-                        {getTacticalHintForMission(detailMissionTemplate.metric, isEn)}
+                        {getTacticalHintForMission(detailMissionTemplate.metric, lang)}
                       </p>
 
                       <div
@@ -1557,7 +1462,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       >
                         <div className="flex-1">
                           <div className="flex items-center justify-between text-xs font-black text-[#fbd371] mb-1">
-                            <span>{isEn ? 'Bounty Progress' : '当前悬赏完成度'}</span>
+                            <span>{t('missions_detail_bounty_prog')}</span>
                             <span>
                               {Math.min(
                                 detailMissionSlot.progress,
@@ -1613,7 +1518,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                               backgroundRepeat: 'no-repeat',
                             }}
                           >
-                            {isEn ? 'CLAIM BOUNTY' : '立即领取悬赏'}
+                            {t('missions_detail_claim_bounty')}
                           </button>
                         )}
                       <button
@@ -1627,7 +1532,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           backgroundRepeat: 'no-repeat',
                         }}
                       >
-                        {isEn ? 'CLOSE' : '关闭简报'}
+                        {t('missions_detail_close')}
                       </button>
                     </div>
                   </>
@@ -1645,11 +1550,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                       normalizedMeta
                     );
                     const canClaim = !isMaxed && metricValue >= activeTierDef.target;
-                    const fullDesc = (
-                      isEn ? detailAchievement.descEn : detailAchievement.descZh
-                    )
-                      .replace('{current}', metricValue.toLocaleString())
-                      .replace('{target}', activeTierDef.target.toLocaleString());
+                    const fullDesc = t(`ach_desc_${detailAchievement.id}`, {
+                      current: metricValue.toLocaleString(),
+                      target: activeTierDef.target.toLocaleString(),
+                    });
 
                     return (
                       <>
@@ -1674,13 +1578,13 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                             <div className="w-full min-w-0 flex items-center justify-between gap-2">
                               <h3 className="min-w-0 flex-1 overflow-hidden text-sm sm:text-base font-black text-[#ffd873] tracking-wide">
                                 <AutoMarqueeSpan align="start">
-                                  {isEn ? detailAchievement.nameEn : detailAchievement.nameZh}
+                                  {t(`ach_title_${detailAchievement.id}`)}
                                 </AutoMarqueeSpan>
                               </h3>
                               <span className="shrink-0 text-xs font-black text-[#6ae6ff] whitespace-nowrap">
-                                {isEn
-                                  ? `Mastery ${claimedTier}/5`
-                                  : `已达成 ${claimedTier}/5 阶`}
+                                {t('missions_detail_ach_mastery', {
+                                  claimed: claimedTier,
+                                })}
                               </span>
                             </div>
                             <p className="text-[11px] sm:text-xs text-[#d6eaf7] font-bold mt-0.5 leading-snug">
@@ -1692,12 +1596,12 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                         {/* Zone 2: Scrollable 5-Tier Milestone Road */}
                         <div className="flex-1 min-h-0 overflow-y-auto my-1.5 flex items-center">
                           <div className="w-full grid grid-cols-5 gap-1.5">
-                            {detailAchievement.tiers.map((t) => {
-                              const tierClaimed = t.tier <= claimedTier;
-                              const tierCurrent = t.tier === claimedTier + 1;
+                            {detailAchievement.tiers.map((tierItem) => {
+                              const tierClaimed = tierItem.tier <= claimedTier;
+                              const tierCurrent = tierItem.tier === claimedTier + 1;
                               return (
                                 <div
-                                  key={t.tier}
+                                  key={tierItem.tier}
                                   className={`min-w-0 overflow-hidden flex flex-col items-center justify-between px-2.5 py-2 text-center ${
                                     tierCurrent
                                       ? 'scale-[1.03]'
@@ -1721,7 +1625,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                     }`}
                                   >
                                     <AutoMarqueeSpan align="center">
-                                      {isEn ? t.titleEn : t.titleZh}
+                                      {t(
+                                        `ach_tier_title_${detailAchievement.id}_${tierItem.tier}`
+                                      )}
                                     </AutoMarqueeSpan>
                                   </div>
                                   <span
@@ -1733,14 +1639,14 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                         : 'text-white'
                                     }`}
                                   >
-                                    {t.target.toLocaleString()}
+                                    {tierItem.target.toLocaleString()}
                                   </span>
                                   <div
                                     className={`text-[9px] font-black leading-tight whitespace-nowrap ${
                                       tierCurrent && canClaim ? 'text-[#241201]' : 'text-[#ffd873]'
                                     }`}
                                   >
-                                    <div>+{t.coinReward}</div>
+                                    <div>+{tierItem.coinReward}</div>
                                     <div
                                       className={
                                         tierCurrent && canClaim
@@ -1748,7 +1654,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                           : 'text-[#64f5dc]'
                                       }
                                     >
-                                      +{t.geneReward} DNA
+                                      +{tierItem.geneReward} DNA
                                     </div>
                                   </div>
                                 </div>
@@ -1760,7 +1666,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                         {/* Zone 3: Fixed Bottom Action Bar (Flush to bottom border) */}
                         <div className="shrink-0 flex items-center justify-between gap-2">
                           <span className="text-xs font-black text-[#9ec2d8] whitespace-nowrap">
-                            {isEn ? 'Current Career Record:' : '当前生涯累计纪录：'}{' '}
+                            {t('missions_detail_career_record')}{' '}
                             <strong className="text-[#ffd873]">
                               {metricValue.toLocaleString()}
                             </strong>
@@ -1780,9 +1686,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                   backgroundRepeat: 'no-repeat',
                                 }}
                               >
-                                {isEn
-                                  ? `CLAIM TIER ${claimedTier + 1}`
-                                  : `领取第 ${claimedTier + 1} 阶奖励`}
+                                {t('missions_detail_claim_ach_tier', {
+                                  tier: claimedTier + 1,
+                                })}
                               </button>
                             )}
                             <button
@@ -1796,7 +1702,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                 backgroundRepeat: 'no-repeat',
                               }}
                             >
-                              {isEn ? 'CLOSE' : '关闭简报'}
+                              {t('missions_detail_close')}
                             </button>
                           </div>
                         </div>

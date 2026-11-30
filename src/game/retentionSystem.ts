@@ -146,6 +146,9 @@ export interface RunRetentionDelta {
 export interface RetentionToastNotification {
   id: string;
   kind: 'DAILY_MISSION_READY' | 'ACHIEVEMENT_TIER_READY';
+  templateId?: string;
+  achievementId?: string;
+  tier?: number;
   titleZh: string;
   titleEn: string;
   subtitleZh: string;
@@ -537,6 +540,7 @@ export function recordRunRetentionProgress(
         notifications.push({
           id: `dm_${prevDaily.dateKey}_${slot.slotIndex}_${slot.templateId}`,
           kind: 'DAILY_MISSION_READY',
+          templateId: slot.templateId,
           titleZh: `🎯 每日任务达成：${template.nameZh}`,
           titleEn: `🎯 Daily Mission Complete: ${template.nameEn}`,
           subtitleZh: `可领取 +${slot.rewardCoins}🪙 +${slot.rewardGenes}🧬`,
@@ -594,6 +598,8 @@ export function recordRunRetentionProgress(
         notifications.push({
           id: `ach_${ach.id}_t${highestReached}`,
           kind: 'ACHIEVEMENT_TIER_READY',
+          achievementId: ach.id,
+          tier: highestReached,
           titleZh: `${tierCfg.badgeIcon} 生涯成就突破：${ach.nameZh} (${tierCfg.titleZh})`,
           titleEn: `${tierCfg.badgeIcon} Milestone Reached: ${ach.nameEn} (${tierCfg.titleEn})`,
           subtitleZh: `可领取 +${tierCfg.coinReward}🪙 +${tierCfg.geneReward}🧬`,

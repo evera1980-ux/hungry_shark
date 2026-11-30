@@ -451,7 +451,7 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: p.x,
                             y: p.y - 14.0 * max(1.0, stats.worldScale * 0.5),
-                            text: vm.lang == "zh" ? "⚡ 护甲裂纹!" : "⚡ ARMOR CRACK!",
+                            text: vm.t("float_armor_crack"),
                             color: UIColor.orange,
                             fontSize: 13
                         )
@@ -477,7 +477,7 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: sharkX,
                             y: sharkY - 26.0 * max(1.0, stats.worldScale * 0.5),
-                            text: vm.lang == "zh" ? "⚠️ 按住冲刺破甲!" : "⚠️ BOOST TO CRUSH!",
+                            text: vm.t("float_boost_to_crush"),
                             color: UIColor.orange,
                             fontSize: 14
                         )
@@ -509,8 +509,8 @@ extension OceanGameScene {
                         x: sharkX,
                         y: sharkY - 26.0 * max(1.0, stats.worldScale * 0.5),
                         text: p.config.isHazard
-                            ? (vm.lang == "zh" ? "💥 触雷受损!" : "💥 MINE HIT!")
-                            : (vm.lang == "zh" ? "⚠️ 致命天敌! 需T\(effTier)" : "⚠️ DEADLY! NEED T\(effTier)"),
+                            ? vm.t("float_mine_hit_short")
+                            : vm.t("float_deadly_predator", ["tier": "\(effTier)"]),
                         color: UIColor(red: 248/255, green: 113/255, blue: 113/255, alpha: 1.0),
                         fontSize: 14
                     )
@@ -622,15 +622,13 @@ extension OceanGameScene {
 
         let devourLabel: String
         if isArmorCrush {
-            devourLabel = vm.lang == "zh" ? "💥 破甲粉碎! +\(settlement.scoreGain)" : "💥 ARMOR CRUSH! +\(settlement.scoreGain)"
+            devourLabel = vm.t("float_armor_crush_score", ["score": "\(settlement.scoreGain)"])
         } else if p.mutation == .GOLDEN_SWARM {
-            devourLabel = vm.lang == "zh" ? "✨ 黄金吞噬! +\(settlement.scoreGain)" : "✨ GOLDEN! +\(settlement.scoreGain)"
+            devourLabel = vm.t("float_golden_devour_score", ["score": "\(settlement.scoreGain)"])
         } else if p.mutation == .ABYSS_BEHEMOTH {
-            devourLabel = vm.lang == "zh" ? "👾 巨兽吞噬! +\(settlement.scoreGain)" : "👾 BEHEMOTH! +\(settlement.scoreGain)"
+            devourLabel = vm.t("float_behemoth_devour_score", ["score": "\(settlement.scoreGain)"])
         } else if vm.comboCount >= 3 {
-            devourLabel = vm.lang == "zh"
-                ? "一口吞噬! +\(settlement.scoreGain) · x\(vm.comboCount)🔥"
-                : "CHOMP! +\(settlement.scoreGain) · x\(vm.comboCount)🔥"
+            devourLabel = vm.t("float_combo_chomp_score", ["score": "\(settlement.scoreGain)", "combo": "\(vm.comboCount)"])
         } else {
             devourLabel = "+\(settlement.scoreGain)"
         }
@@ -669,7 +667,7 @@ extension OceanGameScene {
                 spawnFloatingText(
                     x: sharkX,
                     y: sharkY - 34.0 * max(1.0, stats.worldScale * 0.5),
-                    text: vm.lang == "zh" ? "🎯 悬赏达成! +\(bCoins)🪙 +\(bGenes)🧬" : "🎯 BOUNTY! +\(bCoins)🪙 +\(bGenes)🧬",
+                    text: vm.t("float_bounty_complete_reward", ["coins": "\(bCoins)", "genes": "\(bGenes)"]),
                     color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
                     fontSize: 15
                 )
@@ -695,7 +693,7 @@ extension OceanGameScene {
                 spawnFloatingText(
                     x: sharkX,
                     y: sharkY - 40.0 * max(1.0, stats.worldScale * 0.5),
-                    text: vm.lang == "zh" ? "🔥 黄金狂暴觉醒!" : "🔥 GOLDEN FRENZY!",
+                    text: vm.t("float_golden_frenzy_awaken"),
                     color: UIColor.yellow,
                     fontSize: 16
                 )
@@ -730,7 +728,7 @@ extension OceanGameScene {
             spawnFloatingText(
                 x: sharkX,
                 y: sharkY - 38.0 * max(1.0, stats.worldScale * 0.5),
-                text: vm.lang == "zh" ? "⚡ LV.\(vm.inRunLevel) 体型成长!" : "⚡ LV.\(vm.inRunLevel) SIZE UP!",
+                text: vm.t("float_level_size_up", ["lv": "\(vm.inRunLevel)"]),
                 color: UIColor.cyan,
                 fontSize: 16
             )

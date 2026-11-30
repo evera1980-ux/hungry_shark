@@ -134,11 +134,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         type="button"
                         data-testid="hud-open-atlas-btn"
                         {...bindMultiTouchButton(() => setShowAtlasModal(true))}
-                        title={
-                          lang === 'zh'
-                            ? `点击打开进化图谱 (${hudState.unlockedFormsCount}/48)`
-                            : `Open Evolution Atlas (${hudState.unlockedFormsCount}/48)`
-                        }
+                        title={t('hud_open_atlas_tooltip', {
+                          unlocked: hudState.unlockedFormsCount,
+                        })}
                         className="game-btn-spring relative w-full h-full flex items-center justify-center rounded-full cursor-pointer touch-manipulation group"
                       >
                         {/* Circular Purple XP Ring around the Hollow Avatar Window */}
@@ -198,8 +196,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                               : 'bg-slate-950/90 text-sky-200'
                           }`}
                         >
-                          {lang === 'zh' ? '图谱' : 'Atlas'}{' '}
-                          {hudState.unlockedFormsCount}/48
+                          {t('hud_atlas_badge', {
+                            unlocked: hudState.unlockedFormsCount,
+                          })}
                         </span>
                       </button>
                     }
@@ -215,9 +214,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             size={8}
                           />
                           <span className="truncate">
-                            {lang === 'zh'
-                              ? activeHudSharkForm.nameZh
-                              : activeHudSharkForm.nameEn}
+                            {t(`shark_name_${activeHudSharkForm.id}`)}
                           </span>
                         </span>
                         <span className="font-mono-num text-amber-300 shrink-0 ml-0.5">
@@ -274,11 +271,12 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                   {/* Score + Mastery Crown + Hunting Heat */}
                   <div
                     className="flex items-center gap-0.5 sm:gap-1 shrink-0"
-                    title={
-                      lang === 'zh'
-                        ? `${t('hud_score')} · 狩猎热度 Lv.${hudState.heatLevel} (磁吸+${hudState.heatLevel * 16}px / 能量恢复+${(hudState.heatLevel * 2.2).toFixed(1)}/s)`
-                        : `${t('hud_score')} · Hunting Heat Lv.${hudState.heatLevel} (Magnet +${hudState.heatLevel * 16}px / Regen +${(hudState.heatLevel * 2.2).toFixed(1)}/s)`
-                    }
+                    title={t('hud_heat_tooltip', {
+                      scoreLabel: t('hud_score'),
+                      level: hudState.heatLevel,
+                      magnet: hudState.heatLevel * 16,
+                      regen: (hudState.heatLevel * 2.2).toFixed(1),
+                    })}
                   >
                     <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={13} />
                     <span className="font-display font-extrabold text-[10px] sm:text-xs lg:text-sm text-white font-mono-num hud-stroke leading-none">
@@ -375,11 +373,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     {...bindMultiTouchButton(() =>
                       setShowDebugPanel((prev) => !prev)
                     )}
-                    title={
-                      lang === 'zh'
-                        ? '打开/收起实时调参面板 (Debug)'
-                        : 'Toggle Live Debug Panel'
-                    }
+                    title={t('hud_debug_tooltip')}
                     className={`hidden game-btn-spring px-2.5 py-1 rounded-full font-display font-extrabold text-[10px] sm:text-xs items-center gap-1 cursor-pointer touch-manipulation shrink-0 shadow ${
                       showDebugPanel
                         ? 'bg-cyan-400 text-slate-950'
@@ -388,7 +382,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                   >
                     <span>🛠</span>
                     <span className="hidden sm:inline">
-                      {lang === 'zh' ? '调参' : 'Debug'}
+                      {t('hud_debug_short')}
                     </span>
                   </button>
 
@@ -398,13 +392,13 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     tabIndex={-1}
                     data-testid="hud-missions-btn"
                     {...bindMultiTouchButton(() => setShowMissionsModal(true))}
-                    aria-label={
-                      lang === 'zh' ? '每日任务与生涯成就' : 'Missions & Achievements'
-                    }
+                    aria-label={t('hud_missions_aria')}
                     title={
-                      lang === 'zh'
-                        ? `每日任务与生涯成就${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount} 可领)` : ''}`
-                        : `Missions & Achievements${hudState.unclaimedRetentionCount > 0 ? ` (${hudState.unclaimedRetentionCount} ready)` : ''}`
+                      hudState.unclaimedRetentionCount > 0
+                        ? t('hud_missions_tooltip_ready', {
+                            count: hudState.unclaimedRetentionCount,
+                          })
+                        : t('hud_missions_tooltip')
                     }
                     className="game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border border-amber-400/50 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
                   >
@@ -426,19 +420,19 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     data-testid="hud-bgm-toggle-btn"
                     {...bindMultiTouchButton(onToggleMute)}
                     aria-label={
-                      lang === 'zh'
-                        ? isMuted
-                          ? '开启音乐与音效'
-                          : '静音音乐与音效'
-                        : isMuted
-                        ? 'Unmute BGM & Audio'
-                        : 'Mute BGM & Audio'
+                      isMuted
+                        ? t('hud_bgm_unmute_aria')
+                        : t('hud_bgm_mute_aria')
                     }
-                    title={
-                      lang === 'zh'
-                        ? `${isMuted ? '已静音' : 'BGM'}: ${activeBgmMeta.nameZh} (${activeBgmMeta.bpm} BPM) [M]`
-                        : `${isMuted ? 'Muted' : 'BGM'}: ${activeBgmMeta.nameEn} (${activeBgmMeta.bpm} BPM) [M]`
-                    }
+                    title={t(
+                      isMuted
+                        ? 'hud_bgm_tooltip_muted'
+                        : 'hud_bgm_tooltip_playing',
+                      {
+                        name: t(`bgm_name_${activeBgmMeta.id}`),
+                        bpm: activeBgmMeta.bpm,
+                      }
+                    )}
                     className={`game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0 ${
                       isMuted
                         ? 'border-slate-600/60 text-slate-400'
@@ -523,14 +517,33 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                       </span>
                       <div className="flex flex-col">
                         <span className="font-display font-black text-[11px] sm:text-xs text-amber-300 leading-tight">
-                          {lang === 'zh'
-                            ? hudState.retentionToast.titleZh
+                          {hudState.retentionToast.kind === 'DAILY_MISSION_READY' &&
+                          hudState.retentionToast.templateId
+                            ? t('toast_daily_mission_ready_title', {
+                                title: t(
+                                  `mission_title_${hudState.retentionToast.templateId}`
+                                ),
+                              })
+                            : hudState.retentionToast.kind === 'ACHIEVEMENT_TIER_READY' &&
+                              hudState.retentionToast.achievementId
+                            ? t('toast_achievement_ready_title', {
+                                icon: hudState.retentionToast.badgeIcon,
+                                title: t(
+                                  `ach_title_${hudState.retentionToast.achievementId}`
+                                ),
+                                tierTitle: t(
+                                  `ach_tier_title_${hudState.retentionToast.achievementId}_${
+                                    hudState.retentionToast.tier ?? 1
+                                  }`
+                                ),
+                              })
                             : hudState.retentionToast.titleEn}
                         </span>
                         <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] text-slate-200 leading-tight">
-                          {lang === 'zh'
-                            ? hudState.retentionToast.subtitleZh
-                            : hudState.retentionToast.subtitleEn}
+                          {t('toast_retention_ready_sub', {
+                            coins: hudState.retentionToast.rewardCoins,
+                            genes: hudState.retentionToast.rewardGenes,
+                          })}
                         </span>
                       </div>
                     </motion.div>
@@ -579,21 +592,15 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
 
                       <span className="text-[11px] sm:text-xs font-display font-bold text-white leading-snug">
                         {tutorialStep === 'EAT_SMALL_FISH' &&
-                          (lang === 'zh'
-                            ? `拖动左下摇杆（或触屏滑动），吞食比你小的鱼 (${tutorialEatProgress}/3)`
-                            : `Drag Joystick (or swipe) to eat smaller fish (${tutorialEatProgress}/3)`)}
+                          t('hud_onboard_eat_fish', {
+                            progress: tutorialEatProgress,
+                          })}
                         {tutorialStep === 'HOLD_BOOST' &&
-                          (lang === 'zh'
-                            ? '按住右下【冲刺】键（或空格键）加速捕猎，还能撞碎刺豚与水雷！'
-                            : 'Hold [Boost] button (or Spacebar) to dash & smash spiky hazards!')}
+                          t('hud_onboard_hold_boost')}
                         {tutorialStep === 'HANDS_ON_UPGRADE' &&
-                          (lang === 'zh'
-                            ? '🎁 已赠新手补给！立即点击右下发光的【强化】或【突破】升级鲨鱼！'
-                            : '🎁 Starter Gift granted! Tap glowing [UPG] or [Surge] on bottom-right!')}
+                          t('hud_onboard_hands_on_upg')}
                         {tutorialStep === 'CELEBRATE' &&
-                          (lang === 'zh'
-                            ? '太棒了！点击左上角头像可随时打开【48阶进化图谱】，向深海进发吧！'
-                            : 'Awesome! Tap the Top-Left Avatar anytime to open the [48-Shark Atlas]!')}
+                          t('hud_onboard_celebrate')}
                       </span>
 
                       <button
@@ -603,12 +610,8 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         className="shrink-0 ml-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-display font-semibold text-slate-200 hover:text-white cursor-pointer"
                       >
                         {tutorialStep === 'CELEBRATE'
-                          ? lang === 'zh'
-                            ? '明白'
-                            : 'Got it'
-                          : lang === 'zh'
-                          ? '跳过'
-                          : 'Skip'}
+                          ? t('hud_onboard_got_it')
+                          : t('hud_onboard_skip')}
                       </button>
                     </motion.div>
                   )}
@@ -678,7 +681,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
               >
                 {tutorialStep === 'EAT_SMALL_FISH' && (
                   <span className="absolute -top-5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-display font-black text-[9px] whitespace-nowrap shadow animate-bounce pointer-events-none">
-                    {lang === 'zh' ? '🕹️ 拖动摇杆' : '🕹️ Drag Here'}
+                    {t('hud_joy_drag_hint')}
                   </span>
                 )}
                 {/* @3x High-DPI SDF Sonar Compass Joystick Base Ring (Translucent with zero white fringe) */}
@@ -811,7 +814,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         className="w-full h-full drop-shadow"
                       />
                       <span className="absolute -bottom-1 px-1 py-0.5 rounded-full bg-slate-950/92 text-amber-300 font-display font-extrabold text-[7px] flex items-center gap-0.5 shadow leading-none whitespace-nowrap">
-                        <span>{lang === 'zh' ? '狂暴' : 'Frenzy'}</span>
+                        <span>{t('hud_fan_frenzy')}</span>
                         <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
                         <span className="font-mono-num">
                           {hudState.goldOverdriveCost}
@@ -849,7 +852,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         className="w-full h-full drop-shadow"
                       />
                       <span className="absolute -bottom-1 px-1 py-0.5 rounded-full bg-slate-950/92 text-emerald-300 font-display font-extrabold text-[7px] flex items-center gap-0.5 shadow leading-none whitespace-nowrap">
-                        <span>{lang === 'zh' ? '突破' : 'Surge'}</span>
+                        <span>{t('hud_fan_surge')}</span>
                         <UiAtlasIcon iconKey="UI_ICON_GENE" size={8} />
                         <span className="font-mono-num">
                           {hudState.geneSurgeCost}
@@ -868,11 +871,10 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           !hudState.canUpgradeBodyNow
                         )}
                         aria-label={`⬆️ Body Lv.${hudState.activeUpgradeLevel + 1} (${hudState.bodyUpgradeCost})`}
-                        title={
-                          lang === 'zh'
-                            ? `强化躯体 Lv.${hudState.activeUpgradeLevel + 1} (🪙${hudState.bodyUpgradeCost})`
-                            : `Upgrade Body Lv.${hudState.activeUpgradeLevel + 1} (🪙${hudState.bodyUpgradeCost})`
-                        }
+                        title={t('hud_fan_upg_tooltip', {
+                          lv: hudState.activeUpgradeLevel + 1,
+                          cost: hudState.bodyUpgradeCost,
+                        })}
                         style={getFanSlotStyle(2, fanSlotCount)}
                         className={`game-btn-spring absolute rounded-full flex items-center justify-center transition-all touch-manipulation ${
                           hudState.canUpgradeBodyNow
@@ -888,7 +890,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         {tutorialStep === 'HANDS_ON_UPGRADE' &&
                           hudState.canUpgradeBodyNow && (
                             <span className="absolute -top-5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 font-display font-black text-[9px] whitespace-nowrap shadow-md pointer-events-none">
-                              {lang === 'zh' ? '👆 点此强化' : '👆 Tap UPG!'}
+                              {t('hud_upg_tap_hint')}
                             </span>
                           )}
                         <UiAtlasIcon
@@ -903,7 +905,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           Lv.{hudState.activeUpgradeLevel + 1}
                         </span>
                         <span className="absolute -bottom-1 px-1 py-0.5 rounded-full bg-slate-950/92 text-amber-300 font-display font-extrabold text-[7px] flex items-center gap-0.5 shadow leading-none whitespace-nowrap">
-                          <span>{lang === 'zh' ? '强化' : 'UPG'}</span>
+                          <span>{t('hud_fan_upg')}</span>
                           <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
                           <span className="font-mono-num">
                             {hudState.bodyUpgradeCost}
@@ -931,8 +933,10 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           {...bindMultiTouchButton(handleInRunBreakthroughOrAtlas)}
                           title={
                             evoReady && nextEvoTargetForm
-                              ? (lang === 'zh' ? `点击立即进化：${nextEvoTargetForm.nameZh}` : `Tap to Evolve: ${nextEvoTargetForm.nameEn}`)
-                              : (lang === 'zh' ? '点击查看48阶进化图谱' : 'Open Evolution Atlas')
+                              ? t('hud_fan_evolve_ready_tooltip', {
+                                  name: t(`shark_name_${nextEvoTargetForm.id}`),
+                                })
+                              : t('hud_fan_evolve_open_tooltip')
                           }
                           style={{
                             width: 'var(--sat-size)',
@@ -973,8 +977,8 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             }`}
                           >
                             {evoReady
-                              ? (lang === 'zh' ? '⚡立即进化' : 'EVOLVE')
-                              : (lang === 'zh' ? '进化图鉴' : 'EVO')}
+                              ? t('hud_fan_evolve_now')
+                              : t('hud_fan_evolve_atlas')}
                           </span>
                         </button>
                       );
@@ -989,11 +993,10 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           type="button"
                           data-testid="inrun-supply-drop-btn"
                           {...bindMultiTouchButton(handleSupplyDropAd)}
-                          title={
-                            lang === 'zh'
-                              ? `观看广告领取补给 (+${supplyDropReward.coins}🪙 +${supplyDropReward.genes}🧬)`
-                              : `Watch Ad for Supply Drop (+${supplyDropReward.coins}🪙 +${supplyDropReward.genes}🧬)`
-                          }
+                          title={t('hud_fan_supply_tooltip', {
+                            coins: supplyDropReward.coins,
+                            genes: supplyDropReward.genes,
+                          })}
                           style={{
                             width: 'calc(var(--sat-size) * 0.92)',
                             height: 'calc(var(--sat-size) * 0.92)',
@@ -1067,7 +1070,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     >
                       {tutorialStep === 'HOLD_BOOST' && (
                         <span className="absolute -top-5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-cyan-300 text-slate-950 font-display font-black text-[9px] whitespace-nowrap shadow-md animate-bounce pointer-events-none">
-                          {lang === 'zh' ? '👆 按住冲刺' : '👆 Hold Boost'}
+                          {t('hud_boost_hold_hint')}
                         </span>
                       )}
                       <svg
@@ -1118,7 +1121,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         className="w-full h-full drop-shadow-[0_0_12px_rgba(56,189,248,0.55)]"
                       />
                       <span className="absolute -bottom-1 px-1.5 py-0.5 rounded-full bg-slate-950/92 font-display font-extrabold text-[8px] text-sky-200 shadow leading-none whitespace-nowrap">
-                        {lang === 'zh' ? '冲刺' : 'Boost'}{' '}
+                        {t('hud_fan_boost')}{' '}
                         <span className="font-mono-num">
                           {hudState.energy}%
                         </span>

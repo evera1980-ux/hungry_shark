@@ -324,7 +324,7 @@ function loop() {
   ctx.restore();
   ctx.restore();
 
-  document.getElementById('lbl-form').textContent = 'G' + form.generation + ' · ' + (lang === 'zh' ? form.nameZh : form.nameEn) + ' (' + (shark.formIndex + 1) + '/48)';
+  document.getElementById('lbl-form').textContent = 'G' + form.generation + ' · ' + t('shark_name_' + form.id) + ' (' + (shark.formIndex + 1) + '/48)';
   document.getElementById('lbl-hp').textContent = t('hud_hp') + ': ' + Math.round(shark.hp) + '/' + Math.round(shark.maxHp);
   document.getElementById('hp-fill').style.width = Math.min(100, (shark.hp / shark.maxHp) * 100) + '%';
   document.getElementById('lbl-en').textContent = t('hud_energy') + ': ' + Math.round(shark.energy) + '%';

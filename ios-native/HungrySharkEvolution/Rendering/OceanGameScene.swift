@@ -380,7 +380,7 @@ public final class OceanGameScene: SKScene {
                 spawnFloatingText(
                     x: sharkX,
                     y: sharkY - 40.0,
-                    text: vm.lang == "zh" ? "原地满血复活!" : "REVIVED IN PLACE!",
+                    text: vm.t("float_revived_in_place"),
                     color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
                     fontSize: 16
                 )

@@ -215,7 +215,7 @@ public struct StartupLoadingView: View {
         let swimBobY: CGFloat = CGFloat(cos(t * 6.5) * 2.8)
         let fillW: CGFloat = max(barH, barW * progressCG)
         let pctInt: Int = Int((progress * 100.0).rounded())
-        let stageText: String = vm.lang == "zh" ? atlasManager.loadingStageZh : atlasManager.loadingStageEn
+        let stageText: String = vm.t(atlasManager.loadingStageKey)
 
         return VStack(spacing: 8) {
             ZStack {

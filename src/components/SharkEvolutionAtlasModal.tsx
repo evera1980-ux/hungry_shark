@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundFX } from '../game/audio';
-import { Lang } from '../game/i18n';
+import { Lang, translate } from '../game/i18n';
 import { computeEvolvedSharkStats } from '../game/rules';
 import {
   getMaxUnlockedRowFromSave,
@@ -13,7 +13,6 @@ import {
   getSharkMasteryConfig,
   getSharkUpgradeCost,
   getSharkUpgradeGeneCost,
-  LINEAGE_META,
   SHARK_EVOLUTION_FORMS,
   SharkMetaSaveData,
 } from '../game/sharkEvolutionConfig';
@@ -92,56 +91,12 @@ const MetallicCloseSvg: React.FC<{ size?: number }> = ({ size = 12 }) => (
   </svg>
 );
 
-/**
- * Condenses verbose flavor clauses in shark trait descriptions while keeping 100% of numeric stats
- * so trait text always fits cleanly inside the Evolution tactical card without clipping or ellipsis.
- */
-function formatConciseSharkTrait(
-  traitZh: string,
-  traitEn: string,
-  isEn: boolean
-): string {
-  if (isEn) {
-    return traitEn
-      .replace(/^Ultimate #48 Apex God!\s*/i, '')
-      .replace(/\bBase Bite Tier\s+/gi, 'Bite ')
-      .replace(/\bBite Tier\s+/gi, 'Bite ')
-      .replace(/\bBase HP\b/gi, 'HP')
-      .replace(/\bswim speed\b/gi, 'speed')
-      .replace(/\bboost energy (cost|drain|consumption)\b/gi, 'boost cost')
-      .replace(/\bboost energy recovery\b/gi, 'boost regen')
-      .replace(/\b(feeding )?score multiplier\b/gi, 'Score')
-      .replace(/\bGold Frenzy duration\b/gi, 'Frenzy')
-      .replace(/\bmagnet radius\b/gi, 'magnet')
-      .replace(/\bhunger HP drain( rate)?\b/gi, 'hunger drain')
-      .replace(/\bcoin & gene\b/gi, 'Coin/Gene')
-      .replace(/!+$/g, '');
-  }
-  return traitZh
-    .replace(
-      /^(浅海珊瑚礁完美拟态，|初具真鲨流线体型，|体表霓虹侧线感应猎物，|加固初代合金骨骼，|宽阔锤头具备超强电感应，|海洋中游速最快的真鲨之一，|蒸汽动力核心持续增压，|体内流淌滚烫岩浆，|经典深海霸主！|史前巨型剑齿觉醒，|修长尾鳍产生音爆推进，|全身覆盖钛合金装甲，|头部演化为巨型章鱼触手群，|史前海洋绝对霸主！|浑身流淌强酸辐射液，|流线超导推进躯体，|极寒晶甲减缓代谢，|周身环绕紫电引力场，|大陆架岩石重甲护体，|全身复眼洞察深渊，|超时空曲率引擎加持，|周身环绕黑洞漩涡，|化龙觉醒！|重装无畏舰躯体，|数字化幽灵躯体，|黄金海皇真身，|融合克拉肯巨妖基因，|体内孕育璀璨星河，|终极机械降神！|完全体沧溟海龙形态！|化身恒星烈阳照亮万米深渊，|奥术圣光护体，|无视深海高压代谢，|展开天界极光神翼，|48形态终极毕业古神！)/,
-      ''
-    )
-    .replace(/基础咬合阶位(直达|提升至|达)\s*/g, '咬合 ')
-    .replace(/咬合阶位(稳固提升至|达)?\s*/g, '咬合 ')
-    .replace(/基础生命(高达|达)\s*/g, '生命 ')
-    .replace(/基础游速\s*/g, '游速 ')
-    .replace(/冲刺(能量消耗|能耗)降低\s*/g, '冲刺能耗 -')
-    .replace(/饥饿(掉血速率|代谢|消耗|掉血)(降低|减缓)\s*/g, '饥饿 -')
-    .replace(/(连击捕食|捕食)?得分倍率(提升至)?\s*/g, '得分 ')
-    .replace(/（\+\d+%）/g, '')
-    .replace(/(金币与基因吸附范围|磁吸范围|磁吸半径|全屏磁吸)\s*/g, '磁吸 ')
-    .replace(/(金币与基因|基因与金币)(获取|收益)额外(提升)?\s*/g, '双币收益 ')
-    .replace(/黄金狂暴时长(延长)?\s*/g, '狂暴时长 ')
-    .replace(/翻倍（2\.0x）/g, ' 2.0x')
-    .replace(/！+$/g, '');
-}
-
-function formatCompactMilestoneScore(n: number, isEn: boolean): string {
+function formatCompactMilestoneScore(n: number, lang: Lang): string {
   if (n >= 100000) {
-    return isEn
-      ? `${(n / 1000).toFixed(0)}k`
-      : `${+(n / 10000).toFixed(1)}万`;
+    return translate('evo_score_compact_100k', lang, {
+      val1k: (n / 1000).toFixed(0),
+      val10k: +(n / 10000).toFixed(1),
+    });
   }
   return n.toLocaleString();
 }
@@ -550,7 +505,6 @@ export const SharkEvolutionAtlasModal: React.FC<
       atlasBonuses.speedBonus) *
       100
   );
-  const lineageInfo = LINEAGE_META[inspectedForm.lineage];
   const inspectedMasteryTiers = getSharkMasteryConfig(inspectedForm);
   const inspectedBestScore =
     metaSave.sharkBestScores?.[inspectedForm.id] ?? 0;
@@ -592,12 +546,12 @@ export const SharkEvolutionAtlasModal: React.FC<
   const baseWheelInt = Math.floor(wheelPos);
   const wheelFrac = wheelPos - baseWheelInt;
   const isCompactStage = stageSize.w < 440 || stageSize.h < 250;
-  const isEn = lang === 'en';
-  const conciseTraitText = formatConciseSharkTrait(
-    inspectedForm.traitZh,
-    inspectedForm.traitEn,
-    isEn
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) =>
+      translate(key, lang, params),
+    [lang]
   );
+  const conciseTraitText = t(`shark_trait_concise_${inspectedForm.id}`);
 
   return (
     <div
@@ -618,7 +572,7 @@ export const SharkEvolutionAtlasModal: React.FC<
         {/* Top Trapezoidal Sci-Fi Tech Header Plate — Strictly bounded inside the frame's top center header tab (width 18.8%, top 2.5%, height 5.2%) */}
         <div className="pointer-events-none absolute top-[2.5%] left-1/2 -translate-x-1/2 z-20 w-[18.8%] h-[5.2%] flex items-center justify-center px-1">
           <span className="font-display text-[11px] sm:text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap">
-            {isEn ? 'EVOLUTION' : '基因进化'}
+            {t('evo_crest_title')}
           </span>
         </div>
 
@@ -626,7 +580,7 @@ export const SharkEvolutionAtlasModal: React.FC<
         <button
           type="button"
           data-testid="close-atlas-btn"
-          aria-label={isEn ? 'Close' : '关闭'}
+          aria-label={t('evo_close')}
           onClick={onClose}
           className="absolute top-[2.2%] right-[4.4%] z-30 flex items-center justify-center gap-1 px-3.5 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
           style={{
@@ -638,7 +592,7 @@ export const SharkEvolutionAtlasModal: React.FC<
         >
           <MetallicCloseSvg size={11} />
           <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-            {isEn ? 'CLOSE' : '关闭'}
+            {t('evo_close')}
           </span>
         </button>
 
@@ -656,7 +610,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   draggable={false}
                 />
                 <span className="font-sans font-bold text-[#cde8f7]">
-                  {isEn ? 'Atlas' : '图谱'}
+                  {t('evo_header_atlas')}
                 </span>
                 <span className="font-bold text-[#67e8f9]">
                   {atlasBonuses.unlockedCount}
@@ -676,7 +630,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   draggable={false}
                 />
                 <span className="font-sans font-bold text-[#cde8f7] hidden md:inline">
-                  {isEn ? 'Crowns' : '王冠'}
+                  {t('evo_header_crowns')}
                 </span>
                 <span className="font-bold text-[#ffd873]">
                   {atlasBonuses.totalMasteryCrowns}
@@ -691,16 +645,20 @@ export const SharkEvolutionAtlasModal: React.FC<
               {/* Integrated Global Atlas Buff Readout */}
               <div className="flex items-center gap-1.5 text-[#a7cce2] font-bold shrink-0">
                 <span className="font-sans font-bold text-[#7ea9c4] hidden lg:inline">
-                  {isEn ? 'Global Buff:' : '图谱加成:'}
+                  {t('evo_header_global_buff')}
                 </span>
                 <span className="text-[#5eead4]">
-                  {isEn ? 'HP' : '生命'}×{atlasBonuses.hpMultiplier}
+                  {t('evo_header_buff_hp', { val: atlasBonuses.hpMultiplier })}
                 </span>
                 <span className="text-[#67e8f9]">
-                  {isEn ? 'SPD' : '游速'}+{Math.round(atlasBonuses.speedBonus * 100)}%
+                  {t('evo_header_buff_spd', {
+                    val: Math.round(atlasBonuses.speedBonus * 100),
+                  })}
                 </span>
                 <span className="text-[#ffd873]">
-                  {isEn ? 'RWD' : '收益'}×{atlasBonuses.rewardMultiplier}
+                  {t('evo_header_buff_rwd', {
+                    val: atlasBonuses.rewardMultiplier,
+                  })}
                 </span>
               </div>
 
@@ -714,7 +672,7 @@ export const SharkEvolutionAtlasModal: React.FC<
               {/* Integrated Career Record Readout */}
               <div className="hidden sm:flex items-center gap-1 text-[#9ec5dc] font-bold shrink-0">
                 <span className="font-sans font-bold text-[#7ea9c4] hidden xl:inline">
-                  {isEn ? 'Record:' : '最高纪录:'}
+                  {t('evo_header_record')}
                 </span>
                 <span className="text-[#e6f9ff]">
                   Lv.{maxLvRecord} · {maxDepthRecord}m
@@ -776,30 +734,26 @@ export const SharkEvolutionAtlasModal: React.FC<
                       data-testid="atlas-hero-shark-name"
                       className="font-display text-sm sm:text-base md:text-lg font-bold text-[#eaf8ff] tracking-wider leading-tight whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.94)]"
                     >
-                      {isEn ? inspectedForm.nameEn : inspectedForm.nameZh}
+                      {t(`shark_name_${inspectedForm.id}`)}
                     </span>
                   </div>
 
                   <div className="h-[14px] flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10.5px] font-bold leading-none whitespace-nowrap mt-0.5">
                     {isInspectedActive ? (
                       <span className="text-[#5eead4]">
-                        {isEn
-                          ? `Active · Lv.${inspectedUpgradeLv}/10`
-                          : `出战中 · Lv.${inspectedUpgradeLv}/10`}
+                        {t('evo_status_active', { lv: inspectedUpgradeLv })}
                       </span>
                     ) : isInspectedUnlocked ? (
                       <span className="text-[#67e8f9] font-mono">
-                        {isEn
-                          ? `Unlocked · Lv.${inspectedUpgradeLv}/10`
-                          : `已解锁 · Lv.${inspectedUpgradeLv}/10`}
+                        {t('evo_status_unlocked', { lv: inspectedUpgradeLv })}
                       </span>
                     ) : unlockCheck.canUnlockNow ? (
                       <span className="text-[#ffd873] animate-pulse">
-                        {isEn ? 'Ready to Evolve' : '满足条件 · 可立即进化'}
+                        {t('evo_status_ready')}
                       </span>
                     ) : (
                       <span className="text-[#8ab4cc] font-mono">
-                        {isEn ? 'Locked Specimen' : '未解锁形态'}
+                        {t('evo_status_locked')}
                       </span>
                     )}
                   </div>
@@ -811,7 +765,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   <button
                     type="button"
                     data-testid="atlas-prev-btn"
-                    aria-label={isEn ? 'Previous Shark' : '上一只鲨鱼'}
+                    aria-label={t('evo_prev_shark_aria')}
                     onClick={(e) => {
                       e.stopPropagation();
                       stepCarousel(-1);
@@ -830,7 +784,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   <button
                     type="button"
                     data-testid="atlas-next-btn"
-                    aria-label={isEn ? 'Next Shark' : '下一只鲨鱼'}
+                    aria-label={t('evo_next_shark_aria')}
                     onClick={(e) => {
                       e.stopPropagation();
                       stepCarousel(1);
@@ -986,16 +940,16 @@ export const SharkEvolutionAtlasModal: React.FC<
                       size={12}
                     />
                     <span>
-                      {isEn
-                        ? `${lineageInfo.nameEn} · Trait`
-                        : `${lineageInfo.nameZh} · 特性`}
+                      {t('evo_lineage_trait_header', {
+                        lineage: t(`lineage_name_${inspectedForm.lineage}`),
+                      })}
                     </span>
                   </span>
                   <span
                     className="text-[10px] sm:text-[11px] font-mono font-bold shrink-0 leading-none whitespace-nowrap"
                     style={{ color: inspectedForm.glowColor }}
                   >
-                    {isEn ? 'Bite' : '咬合'} T{inspectedStats.biteTier}
+                    {t('evo_bite_short')} T{inspectedStats.biteTier}
                     <span className="text-[#698ca3]">
                       →T{maxGenBiteTier}
                     </span>
@@ -1012,7 +966,7 @@ export const SharkEvolutionAtlasModal: React.FC<
               <div className="py-1 px-1 rounded-md bg-[#061322]/90 border border-[#38bdf8]/22 shadow-[inset_0_1px_0_rgba(0,240,255,0.12)] grid grid-cols-4 divide-x divide-[#38bdf8]/15 items-center text-center shrink-0">
                 <div className="px-0.5 min-w-0">
                   <div className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#8ab4cc] leading-none whitespace-nowrap">
-                    {isEn ? 'Bite Tier' : '咬合等级'}
+                    {t('evo_stat_bite_tier')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#ffd873] mt-0.5 leading-none whitespace-nowrap">
                     T{inspectedStats.biteTier}
@@ -1024,7 +978,7 @@ export const SharkEvolutionAtlasModal: React.FC<
 
                 <div className="px-0.5 min-w-0">
                   <div className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#8ab4cc] leading-none whitespace-nowrap">
-                    {isEn ? 'Max HP' : '生命上限'}
+                    {t('evo_stat_max_hp')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#5eead4] mt-0.5 leading-none whitespace-nowrap">
                     {inspectedStats.maxHp}
@@ -1033,7 +987,7 @@ export const SharkEvolutionAtlasModal: React.FC<
 
                 <div className="px-0.5 min-w-0">
                   <div className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#8ab4cc] leading-none whitespace-nowrap">
-                    {isEn ? 'Speed' : '游速加成'}
+                    {t('evo_stat_speed')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#67e8f9] mt-0.5 leading-none whitespace-nowrap">
                     +{effectiveSpeedBonusPct}%
@@ -1042,7 +996,7 @@ export const SharkEvolutionAtlasModal: React.FC<
 
                 <div className="px-0.5 min-w-0">
                   <div className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#8ab4cc] leading-none whitespace-nowrap">
-                    {isEn ? 'Score' : '得分倍率'}
+                    {t('evo_stat_score')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#e879f9] mt-0.5 leading-none whitespace-nowrap">
                     {inspectedForm.scoreMult}x
@@ -1060,10 +1014,10 @@ export const SharkEvolutionAtlasModal: React.FC<
                       className="w-3 h-3 object-contain shrink-0"
                       draggable={false}
                     />
-                    <span>{isEn ? 'Mastery' : '王冠奖励'}</span>
+                    <span>{t('evo_mastery_title')}</span>
                   </span>
                   <span className="font-mono font-bold text-[#8ab4cc] whitespace-nowrap">
-                    {isEn ? 'Best' : '最高分'}:{' '}
+                    {t('evo_mastery_best')}:{' '}
                     <strong className="text-[#ffd873]">
                       {inspectedBestScore.toLocaleString()}
                     </strong>
@@ -1092,23 +1046,13 @@ export const SharkEvolutionAtlasModal: React.FC<
                               draggable={false}
                             />
                             <span>
-                              {!isEn
-                                ? mTier.tier === 1
-                                  ? '铜冠'
-                                  : mTier.tier === 2
-                                  ? '银冠'
-                                  : '金冠'
-                                : mTier.tier === 1
-                                ? 'Brz'
-                                : mTier.tier === 2
-                                ? 'Slv'
-                                : 'Gld'}
+                              {t(`crown_tier_short_${mTier.tier}`)}
                             </span>
                           </span>
                           <span className="text-[8px] sm:text-[8.5px] font-mono text-[#7ca4be]">
                             {formatCompactMilestoneScore(
                               mTier.scoreThreshold,
-                              isEn
+                              lang
                             )}
                           </span>
                         </div>
@@ -1117,7 +1061,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                         <div className="text-[8.5px] sm:text-[9px] font-mono font-bold leading-none whitespace-nowrap">
                           {claimed ? (
                             <span className="text-[#5eead4]">
-                              {isEn ? 'CLAIMED' : '已达成'}
+                              {t('evo_mastery_claimed')}
                             </span>
                           ) : (
                             <div className="flex items-center justify-between gap-1">
@@ -1150,11 +1094,11 @@ export const SharkEvolutionAtlasModal: React.FC<
                           handleJumpToIndex(unlockCheck.bestParentIndex);
                         }
                       }}
-                      title={
-                        isEn
-                          ? `Jump to prerequisite shark: ${unlockCheck.bestParentNameEn}`
-                          : `点击跳转至前置鲨鱼：${unlockCheck.bestParentNameZh}`
-                      }
+                      title={t('evo_gate_jump_tooltip', {
+                        name: unlockCheck.bestParentId
+                          ? t(`shark_name_${unlockCheck.bestParentId}`)
+                          : unlockCheck.bestParentNameEn,
+                      })}
                       className={`w-full min-w-0 flex items-center justify-between gap-1.5 font-bold leading-none whitespace-nowrap transition cursor-pointer ${
                         unlockCheck.parentMet
                           ? 'text-[#5eead4] hover:text-white'
@@ -1162,15 +1106,15 @@ export const SharkEvolutionAtlasModal: React.FC<
                       }`}
                     >
                       <span className="underline decoration-current/40 underline-offset-2 overflow-hidden">
-                        {isEn
-                          ? `${unlockCheck.bestParentNameEn} ≥ Lv.${inspectedForm.reqParentUpgradeLevel}`
-                          : `${unlockCheck.bestParentNameZh} ≥ Lv.${inspectedForm.reqParentUpgradeLevel}`}
+                        {`${
+                          unlockCheck.bestParentId
+                            ? t(`shark_name_${unlockCheck.bestParentId}`)
+                            : unlockCheck.bestParentNameEn
+                        } ≥ Lv.${inspectedForm.reqParentUpgradeLevel}`}
                       </span>
                       <span className="font-mono text-[9px] sm:text-[9.5px] opacity-90 shrink-0">
                         {unlockCheck.parentMet
-                          ? isEn
-                            ? 'Met'
-                            : '已达标'
+                          ? t('evo_gate_met')
                           : `${unlockCheck.bestParentCurrentLv}/${inspectedForm.reqParentUpgradeLevel}`}
                       </span>
                     </button>
@@ -1236,19 +1180,15 @@ export const SharkEvolutionAtlasModal: React.FC<
                     {/* Row 1: Body Reinforcement Level + Breakthrough Hint */}
                     <div className="w-full flex items-center justify-between gap-1.5 leading-none whitespace-nowrap">
                       <span className="text-[#cde4f2] font-bold flex items-center gap-1">
-                        <span>{isEn ? 'Body Lv.' : '躯体强化'}</span>
+                        <span>{t('evo_body_lv_label')}</span>
                         <strong className="font-mono text-[#67e8f9]">
                           Lv.{inspectedUpgradeLv}/10
                         </strong>
                       </span>
                       <span className="font-mono text-[9px] sm:text-[9.5px] text-[#8ab4cc]">
                         {inspectedUpgradeLv >= 10
-                          ? isEn
-                            ? 'MAX Tier'
-                            : '已满级突破'
-                          : isEn
-                          ? 'Lv.5 / Lv.10 Bite+1'
-                          : 'Lv.5 / Lv.10 咬合+1'}
+                          ? t('evo_body_max_tier')
+                          : t('evo_body_breakthrough_hint')}
                       </span>
                     </div>
 
@@ -1283,9 +1223,7 @@ export const SharkEvolutionAtlasModal: React.FC<
               <div className="w-full min-w-0 shrink-0 z-20">
                 {trialLockedInRun ? (
                   <div className="w-full h-8 sm:h-9 px-3 rounded-md bg-[#061322]/90 border border-[#ffd873]/30 font-bold text-[10px] sm:text-[11px] flex items-center justify-center text-[#ffd873] whitespace-nowrap overflow-hidden">
-                    {isEn
-                      ? 'Trial Preview Only (Spend currency after run)'
-                      : '试玩模式仅预览图谱（本局结束后可消费金币/基因）'}
+                    {t('evo_trial_preview_only')}
                   </div>
                 ) : isInspectedUnlocked ? (
                   <div className="w-full min-w-0 grid grid-cols-[minmax(0,58%)_minmax(0,42%)] gap-1.5">
@@ -1324,16 +1262,14 @@ export const SharkEvolutionAtlasModal: React.FC<
                         />
                         <span>
                           {inspectedUpgradeLv >= 10
-                            ? isEn
-                              ? 'MAX'
-                              : '已满级'
-                            : isEn
-                            ? `${
-                                upgradeGeneCost > 0 ? 'BRK' : 'UPG'
-                              } Lv.${inspectedUpgradeLv + 1}`
-                            : `${
-                                upgradeGeneCost > 0 ? '突破' : '强化'
-                              } Lv.${inspectedUpgradeLv + 1}`}
+                            ? t('evo_btn_max')
+                            : upgradeGeneCost > 0
+                            ? t('evo_btn_breakthrough_lv', {
+                                lv: inspectedUpgradeLv + 1,
+                              })
+                            : t('evo_btn_upgrade_lv', {
+                                lv: inspectedUpgradeLv + 1,
+                              })}
                         </span>
                       </span>
                       {inspectedUpgradeLv < 10 && (
@@ -1378,12 +1314,8 @@ export const SharkEvolutionAtlasModal: React.FC<
                     >
                       <span className="drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
                         {isInspectedActive
-                          ? isEn
-                            ? 'Active'
-                            : '出战中'
-                          : isEn
-                          ? 'Deploy'
-                          : '出战'}
+                          ? t('evo_btn_active')
+                          : t('evo_btn_deploy')}
                       </span>
                     </button>
                   </div>
@@ -1423,12 +1355,8 @@ export const SharkEvolutionAtlasModal: React.FC<
                         <UiAtlasIcon iconKey="UI_BTN_MORPH_EVOLVE" size={12} />
                         <span>
                           {unlockCheck.canUnlockNow
-                            ? isEn
-                              ? 'Evolve'
-                              : '立即进化'
-                            : isEn
-                            ? 'Locked'
-                            : '条件未满'}
+                            ? t('evo_btn_evolve_now')
+                            : t('evo_btn_locked')}
                         </span>
                       </span>
                       <span className="font-mono flex items-center gap-1 text-[9px] sm:text-[10px] shrink-0">
@@ -1461,7 +1389,9 @@ export const SharkEvolutionAtlasModal: React.FC<
                               filter: 'drop-shadow(0 0 10px rgba(245, 185, 45, 0.45))',
                             }}
                           >
-                            <span>{isEn ? `+${drop.coins}` : `补给+${drop.coins}`}</span>
+                            <span>
+                              {t('evo_btn_supply_coins', { coins: drop.coins })}
+                            </span>
                             <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
                             <span>+{drop.genes}</span>
                             <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
