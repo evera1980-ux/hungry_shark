@@ -348,22 +348,51 @@ extension ContentView {
                                     .foregroundColor(.white.opacity(0.85))
                             }
                             Spacer()
-                            Button {
-                                vm.playUiTick()
-                                vm.showEvolutionAtlas = true
-                            } label: {
-                                Text(vm.lang == "zh" ? "🧬 进化图谱" : "🧬 ATLAS")
-                                    .font(.system(size: 10, weight: .black))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 9)
+                            HStack(spacing: 5) {
+                                Button {
+                                    vm.playUiTick()
+                                    vm.showMissionsSheet = true
+                                } label: {
+                                    HStack(spacing: 3) {
+                                        Text(vm.lang == "zh" ? "悬赏任务" : "MISSIONS")
+                                            .font(.system(size: 9.5, weight: .black))
+                                            .foregroundColor(.white)
+                                        if vm.unclaimedRetentionCount > 0 {
+                                            Text("\(vm.unclaimedRetentionCount)")
+                                                .font(.system(size: 8, weight: .black, design: .monospaced))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 4)
+                                                .padding(.vertical, 1)
+                                                .background(Capsule().fill(Color.red))
+                                        }
+                                    }
+                                    .padding(.horizontal, 8)
                                     .padding(.vertical, 5)
                                     .background(
                                         RoundedRectangle(cornerRadius: 8)
-                                            .fill(Color.cyan.opacity(0.35))
-                                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cyan, lineWidth: 1))
+                                            .fill(Color.orange.opacity(0.35))
+                                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.yellow.opacity(0.75), lineWidth: 1))
                                     )
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    vm.playUiTick()
+                                    vm.showEvolutionAtlas = true
+                                } label: {
+                                    Text(vm.lang == "zh" ? "进化图谱" : "ATLAS")
+                                        .font(.system(size: 9.5, weight: .black))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 5)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 8)
+                                                .fill(Color.cyan.opacity(0.35))
+                                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cyan, lineWidth: 1))
+                                        )
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
 
@@ -461,143 +490,171 @@ extension ContentView {
         )
     }
 
-    // MARK: - GameOver Revive & Settlement Modal Overlay
+    // MARK: - Unified Single-Screen GameOver Settlement Report (1:1 Parity with Web GameOverModalOverlay.tsx)
     func gameOverModalOverlay(geo: GeometryProxy) -> some View {
-        let modalW = min(520.0, geo.size.width * 0.92)
-        let modalH = min(355.0, max(295.0, geo.size.height * 0.90))
-        let innerW = modalW * 0.77
+        let modalW = min(530.0, geo.size.width * 0.92)
+        let modalH = min(360.0, max(298.0, geo.size.height * 0.90))
+        // Safe inner width inside SETTING_MODAL_FRAME_CLEAN bezel so nothing touches the metallic frame
+        let innerW = modalW * 0.725
         let form = vm.activeSharkForm
-        let btnH = max(38.0, modalH * 0.13)
+        let btnH = max(36.0, modalH * 0.122)
+        let canDoubleReward = vm.permanentProgressEligibility.allowDoubleSettlementAd
+            && !vm.settlementDoubled
+            && (vm.runCoinsEarned > 0 || vm.runGenesEarned > 0)
 
         return ZStack {
-            Color.black.opacity(0.72).ignoresSafeArea()
+            Color.black.opacity(0.74).ignoresSafeArea()
 
-            if vm.reviveOffered {
-                UiSettingModalFrameView(
-                    title: vm.t("revive_title"),
-                    subtitle: "EMERGENCY RESCUE SIGNAL · 1 CHANCE PER RUN",
-                    hideMedallion: true,
-                    frameWidth: modalW,
-                    frameHeight: modalH,
-                    onClose: { vm.declineRevive() }
-                ) {
-                    VStack(spacing: 10) {
-                        UiSettingSharkCardView(form: form, width: innerW, height: modalH * 0.27) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(vm.lang == "zh" ? "\(form.nameZh) 生命耗尽！" : "\(form.nameEn) Critical!")
-                                    .font(.system(size: 13, weight: .black))
-                                    .foregroundColor(.yellow)
-                                Text(vm.t("revive_desc"))
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundColor(.white.opacity(0.9))
-                                    .lineLimit(2)
+            UiSettingModalFrameView(
+                title: vm.t("gameover_title"),
+                subtitle: vm.t("gameover_sub"),
+                hideMedallion: true,
+                frameWidth: modalW,
+                frameHeight: modalH,
+                onClose: { vm.returnToTitle() }
+            ) {
+                VStack(spacing: 7) {
+                    // 1. Shark Harvest Summary Card
+                    UiSettingSharkCardView(form: form, width: innerW, height: modalH * 0.24) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 5) {
+                                    Text("\(vm.lang == "zh" ? form.nameZh : form.nameEn) · Lv.\(vm.inRunLevel)")
+                                        .font(.system(size: 12.5, weight: .black))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    if let ms = vm.lastMasterySettlement, ms.isNewRecord {
+                                        Text(vm.lang == "zh" ? "新纪录" : "NEW BEST")
+                                            .font(.system(size: 8.5, weight: .black))
+                                            .foregroundColor(.yellow)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1.5)
+                                            .background(Capsule().fill(Color.orange.opacity(0.35)))
+                                    }
+                                }
+                                if vm.trialSharkIdForRun != nil {
+                                    Text(vm.lang == "zh"
+                                         ? "金币 +\(vm.runCoinsEarned) · 基因 +\(vm.runGenesEarned) · 试玩局"
+                                         : "Coins +\(vm.runCoinsEarned) · Genes +\(vm.runGenesEarned) · Trial")
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundColor(.yellow)
+                                        .lineLimit(1)
+                                } else {
+                                    Text(vm.lang == "zh"
+                                         ? "金币 +\(vm.runCoinsEarned) · 基因 +\(vm.runGenesEarned) · 王冠 \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3"
+                                         : "Coins +\(vm.runCoinsEarned) · Genes +\(vm.runGenesEarned) · Crown \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3")
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundColor(.yellow)
+                                        .lineLimit(1)
+                                    if let ms = vm.lastMasterySettlement, (ms.totalBonusCoins > 0 || ms.totalBonusGenes > 0) {
+                                        Text(vm.lang == "zh"
+                                             ? "王冠首通奖励: +\(ms.totalBonusCoins) 金币 +\(ms.totalBonusGenes) 基因"
+                                             : "Crown Bonus: +\(ms.totalBonusCoins)C +\(ms.totalBonusGenes)G")
+                                            .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
+                                            .foregroundColor(.mint)
+                                            .lineLimit(1)
+                                    }
+                                }
                             }
+                            Spacer(minLength: 4)
+                            Button {
+                                vm.playUiTick()
+                                vm.showMissionsSheet = true
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text(vm.lang == "zh" ? "悬赏" : "BOUNTY")
+                                        .font(.system(size: 9, weight: .black))
+                                        .foregroundColor(.white)
+                                    if vm.unclaimedRetentionCount > 0 {
+                                        Text("\(vm.unclaimedRetentionCount)")
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(Color.red))
+                                    }
+                                }
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7)
+                                        .fill(Color.cyan.opacity(0.32))
+                                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.cyan, lineWidth: 1))
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
+                    }
 
-                        HStack(spacing: 8) {
-                            pauseStatPill(label: vm.t("hud_score"), val: "\(vm.score)", color: .yellow)
-                            pauseStatPill(label: vm.t("stat_max_depth"), val: "\(vm.runMaxDepth)m", color: .cyan)
-                            pauseStatPill(label: vm.lang == "zh" ? "本局金币" : "COINS", val: "+\(vm.runCoinsEarned)", color: .orange)
-                            pauseStatPill(label: vm.lang == "zh" ? "本局基因" : "GENES", val: "+\(vm.runGenesEarned)", color: .mint)
-                        }
-                        .frame(width: innerW)
+                    // 2. 4-Column Stat Pills
+                    HStack(spacing: 5) {
+                        pauseStatPill(label: vm.t("stat_final_score"), val: "\(vm.score)", color: .yellow)
+                        pauseStatPill(label: vm.t("stat_survival"), val: "\(vm.runSurvivalSec)s", color: .white)
+                        pauseStatPill(label: vm.t("stat_max_depth"), val: "\(vm.runMaxDepth)m", color: .cyan)
+                        pauseStatPill(label: vm.t("stat_peak_combo"), val: "\(vm.runPeakCombo)x", color: .orange)
+                    }
+                    .frame(width: innerW)
 
-                        let halfW = (innerW - 8) / 2.0
-                        HStack(spacing: 8) {
+                    // 3. Action Buttons Row (Inline Optional Revive + 2X Reward + Evolution Atlas + Play Again)
+                    if vm.reviveOffered {
+                        let quarterW = (innerW - 15) / 4.0
+                        HStack(spacing: 5) {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
-                                label: vm.lang == "zh" ? "📺 免费满血复活" : "📺 FREE REVIVE",
-                                sublabel: vm.lang == "zh" ? "满血 + 狂暴冲刺" : "Full HP + Frenzy",
-                                customIconText: "📺",
-                                width: halfW,
-                                height: btnH * 1.12
+                                label: vm.lang == "zh" ? "免费复活" : "REVIVE",
+                                sublabel: vm.lang == "zh" ? "满血冲刺" : "Full HP",
+                                width: quarterW,
+                                height: btnH
                             ) {
                                 vm.showRewardedAd(kind: .REVIVE)
                             }
 
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_MAIN_MENU",
-                                label: vm.t("btn_decline_revive"),
-                                sublabel: vm.lang == "zh" ? "进入战利品结算" : "Proceed to Summary",
-                                width: halfW,
-                                height: btnH * 1.12
+                                variantKey: "SETTING_BTN_SOUND",
+                                label: vm.settlementDoubled
+                                    ? (vm.lang == "zh" ? "已翻倍" : "2X DONE")
+                                    : (vm.lang == "zh" ? "奖励×2倍" : "2X REWARD"),
+                                sublabel: "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
+                                width: quarterW,
+                                height: btnH,
+                                disabled: !canDoubleReward
                             ) {
-                                vm.declineRevive()
+                                vm.showRewardedAd(kind: .DOUBLE_SETTLEMENT)
+                            }
+
+                            UiSettingButtonView(
+                                variantKey: "SETTING_BTN_TUTORIAL",
+                                label: vm.lang == "zh" ? "进化图谱" : "EVOLVE",
+                                sublabel: "\(vm.save.unlockedSharkIds.count)/48",
+                                width: quarterW,
+                                height: btnH
+                            ) {
+                                vm.showEvolutionAtlas = true
+                            }
+
+                            UiSettingButtonView(
+                                variantKey: "SETTING_BTN_MAIN_MENU",
+                                label: vm.t("btn_play_again"),
+                                sublabel: vm.lang == "zh" ? "再次潜入" : "Dive Again",
+                                width: quarterW,
+                                height: btnH
+                            ) {
+                                vm.startNewRun()
                             }
                         }
-                    }
-                }
-            } else {
-                UiSettingModalFrameView(
-                    title: vm.t("gameover_title"),
-                    subtitle: vm.t("gameover_sub"),
-                    hideMedallion: true,
-                    frameWidth: modalW,
-                    frameHeight: modalH,
-                    onClose: { vm.returnToTitle() }
-                ) {
-                    VStack(spacing: 8) {
-                        UiSettingSharkCardView(form: form, width: innerW, height: modalH * 0.25) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(vm.lang == "zh" ? form.nameZh : form.nameEn) · Lv.\(vm.inRunLevel)")
-                                        .font(.system(size: 13, weight: .black))
-                                        .foregroundColor(.white)
-                                    if vm.trialSharkIdForRun != nil {
-                                        Text(vm.lang == "zh"
-                                             ? "🪙 +\(vm.runCoinsEarned)   🧬 +\(vm.runGenesEarned)   试玩不计王冠/纪录"
-                                             : "🪙 +\(vm.runCoinsEarned)   🧬 +\(vm.runGenesEarned)   Trial: No Crown/Record")
-                                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.yellow)
-                                    } else {
-                                        Text("🪙 +\(vm.runCoinsEarned)   🧬 +\(vm.runGenesEarned)   👑 \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3")
-                                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.yellow)
-                                        if let ms = vm.lastMasterySettlement, (ms.totalBonusCoins > 0 || ms.totalBonusGenes > 0) {
-                                            Text(vm.lang == "zh"
-                                                 ? "👑 王冠结算: +\(ms.totalBonusCoins)🪙 +\(ms.totalBonusGenes)🧬 (不参与翻倍)"
-                                                 : "👑 Crown Bonus: +\(ms.totalBonusCoins)🪙 +\(ms.totalBonusGenes)🧬 (Not 2x)")
-                                                .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                                                .foregroundColor(.mint)
-                                        }
-                                    }
-                                }
-                                Spacer()
-                                if let ms = vm.lastMasterySettlement, ms.isNewRecord {
-                                    Text(vm.lang == "zh" ? "🏆 新纪录!" : "🏆 NEW BEST!")
-                                        .font(.system(size: 10, weight: .black))
-                                        .foregroundColor(.yellow)
-                                        .padding(.horizontal, 7)
-                                        .padding(.vertical, 3)
-                                        .background(Capsule().fill(Color.orange.opacity(0.35)))
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 6) {
-                            pauseStatPill(label: vm.t("stat_final_score"), val: "\(vm.score)", color: .yellow)
-                            pauseStatPill(label: vm.t("stat_survival"), val: "\(vm.runSurvivalSec)s", color: .white)
-                            pauseStatPill(label: vm.t("stat_max_depth"), val: "\(vm.runMaxDepth)m", color: .cyan)
-                            pauseStatPill(label: vm.t("stat_peak_combo"), val: "\(vm.runPeakCombo)x", color: .orange)
-                        }
-                        .frame(width: innerW)
-
-                        let thirdW = (innerW - 12) / 3.0
-                        let canDoubleReward = vm.permanentProgressEligibility.allowDoubleSettlementAd
-                            && !vm.settlementDoubled
-                            && (vm.runCoinsEarned > 0 || vm.runGenesEarned > 0)
-                        HStack(spacing: 6) {
+                    } else {
+                        let thirdW = (innerW - 10) / 3.0
+                        HStack(spacing: 5) {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_SOUND",
                                 label: !vm.permanentProgressEligibility.allowDoubleSettlementAd
                                     ? (vm.lang == "zh" ? "试玩不可翻倍" : "TRIAL: NO 2X")
                                     : vm.settlementDoubled
-                                    ? (vm.lang == "zh" ? "✓ 已翻倍领取" : "✓ 2X CLAIMED")
-                                    : (vm.lang == "zh" ? "📺 奖励×2倍" : "📺 2X BOUNTY"),
+                                    ? (vm.lang == "zh" ? "已翻倍领取" : "2X CLAIMED")
+                                    : (vm.lang == "zh" ? "奖励×2倍" : "2X BOUNTY"),
                                 sublabel: !vm.permanentProgressEligibility.allowDoubleSettlementAd
                                     ? (vm.lang == "zh" ? "本局奖励已保留" : "Harvest Kept")
-                                    : "+🪙\(vm.runCoinsEarned) +🧬\(vm.runGenesEarned)",
-                                customIconText: "📺",
+                                    : "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
                                 width: thirdW,
                                 height: btnH,
                                 disabled: !canDoubleReward
@@ -609,7 +666,6 @@ extension ContentView {
                                 variantKey: "SETTING_BTN_TUTORIAL",
                                 label: vm.lang == "zh" ? "进化图谱" : "EVOLVE ATLAS",
                                 sublabel: "\(vm.save.unlockedSharkIds.count)/48",
-                                customIconText: "🧬",
                                 width: thirdW,
                                 height: btnH
                             ) {

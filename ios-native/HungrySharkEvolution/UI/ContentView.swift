@@ -64,6 +64,12 @@ public struct ContentView: View {
                 vm.resetInputState()
             }
         }
+        .onChange(of: vm.showMissionsSheet) { shown in
+            if shown {
+                joystickResetToken &+= 1
+                vm.resetInputState()
+            }
+        }
         .onChange(of: adManager.isInFlight) { inFlight in
             handleAdActivityChange(isAdActive: inFlight || adManager.isConnectingAd)
         }
@@ -192,7 +198,10 @@ public struct ContentView: View {
                         Spacer(minLength: 4)
                         telemetryPill(isCompact: isCompactH)
                         Spacer(minLength: 4)
-                        pauseMedallionButton
+                        HStack(spacing: 6) {
+                            missionsMedallionButton
+                            pauseMedallionButton
+                        }
                     }
                     .padding(.leading, hudLead)
                     .padding(.trailing, hudTrail)
@@ -245,6 +254,11 @@ public struct ContentView: View {
                 EvolutionAtlasSheetView(vm: vm)
                     .transition(.opacity)
                     .zIndex(50)
+            }
+            if vm.showMissionsSheet {
+                MissionsAndAchievementsSheetView(vm: vm)
+                    .transition(.opacity)
+                    .zIndex(55)
             }
         }
     }
@@ -308,10 +322,11 @@ public struct ContentView: View {
         let maxTitleH = fullH * 0.35
         let targetTitleW = min(720.0, min(fullW * 0.72, maxTitleH * titleAspect))
         let targetTitleH = targetTitleW / titleAspect
-        let usableBtnSpan = max(420.0, fullW - hudLead - hudTrail - 24.0)
-        // Compact Web-parity 3-button dock sizing (~168x55pt on iPhone 14 Pro Max instead of oversized 264x68pt)
-        let btnW = min(168.0, max(136.0, usableBtnSpan / 4.6))
-        let btnH = (max(44.0, min(55.0, btnW / 3.05))).rounded()
+        let usableBtnSpan = max(440.0, fullW - hudLead - hudTrail - 24.0)
+        // Compact Web-parity 4-button dock sizing (Start, Evolve, Missions, Free Trial)
+        let btnW = min(158.0, max(122.0, (usableBtnSpan - 30.0) / 4.0))
+        let btnH = (max(42.0, min(53.0, btnW / 2.98))).rounded()
+        let retentionBadgeCount = vm.unclaimedRetentionCount
 
         return ZStack {
             // Matching radial vignette from Web preview so white brush title pops against shallow water
@@ -326,6 +341,40 @@ public struct ContentView: View {
             )
             .ignoresSafeArea()
             .allowsHitTesting(false)
+
+            // Top-Right Quick Audio Toggle Pill
+            VStack {
+                HStack {
+                    Spacer()
+                    Button {
+                        vm.toggleMute()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(vm.save.soundEnabled ? Color.green : Color.gray)
+                                .frame(width: 6, height: 6)
+                            Text(
+                                vm.save.soundEnabled
+                                    ? (vm.lang == "zh" ? "BGM 开启" : "BGM ON")
+                                    : (vm.lang == "zh" ? "静音" : "MUTED")
+                            )
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(.white)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule()
+                                .fill(Color(red: 2/255, green: 10/255, blue: 26/255).opacity(0.82))
+                                .overlay(Capsule().stroke(Color.cyan.opacity(0.45), lineWidth: 1))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, hudTrail)
+                    .padding(.top, max(8.0, hudTop))
+                }
+                Spacer()
+            }
 
             VStack(spacing: 0) {
                 // Upper Title Banner (Wide 3.57:1 horizontal banner title3_cae0290c.png, pinned flush to top)
@@ -355,8 +404,8 @@ public struct ContentView: View {
 
                 Spacer(minLength: 0)
 
-                // Bottom 3 Sliced Banner Buttons (UI_BAR_BTN_GREEN, UI_BAR_BTN_BLUE, UI_BAR_BTN_GOLD)
-                HStack(spacing: 14) {
+                // Bottom 4 Sliced Banner Buttons (Start, Evolve, Missions & Honors, Free Trial)
+                HStack(spacing: 10) {
                     // 1. Primary Green Start Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GREEN",
@@ -382,9 +431,9 @@ public struct ContentView: View {
                             ? "进化 (\(vm.save.unlockedSharkIds.count)/48)"
                             : "EVOLVE (\(vm.save.unlockedSharkIds.count)/48)",
                         subtitle: evoReady
-                            ? (vm.lang == "zh" ? "✨ 可立即破茧进化" : "✨ READY TO EVOLVE")
-                            : (vm.lang == "zh" ? "48阶图谱" : "48-SHARK ATLAS"),
-                        badgeText: "🪙\(vm.save.bankedCoins) · 🧬\(vm.save.bankedGenes)",
+                            ? (vm.lang == "zh" ? "可立即破茧进化" : "READY TO EVOLVE")
+                            : (vm.lang == "zh" ? "48阶基因图谱" : "48-SHARK ATLAS"),
+                        badgeText: "\(vm.save.bankedCoins)C · \(vm.save.bankedGenes)G",
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -396,14 +445,34 @@ public struct ContentView: View {
                         }
                     )
 
-                    // 3. Gold Apex Trial Button
+                    // 3. Blue Missions & Career Honors Button
+                    UiBannerButtonView(
+                        bannerKey: "UI_BAR_BTN_BLUE",
+                        title: vm.lang == "zh" ? "任务与成就" : "MISSIONS",
+                        subtitle: vm.lang == "zh" ? "每日悬赏 · 生涯荣誉" : "BOUNTIES & HONORS",
+                        badgeText: retentionBadgeCount > 0
+                            ? (vm.lang == "zh" ? "可领 \(retentionBadgeCount)" : "\(retentionBadgeCount) READY")
+                            : "G\(vm.save.dailyMissionBoard?.highestGenerationIndex ?? 1) TIER",
+                        width: btnW,
+                        height: btnH,
+                        leftContent: {
+                            BundledWebpImageView(assetName: "emblem_bounty")
+                                .frame(width: btnH * 0.48, height: btnH * 0.48)
+                        },
+                        action: {
+                            vm.playUiTick()
+                            vm.showMissionsSheet = true
+                        }
+                    )
+
+                    // 4. Gold Apex Trial Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GOLD",
                         title: showcaseName,
-                        subtitle: vm.lang == "zh" ? "📺 免费体验高阶巨兽" : "📺 FREE APEX TRIAL",
+                        subtitle: vm.lang == "zh" ? "免费体验高阶巨兽" : "FREE APEX TRIAL",
                         badgeText: vm.lang == "zh"
-                            ? "📺 试玩 · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)"
-                            : "📺 TRIAL · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)",
+                            ? "试玩 · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)"
+                            : "TRIAL · T\(showcase.baseBiteTier) Lv.\(vm.trialConfig.trialInRunLevel)",
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -475,6 +544,35 @@ public struct ContentView: View {
                 .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.62))
                 .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
         )
+    }
+
+    private var missionsMedallionButton: some View {
+        let readyCount = vm.unclaimedRetentionCount
+        return Button {
+            vm.playUiTick()
+            vm.showMissionsSheet = true
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Circle()
+                    .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.68))
+                    .frame(width: 40, height: 40)
+                    .overlay(Circle().stroke(Color.cyan.opacity(0.38), lineWidth: 1))
+                BundledWebpImageView(assetName: "emblem_bounty")
+                    .frame(width: 26, height: 26)
+                    .position(x: 20, y: 20)
+                if readyCount > 0 {
+                    Text("\(readyCount)")
+                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 4.5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.red))
+                        .offset(x: 3, y: -3)
+                }
+            }
+            .frame(width: 40, height: 40)
+        }
+        .buttonStyle(.plain)
     }
 
     private var pauseMedallionButton: some View {

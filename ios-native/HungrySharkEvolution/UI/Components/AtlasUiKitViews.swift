@@ -82,28 +82,45 @@ private struct BannerPressButtonStyle: ButtonStyle {
 }
 
 /// Clipped single-line text that preserves 100% full font size and zero ellipsis truncation,
-/// staying stationary when it fits and smoothly ping-pong scrolling horizontally when wider than the button plate.
-private struct AutoMarqueeBannerText: View {
-    let text: String
-    let fontSize: CGFloat
-    let fontWeight: Font.Weight
-    let color: Color
-    let shadowRadius: CGFloat
+/// staying stationary when it fits and smoothly ping-pong scrolling horizontally when wider than the container.
+public struct AutoMarqueeBannerText: View {
+    public let text: String
+    public let fontSize: CGFloat
+    public let fontWeight: Font.Weight
+    public let color: Color
+    public let shadowRadius: CGFloat
+    public var alignment: Alignment = .leading
 
     @State private var textWidth: CGFloat = 0
     @State private var containerWidth: CGFloat = 0
     @State private var atEnd: Bool = false
 
+    public init(
+        text: String,
+        fontSize: CGFloat,
+        fontWeight: Font.Weight = .black,
+        color: Color = .white,
+        shadowRadius: CGFloat = 2,
+        alignment: Alignment = .leading
+    ) {
+        self.text = text
+        self.fontSize = fontSize
+        self.fontWeight = fontWeight
+        self.color = color
+        self.shadowRadius = shadowRadius
+        self.alignment = alignment
+    }
+
     private var overflowDistance: CGFloat {
         max(0, ceil(textWidth - containerWidth))
     }
 
-    var body: some View {
+    public var body: some View {
         let lineH = ceil(fontSize * 1.24)
         GeometryReader { geo in
             let availW = max(1, geo.size.width)
             let shift = overflowDistance > 1 ? (atEnd ? -overflowDistance : 0) : 0
-            ZStack(alignment: .leading) {
+            ZStack(alignment: overflowDistance > 1 ? .leading : alignment) {
                 Text(text)
                     .font(.system(size: fontSize, weight: fontWeight))
                     .foregroundColor(color)
@@ -126,7 +143,7 @@ private struct AutoMarqueeBannerText: View {
                     )
                     .offset(x: shift)
             }
-            .frame(width: availW, height: lineH, alignment: .leading)
+            .frame(width: availW, height: lineH, alignment: overflowDistance > 1 ? .leading : alignment)
             .clipped()
             .onAppear {
                 containerWidth = availW

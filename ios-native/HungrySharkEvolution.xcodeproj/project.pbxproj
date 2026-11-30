@@ -30,8 +30,9 @@
 		A10001152B00000000000001 /* HudLeafViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001152B00000000000001 /* HudLeafViews.swift */; };
 		A10001162B00000000000001 /* MultiTouchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001162B00000000000001 /* MultiTouchControls.swift */; };
 		A10001172B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */; };
-		A10001182B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001182B00000000000001 /* ModalsAndSkillFanViews.swift */; };
-		A10001192B00000000000001 /* StartupLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001192B00000000000001 /* StartupLoadingView.swift */; };
+		A10001182B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */; };
+		A10001192B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */; };
+		A10001202B00000000000001 /* StartupLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001202B00000000000001 /* StartupLoadingView.swift */; };
 		A10000072B00000000000001 /* Assets in Resources */ = {isa = PBXBuildFile; fileRef = A20000072B00000000000001 /* Assets */; };
 		A10000082B00000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000102B00000000000001 /* Assets.xcassets */; };
 		A10000092B00000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A99000022B00000000000001 /* GoogleMobileAds */; };
@@ -413,8 +414,9 @@
 		A20001152B00000000000001 /* HudLeafViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/HudLeafViews.swift"; sourceTree = "<group>"; };
 		A20001162B00000000000001 /* MultiTouchControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/MultiTouchControls.swift"; sourceTree = "<group>"; };
 		A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/EvolutionAtlasSheetView.swift"; sourceTree = "<group>"; };
-		A20001182B00000000000001 /* ModalsAndSkillFanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/ModalsAndSkillFanViews.swift"; sourceTree = "<group>"; };
-		A20001192B00000000000001 /* StartupLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/StartupLoadingView.swift"; sourceTree = "<group>"; };
+		A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/MissionsAndAchievementsSheetView.swift"; sourceTree = "<group>"; };
+		A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/ModalsAndSkillFanViews.swift"; sourceTree = "<group>"; };
+		A20001202B00000000000001 /* StartupLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/StartupLoadingView.swift"; sourceTree = "<group>"; };
 		T20000012B00000000000001 /* GameRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameRulesTests.swift; sourceTree = "<group>"; };
 		A20000072B00000000000001 /* Assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Assets"; sourceTree = "<group>"; };
 		A20000082B00000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -815,8 +817,9 @@
 				A20001152B00000000000001 /* HudLeafViews.swift */,
 				A20001162B00000000000001 /* MultiTouchControls.swift */,
 				A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */,
-				A20001182B00000000000001 /* ModalsAndSkillFanViews.swift */,
-				A20001192B00000000000001 /* StartupLoadingView.swift */,
+				A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */,
+				A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */,
+				A20001202B00000000000001 /* StartupLoadingView.swift */,
 				A20000102B00000000000001 /* Assets.xcassets */,
 				A20000072B00000000000001 /* Assets */,
 				A40000042B00000000000001 /* BundledAssets */,
@@ -1654,8 +1657,9 @@
 				A10001152B00000000000001 /* HudLeafViews.swift in Sources */,
 				A10001162B00000000000001 /* MultiTouchControls.swift in Sources */,
 				A10001172B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */,
-				A10001182B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */,
-				A10001192B00000000000001 /* StartupLoadingView.swift in Sources */,
+				A10001182B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */,
+				A10001192B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */,
+				A10001202B00000000000001 /* StartupLoadingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

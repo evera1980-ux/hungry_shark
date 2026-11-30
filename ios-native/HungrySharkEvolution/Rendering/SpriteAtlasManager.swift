@@ -643,6 +643,20 @@ public final class SpriteAtlasManager: ObservableObject {
         return uiSettingIconImages[key]
     }
 
+    private var standaloneUiImages: [String: UIImage] = [:]
+
+    /// Returns a cached standalone UI `.webp` / `.png` asset from `Resources/Assets/` (e.g. `missions_ui_modal_frame`, `evolution_ui_aquarium_pedestal`, `crown_gold`, `emblem_evo`).
+    public func bundledUiImage(named name: String) -> UIImage? {
+        if let cached = standaloneUiImages[name] {
+            return cached
+        }
+        if let img = Self.loadBundledImage(named: name) {
+            standaloneUiImages[name] = img
+            return img
+        }
+        return nil
+    }
+
     public func titleLogoImage() -> UIImage? {
         return Self.loadBundledImage(named: "title3_cae0290c")
     }
