@@ -32,23 +32,24 @@ public struct EvolutionAtlasSheetView: View {
     }
 
     private var lineageMeta: (nameZh: String, nameEn: String, colorHex: String) {
+        if let meta = GameConfigGenerated.sharkLineages.first(where: { $0.id == selectedForm.lineage }) {
+            return (meta.nameZh, meta.nameEn, meta.themeColorHex)
+        }
         switch selectedForm.lineage {
-        case "APEX":
+        case .APEX_BIO:
             return ("狂暴巨齿系", "APEX JAWS", "#F97316")
-        case "ABYSS":
-            return ("深渊幻影系", "ABYSSAL PHANTOM", "#A855F7")
-        case "BEHEMOTH":
-            return ("远古巨兽系", "ANCIENT BEHEMOTH", "#10B981")
-        default:
-            return ("机械赛博系", "MECHA CYBER", "#38BDF8")
+        case .CYBER_MECHA:
+            return ("机械赛博系", "CYBER MECHA", "#38BDF8")
+        case .ELEMENTAL_CORE:
+            return ("自然元素系", "ELEMENTAL CORE", "#10B981")
+        case .ELDER_ABYSS:
+            return ("深渊古神系", "ELDER ABYSS", "#A855F7")
         }
     }
 
     public var body: some View {
         let totalForms = allForms.count
-        let unlockedCount = vm.save.unlockedSharkIds.count
-        let crownPoints = GameRules.computeTotalCrownPoints(save: vm.save)
-        let collectionBonus = GameRules.computeCollectionBonus(unlockedCount: unlockedCount, crownPoints: crownPoints)
+        let globalBonuses = GameRules.getGlobalAtlasBonuses(save: vm.save)
 
         GeometryReader { geo in
             let availW = max(320, geo.size.width - 14)
@@ -120,15 +121,13 @@ public struct EvolutionAtlasSheetView: View {
                         integratedTopCommandHeader(
                             innerW: innerW,
                             headerH: headerH,
-                            unlockedCount: unlockedCount,
                             totalForms: totalForms,
-                            crownPoints: crownPoints,
-                            collectionBonus: collectionBonus
+                            globalBonuses: globalBonuses
                         )
 
                         HStack(spacing: bodySpacing) {
                             leftHolographicAquariumStage(stageW: leftW, stageH: deckH)
-                            rightCommandInspectorDeck(deckW: rightW, deckH: deckH)
+                            rightCommandInspectorDeck(deckW: rightW, deckH: deckH, globalBonuses: globalBonuses)
                         }
                         .frame(width: innerW, height: deckH)
                     }
@@ -153,15 +152,13 @@ public struct EvolutionAtlasSheetView: View {
     private func integratedTopCommandHeader(
         innerW: CGFloat,
         headerH: CGFloat,
-        unlockedCount: Int,
         totalForms: Int,
-        crownPoints: Int,
-        collectionBonus: CollectionBonusStats
+        globalBonuses: GlobalAtlasBonuses
     ) -> some View {
-        let hpPct = Int(round((collectionBonus.hpMultiplier - 1.0) * 100.0))
-        let bitePct = Int(round((collectionBonus.biteMultiplier - 1.0) * 100.0))
-        let spdPct = Int(round((collectionBonus.speedMultiplier - 1.0) * 100.0))
-        let coinPct = Int(round((collectionBonus.coinBonusPct) * 100.0))
+        let hpPct = Int(round((globalBonuses.hpMultiplier - 1.0) * 100.0))
+        let spdPct = Int(round(globalBonuses.speedBonus * 100.0))
+        let rewardPct = Int(round((globalBonuses.rewardMultiplier - 1.0) * 100.0))
+        let scorePct = Int(round(globalBonuses.scoreMultiplierBonus * 100.0))
 
         return HStack(spacing: 5) {
             // 48/48 Unlocked Badge
@@ -169,7 +166,7 @@ public struct EvolutionAtlasSheetView: View {
                 Circle()
                     .fill(Color.cyan)
                     .frame(width: 5.5, height: 5.5)
-                Text("\(unlockedCount)/\(totalForms)")
+                Text("\(globalBonuses.unlockedCount)/\(totalForms)")
                     .font(.system(size: max(8.5, headerH * 0.35), weight: .black, design: .monospaced))
                     .foregroundColor(.white)
             }
@@ -181,11 +178,11 @@ public struct EvolutionAtlasSheetView: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.cyan.opacity(0.35), lineWidth: 1))
             )
 
-            // Crown Points Pill
+            // Crown Count Pill
             HStack(spacing: 3) {
                 BundledWebpImageView(assetName: "crown_gold")
                     .frame(width: headerH * 0.50, height: headerH * 0.50)
-                Text("\(crownPoints)pt")
+                Text("\(globalBonuses.totalMasteryCrowns)/\(totalForms * 3)")
                     .font(.system(size: max(8.5, headerH * 0.35), weight: .black, design: .monospaced))
                     .foregroundColor(Color(hex: "FDE047"))
             }
@@ -200,9 +197,9 @@ public struct EvolutionAtlasSheetView: View {
             // 4 Global Bonus Pills
             HStack(spacing: 4) {
                 globalBonusChip(label: "HP +\(hpPct)%", colorHex: "34D399", headerH: headerH)
-                globalBonusChip(label: isZh ? "咬力 +\(bitePct)%" : "BITE +\(bitePct)%", colorHex: "FB923C", headerH: headerH)
                 globalBonusChip(label: isZh ? "航速 +\(spdPct)%" : "SPD +\(spdPct)%", colorHex: "38BDF8", headerH: headerH)
-                globalBonusChip(label: isZh ? "金币 +\(coinPct)%" : "COIN +\(coinPct)%", colorHex: "FACC15", headerH: headerH)
+                globalBonusChip(label: isZh ? "收益 +\(rewardPct)%" : "YIELD +\(rewardPct)%", colorHex: "FACC15", headerH: headerH)
+                globalBonusChip(label: isZh ? "得分 +\(scorePct)%" : "SCORE +\(scorePct)%", colorHex: "FB923C", headerH: headerH)
             }
 
             Spacer(minLength: 3)
@@ -267,8 +264,12 @@ public struct EvolutionAtlasSheetView: View {
         let form = selectedForm
         let isUnlocked = vm.save.unlockedSharkIds.contains(form.id)
         let isActive = vm.activeSharkId == form.id
-        let isTrial = vm.trialSharkId == form.id && !isUnlocked
-        let unlockCheck = GameRules.checkSharkUnlockPrerequisite(form: form, save: vm.save)
+        let isTrial = vm.trialSharkIdForRun == form.id && !isUnlocked
+        let unlockCheck = GameRules.evaluateSharkUnlockForRun(
+            form: form,
+            save: vm.save,
+            runContext: vm.permanentProgressContext
+        )
 
         return ZStack {
             // Aquarium Pedestal Background
@@ -341,7 +342,7 @@ public struct EvolutionAtlasSheetView: View {
                     // Center Name + Lineage & Status Plaque
                     VStack(spacing: 1) {
                         HStack(spacing: 4) {
-                            Text("G\(form.generationIndex) · #\(form.orderIndex)/48")
+                            Text("G\(form.generation) · #\(form.index + 1)/48")
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(Color(hex: lineageMeta.colorHex))
                             statusBadgePill(
@@ -391,11 +392,11 @@ public struct EvolutionAtlasSheetView: View {
                 // Bottom Generation Scrubber Bar (G1..G6)
                 HStack(spacing: 4) {
                     ForEach(1...6, id: \.self) { gen in
-                        let isCurGen = form.generationIndex == gen
+                        let isCurGen = form.generation == gen
                         Button {
-                            let targetOrder = (gen - 1) * 8 + form.columnIndex
-                            if let idx = allForms.firstIndex(where: { $0.orderIndex == targetOrder }) {
-                                snapWheel(toIndex: idx)
+                            let targetIdx = (gen - 1) * 8 + form.col
+                            if allForms.indices.contains(targetIdx) {
+                                snapWheel(toIndex: targetIdx)
                             }
                         } label: {
                             Text("G\(gen)")
@@ -476,7 +477,7 @@ public struct EvolutionAtlasSheetView: View {
                     let opacity = max(0.14, 1.0 - Double(absOff) * 0.32)
 
                     let itemUnlocked = vm.save.unlockedSharkIds.contains(itemForm.id)
-                    let itemCheck = GameRules.checkSharkUnlockPrerequisite(form: itemForm, save: vm.save)
+                    let itemCheck = GameRules.evaluateSharkUnlock(form: itemForm, save: vm.save)
                     let isCenter = absOff < 0.38
                     let baseSpriteW = min(dialW * 0.56, dialH * 0.72)
 
@@ -488,12 +489,12 @@ public struct EvolutionAtlasSheetView: View {
                             locked: !itemUnlocked && !itemCheck.canUnlockNow
                         )
                         .shadow(
-                            color: isCenter ? Color(hex: itemForm.accentColorHex).opacity(0.75) : .black.opacity(0.65),
+                            color: isCenter ? Color(hex: itemForm.glowColorHex).opacity(0.75) : .black.opacity(0.65),
                             radius: isCenter ? 14 : 4
                         )
 
                         if !isCenter {
-                            Text("#\(itemForm.orderIndex)")
+                            Text("#\(itemForm.index + 1)")
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(.white.opacity(0.9))
                                 .padding(.horizontal, 4)
@@ -515,19 +516,43 @@ public struct EvolutionAtlasSheetView: View {
     }
 
     // MARK: - 3. Right Command Inspector Deck (Backed by missions_ui_bounty_card_plate)
-    private func rightCommandInspectorDeck(deckW: CGFloat, deckH: CGFloat) -> some View {
+    private func rightCommandInspectorDeck(deckW: CGFloat, deckH: CGFloat, globalBonuses: GlobalAtlasBonuses) -> some View {
         let form = selectedForm
         let isUnlocked = vm.save.unlockedSharkIds.contains(form.id)
         let isActive = vm.activeSharkId == form.id
         let curLv = vm.save.sharkUpgradeLevels[form.id] ?? 1
-        let maxLv = GameRules.SHARK_UPGRADE_MAX_LEVEL
+        let maxLv = DomainConfigs.worldAndProgression.upgradeProgression.maxUpgradeLevel
         let isMaxLv = curLv >= maxLv
-        let unlockCheck = GameRules.checkSharkUnlockPrerequisite(form: form, save: vm.save)
-        let upgradeCost = GameRules.getSharkUpgradeCost(form: form, currentUpgradeLevel: curLv)
-        let canAffordUpgrade = !isMaxLv && vm.save.bankedCoins >= upgradeCost.coins && vm.save.bankedGenes >= upgradeCost.genes
+        let unlockCheck = GameRules.evaluateSharkUnlockForRun(
+            form: form,
+            save: vm.save,
+            runContext: vm.permanentProgressContext
+        )
+        let coinCost = GameRules.getSharkUpgradeCoinCost(form: form, currentLevel: curLv)
+        let geneCost = GameRules.getSharkUpgradeGeneCost(form: form, currentLevel: curLv)
+        let canAffordUpgrade = !isMaxLv
+            && vm.permanentProgressEligibility.allowSharkUnlockAndUpgrade
+            && vm.save.bankedCoins >= coinCost
+            && vm.save.bankedGenes >= geneCost
 
-        let curStats = GameRules.computeSharkFinalStats(form: form, upgradeLevel: curLv, inRunLevel: 1, save: vm.save)
-        let nextStats = GameRules.computeSharkFinalStats(form: form, upgradeLevel: min(maxLv, curLv + 1), inRunLevel: 1, save: vm.save)
+        let curStats = GameRules.computeEvolvedSharkStats(
+            inRunLevel: 1,
+            sharkFormId: form.id,
+            upgradeLevel: curLv,
+            frenzyActive: false,
+            globalDifficultyMultiplier: 1.0,
+            unlockedCount: globalBonuses.unlockedCount,
+            totalCrownCount: globalBonuses.totalMasteryCrowns
+        )
+        let nextStats = GameRules.computeEvolvedSharkStats(
+            inRunLevel: 1,
+            sharkFormId: form.id,
+            upgradeLevel: min(maxLv, curLv + 1),
+            frenzyActive: false,
+            globalDifficultyMultiplier: 1.0,
+            unlockedCount: globalBonuses.unlockedCount,
+            totalCrownCount: globalBonuses.totalMasteryCrowns
+        )
         let showDelta = isUnlocked && !isMaxLv
 
         return ZStack {
@@ -602,14 +627,14 @@ public struct EvolutionAtlasSheetView: View {
                     )
                     statMiniCell(
                         label: isZh ? "航速" : "SPD",
-                        val: "\(Int(curStats.speed))",
-                        delta: showDelta ? "+\(max(1, Int(nextStats.speed - curStats.speed)))" : nil,
+                        val: "\(Int(curStats.moveSpeed))",
+                        delta: showDelta ? "+\(max(1, Int(nextStats.moveSpeed - curStats.moveSpeed)))" : nil,
                         colorHex: "38BDF8"
                     )
                     statMiniCell(
                         label: isZh ? "加速" : "BST",
-                        val: "\(Int(curStats.boostEnergy))",
-                        delta: showDelta ? "+\(max(1, Int(nextStats.boostEnergy - curStats.boostEnergy)))" : nil,
+                        val: "\(Int(curStats.maxEnergy))",
+                        delta: showDelta ? "+\(max(1, Int(nextStats.maxEnergy - curStats.maxEnergy)))" : nil,
                         colorHex: "C084FC"
                     )
                 }
@@ -623,7 +648,8 @@ public struct EvolutionAtlasSheetView: View {
                         curLv: curLv,
                         maxLv: maxLv,
                         isMaxLv: isMaxLv,
-                        upgradeCost: upgradeCost
+                        coinCost: coinCost,
+                        geneCost: geneCost
                     )
                 } else {
                     unlockPrerequisitesSubPanel(form: form, unlockCheck: unlockCheck)
@@ -631,14 +657,15 @@ public struct EvolutionAtlasSheetView: View {
 
                 Spacer(minLength: 1)
 
-                // Sub-Panel E: Fixed 58% : 42% Bottom Action Buttons (Never pushes Deploy button off-screen)
+                // Sub-Panel E: Fixed 57% : 43% Bottom Action Buttons (Never pushes Deploy button off-screen)
                 bottomActionRow(
                     form: form,
                     isUnlocked: isUnlocked,
                     isActive: isActive,
                     isMaxLv: isMaxLv,
                     canAffordUpgrade: canAffordUpgrade,
-                    upgradeCost: upgradeCost,
+                    coinCost: coinCost,
+                    geneCost: geneCost,
                     unlockCheck: unlockCheck
                 )
             }
@@ -677,35 +704,38 @@ public struct EvolutionAtlasSheetView: View {
     }
 
     private func masteryCrownsSubPanel(form: SharkFormConfig) -> some View {
-        let curCrownTier = vm.save.sharkCrownTiers?[form.id] ?? 0
-        let bestStat = vm.save.sharkBestStats?[form.id] ?? SharkBestRecord(bestPreyKilled: 0, bestSurvivalSec: 0, bestScore: 0)
-        let thresholds = GameRules.getSharkCrownThresholds(form: form)
-
-        let crownCols: [(tier: Int, asset: String, title: String, cur: Int, target: Int)] = [
-            (1, "crown_bronze", isZh ? "铜冠·猎杀" : "BRONZE", bestStat.bestPreyKilled, thresholds.bronzePreyKilled),
-            (2, "crown_silver", isZh ? "银冠·生存" : "SILVER", Int(bestStat.bestSurvivalSec), thresholds.silverSurvivalSec),
-            (3, "crown_gold", isZh ? "金冠·得分" : "GOLD", bestStat.bestScore, thresholds.goldScore)
-        ]
+        let curCrownTier = vm.save.sharkMasteryTiers[form.id] ?? 0
+        let bestScore = vm.save.sharkBestScores[form.id] ?? 0
+        let masteryCfg = GameRules.getSharkMasteryConfig(form: form)
+        let crownAssets = ["crown_bronze", "crown_silver", "crown_gold"]
 
         return HStack(spacing: 4) {
-            ForEach(crownCols, id: \.tier) { col in
-                let earned = curCrownTier >= col.tier
+            ForEach(Array(masteryCfg.tiers.prefix(3).enumerated()), id: \.offset) { idx, tierCfg in
+                let earned = curCrownTier >= tierCfg.tier
+                let asset = crownAssets[min(2, idx)]
                 VStack(spacing: 2) {
                     HStack(spacing: 3) {
-                        BundledWebpImageView(assetName: col.asset)
+                        BundledWebpImageView(assetName: asset)
                             .frame(width: 14, height: 14)
                             .opacity(earned ? 1.0 : 0.45)
-                        Text(col.title)
-                            .font(.system(size: 8, weight: .black))
-                            .foregroundColor(earned ? Color(hex: "FDE047") : Color.white.opacity(0.75))
+                        Text("\(tierCfg.targetScore.formatted())pt")
+                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                            .foregroundColor(earned ? Color(hex: "FDE047") : Color.white.opacity(0.8))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            .minimumScaleFactor(0.72)
                     }
-                    Text(earned ? (isZh ? "已达成 ✓" : "EARNED ✓") : "\(col.cur.formatted())/\(col.target.formatted())")
-                        .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                        .foregroundColor(earned ? Color(hex: "6EE7B7") : Color.cyan.opacity(0.85))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                    if earned {
+                        Text(isZh ? "已达成 ✓" : "EARNED ✓")
+                            .font(.system(size: 7.5, weight: .black))
+                            .foregroundColor(Color(hex: "6EE7B7"))
+                            .lineLimit(1)
+                    } else {
+                        Text("+\(tierCfg.rewardCoins)C +\(tierCfg.rewardGenes)G")
+                            .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                            .foregroundColor(bestScore > 0 ? Color.cyan : Color.cyan.opacity(0.78))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
@@ -725,7 +755,8 @@ public struct EvolutionAtlasSheetView: View {
         curLv: Int,
         maxLv: Int,
         isMaxLv: Bool,
-        upgradeCost: (coins: Int, genes: Int)
+        coinCost: Int,
+        geneCost: Int
     ) -> some View {
         VStack(spacing: 4) {
             HStack {
@@ -741,16 +772,16 @@ public struct EvolutionAtlasSheetView: View {
                     HStack(spacing: 6) {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 11)
-                            Text(upgradeCost.coins.formatted())
+                            Text(coinCost.formatted())
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                .foregroundColor(vm.save.bankedCoins >= upgradeCost.coins ? Color(hex: "FDE047") : .red)
+                                .foregroundColor(vm.save.bankedCoins >= coinCost ? Color(hex: "FDE047") : .red)
                         }
-                        if upgradeCost.genes > 0 {
+                        if geneCost > 0 {
                             HStack(spacing: 2) {
                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
-                                Text(upgradeCost.genes.formatted())
+                                Text(geneCost.formatted())
                                     .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                    .foregroundColor(vm.save.bankedGenes >= upgradeCost.genes ? Color(hex: "F0ABFC") : .red)
+                                    .foregroundColor(vm.save.bankedGenes >= geneCost ? Color(hex: "F0ABFC") : .red)
                             }
                         }
                     }
@@ -783,13 +814,12 @@ public struct EvolutionAtlasSheetView: View {
         )
     }
 
-    private func unlockPrerequisitesSubPanel(form: SharkFormConfig, unlockCheck: SharkUnlockCheckResult) -> some View {
+    private func unlockPrerequisitesSubPanel(form: SharkFormConfig, unlockCheck: UnlockCheckResult) -> some View {
         let predName: String = {
-            guard let pid = form.predecessorId,
-                  let pForm = allForms.first(where: { $0.id == pid }) else {
-                return isZh ? "初始解锁" : "Starter"
+            if let pForm = unlockCheck.parentForm {
+                return isZh ? pForm.nameZh : pForm.nameEn
             }
-            return isZh ? pForm.nameZh : pForm.nameEn
+            return isZh ? "初始解锁" : "Starter"
         }()
 
         return VStack(alignment: .leading, spacing: 3) {
@@ -799,20 +829,20 @@ public struct EvolutionAtlasSheetView: View {
                     .foregroundColor(Color(hex: "FDE68A"))
                 Spacer()
                 HStack(spacing: 5) {
-                    if form.unlockCostCoins > 0 {
+                    if form.unlockCoins > 0 {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 11)
-                            Text(form.unlockCostCoins.formatted())
+                            Text(form.unlockCoins.formatted())
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                .foregroundColor(unlockCheck.hasEnoughCoins ? Color(hex: "FDE047") : .red)
+                                .foregroundColor(unlockCheck.coinsMet ? Color(hex: "FDE047") : .red)
                         }
                     }
-                    if form.unlockCostGenes > 0 {
+                    if form.unlockGenes > 0 {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
-                            Text(form.unlockCostGenes.formatted())
+                            Text(form.unlockGenes.formatted())
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                .foregroundColor(unlockCheck.hasEnoughGenes ? Color(hex: "F0ABFC") : .red)
+                                .foregroundColor(unlockCheck.genesMet ? Color(hex: "F0ABFC") : .red)
                         }
                     }
                 }
@@ -820,24 +850,20 @@ public struct EvolutionAtlasSheetView: View {
 
             HStack(spacing: 6) {
                 HStack(spacing: 3) {
-                    Text(unlockCheck.predecessorLevelMet ? "✓" : "✕")
+                    Text(unlockCheck.parentLevelMet ? "✓" : "✕")
                         .font(.system(size: 8.5, weight: .black))
-                        .foregroundColor(unlockCheck.predecessorLevelMet ? Color(hex: "34D399") : .red)
+                        .foregroundColor(unlockCheck.parentLevelMet ? Color(hex: "34D399") : .red)
                     AutoMarqueeBannerText(
-                        text: "\(predName) Lv.\(unlockCheck.predecessorCurrentLevel)/\(unlockCheck.requiredPredecessorLevel)",
+                        text: "\(predName) Lv.\(unlockCheck.parentUpgradeLevel)/\(unlockCheck.reqParentUpgradeLevel)",
                         fontSize: 8.5,
                         fontWeight: .bold,
                         color: .white
                     )
                 }
-                if unlockCheck.requiredCrownPoints > 0 {
-                    HStack(spacing: 2) {
-                        BundledWebpImageView(assetName: "crown_gold")
-                            .frame(width: 11, height: 11)
-                        Text("\(unlockCheck.currentCrownPoints)/\(unlockCheck.requiredCrownPoints)pt")
-                            .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                            .foregroundColor(unlockCheck.crownGateMet ? Color(hex: "34D399") : .red)
-                    }
+                if unlockCheck.reqMaxDepth > 0 {
+                    Text("\(Int(unlockCheck.currentMaxDepth))/\(Int(unlockCheck.reqMaxDepth))m")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .foregroundColor(unlockCheck.depthMet ? Color(hex: "34D399") : .red)
                 }
             }
         }
@@ -850,15 +876,16 @@ public struct EvolutionAtlasSheetView: View {
         )
     }
 
-    // MARK: - Fixed 58% : 42% Bottom Action Row (Never squeezes Deploy button off-screen)
+    // MARK: - Fixed 57% : 43% Bottom Action Row (Never squeezes Deploy button off-screen)
     private func bottomActionRow(
         form: SharkFormConfig,
         isUnlocked: Bool,
         isActive: Bool,
         isMaxLv: Bool,
         canAffordUpgrade: Bool,
-        upgradeCost: (coins: Int, genes: Int),
-        unlockCheck: SharkUnlockCheckResult
+        coinCost: Int,
+        geneCost: Int,
+        unlockCheck: UnlockCheckResult
     ) -> some View {
         GeometryReader { rowGeo in
             let spacing: CGFloat = 6
@@ -871,7 +898,7 @@ public struct EvolutionAtlasSheetView: View {
                 if isUnlocked {
                     Button {
                         if canAffordUpgrade {
-                            vm.upgradeShark(formId: form.id)
+                            _ = vm.upgradeSharkForm(form)
                         }
                     } label: {
                         ZStack {
@@ -880,7 +907,9 @@ public struct EvolutionAtlasSheetView: View {
                             AutoMarqueeBannerText(
                                 text: isMaxLv
                                     ? (isZh ? "已达最高强化 Lv.10" : "MAX LEVEL Lv.10")
-                                    : (isZh ? "强化躯体 · \(upgradeCost.coins.formatted())" : "UPGRADE · \(upgradeCost.coins.formatted())"),
+                                    : geneCost > 0
+                                        ? (isZh ? "突破强化 · \(coinCost.formatted())C + \(geneCost)G" : "BREAKTHROUGH · \(coinCost.formatted())C + \(geneCost)G")
+                                        : (isZh ? "强化躯体 · \(coinCost.formatted())" : "UPGRADE · \(coinCost.formatted())"),
                                 fontSize: 10,
                                 fontWeight: .black,
                                 color: .white,
@@ -896,7 +925,7 @@ public struct EvolutionAtlasSheetView: View {
                 } else {
                     Button {
                         if unlockCheck.canUnlockNow {
-                            vm.unlockOrSelectShark(formId: form.id)
+                            _ = vm.unlockSharkForm(form)
                         }
                     } label: {
                         ZStack {
@@ -923,7 +952,7 @@ public struct EvolutionAtlasSheetView: View {
                 // Right 43% Button: Deploy / Active
                 Button {
                     if isUnlocked {
-                        vm.unlockOrSelectShark(formId: form.id)
+                        vm.selectSharkForm(form)
                         vm.showEvolutionAtlas = false
                     }
                 } label: {
@@ -959,12 +988,12 @@ public struct EvolutionAtlasSheetView: View {
 
     // MARK: - Concise Shark Trait Helper
     private func formatConciseSharkTrait(form: SharkFormConfig) -> String {
-        let raw = isZh ? form.descriptionZh : form.descriptionEn
+        let raw = isZh ? form.traitZh : form.traitEn
         if !raw.isEmpty { return raw }
         if isZh {
-            return "G\(form.generationIndex) 阶深海掠食者 · 基础体长 \(String(format: "%.1fm", form.realBodyLengthM))"
+            return "G\(form.generation) 阶深海掠食者 · 基础体长 \(String(format: "%.1fm", form.realBodyLengthM))"
         } else {
-            return "G\(form.generationIndex) Apex Predator · Base Length \(String(format: "%.1fm", form.realBodyLengthM))"
+            return "G\(form.generation) Apex Predator · Base Length \(String(format: "%.1fm", form.realBodyLengthM))"
         }
     }
 

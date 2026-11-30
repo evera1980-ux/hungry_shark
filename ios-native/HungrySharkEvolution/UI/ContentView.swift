@@ -452,7 +452,7 @@ public struct ContentView: View {
                         subtitle: vm.lang == "zh" ? "每日悬赏 · 生涯荣誉" : "BOUNTIES & HONORS",
                         badgeText: retentionBadgeCount > 0
                             ? (vm.lang == "zh" ? "可领 \(retentionBadgeCount)" : "\(retentionBadgeCount) READY")
-                            : "G\(vm.save.dailyMissionBoard?.highestGenerationIndex ?? 1) TIER",
+                            : "G\(vm.save.dailyMissions?.generationIndex ?? 1) TIER",
                         width: btnW,
                         height: btnH,
                         leftContent: {
