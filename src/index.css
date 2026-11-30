@@ -1,10 +1,16 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: 'Oxanium', 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Oxanium', 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', monospace;
+}
+
 @layer base {
   :root {
-    --font-display: 'Outfit', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Noto Sans SC', monospace;
+    --font-display: 'Oxanium', 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Oxanium', 'Chakra Petch', 'ZCOOL QingKe HuangYou', 'Noto Sans SC', monospace;
   }
 
   * {
@@ -29,6 +35,10 @@
     background-color: #020617;
     color: #f8fafc;
     font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.015em;
     touch-action: none;
   }
 }
@@ -37,6 +47,7 @@
   font-family: var(--font-display);
 }
 
+.font-mono,
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -202,35 +213,25 @@
   scrollbar-width: none !important;
 }
 
-/* Evolution Atlas 3D Carousel Responsive Layout:
-   1. Mobile Portrait (<768px & portrait): Top 3D Wheel Carousel Stage + Bottom Zero-Scroll Command Deck
-   2. Mobile Landscape (orientation: landscape & max-height: 580px): Left 3D Wheel Stage + Right Command Deck
-   3. Tablet & Desktop (>=768px): Left 3D Wheel Stage (1.15fr) + Right Command Deck (390px)
+/* Evolution Atlas Widescreen 16:9 Split Layout:
+   Enforces a strict height-bounded 2-column landscape grid so the right panel's bottom Upgrade/Evolve/Deploy buttons are always 100% visible and never clipped.
 */
 .atlas-split-container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(270px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
 }
 
 .atlas-inspector-panel {
-  flex-shrink: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  min-height: 0;
+  height: 100%;
 }
 
-@media (min-width: 768px), ((orientation: landscape) and (max-height: 580px)) {
+@media (max-width: 560px) and (orientation: portrait) {
   .atlas-split-container {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 390px);
-  }
-  .atlas-inspector-panel {
-    border-top: none;
-    border-left: 1px solid rgba(255, 255, 255, 0.06);
-  }
-}
-
-@media (orientation: landscape) and (max-height: 580px) and (max-width: 960px) {
-  .atlas-split-container {
-    grid-template-columns: minmax(0, 1.15fr) minmax(290px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(170px, 0.95fr) minmax(0, 1.05fr);
   }
 }
 

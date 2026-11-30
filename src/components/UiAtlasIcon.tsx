@@ -104,7 +104,7 @@ const VARIANT_FALLBACK_BG: Record<UiBannerButtonVariant, string> = {
   gold: 'linear-gradient(90deg, rgba(245,158,11,0.92) 0%, rgba(180,83,9,0.92) 100%)',
 };
 
-interface AutoMarqueeSpanProps {
+export interface AutoMarqueeSpanProps {
   children: React.ReactNode;
   className?: string;
   align?: 'center' | 'start';
@@ -116,7 +116,7 @@ interface AutoMarqueeSpanProps {
  * stationary; if it exceeds the container width, it smoothly ping-pong scrolls horizontally
  * on the GPU compositor thread so every character is readable without overflowing the button.
  */
-const AutoMarqueeSpan: React.FC<AutoMarqueeSpanProps> = ({
+export const AutoMarqueeSpan: React.FC<AutoMarqueeSpanProps> = ({
   children,
   className = '',
   align = 'center',
@@ -770,14 +770,14 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
         </h2>
       </div>
 
-      {/* Layer 2C: Bounded Interior Flex Container for the modal rows (strictly inside frame borders) */}
+      {/* Layer 2C: Bounded Interior Flex Container for the modal rows (flush inside frame top/bottom borders) */}
       <div
         className="absolute z-10 flex flex-col justify-between overflow-hidden"
         style={{
-          left: '6.4%',
-          right: '6.4%',
-          top: '14.6%',
-          height: '78.8%',
+          left: '4.6%',
+          right: '4.6%',
+          top: '10.2%',
+          bottom: '3.4%',
         }}
       >
         {children}
