@@ -1446,23 +1446,23 @@ public enum GameRules {
             return save.sharkMasteryTiers.values.reduce(0) { acc, v in
                 acc + max(0, min(3, v))
             }
-        case "TOTAL_PREY_EATEN":
+        case "LIFETIME_PREY_EATEN", "TOTAL_PREY_EATEN":
             return stats.totalPreyEaten
-        case "TOTAL_BOUNTIES_COMPLETED":
+        case "LIFETIME_BOUNTIES_COMPLETED", "TOTAL_BOUNTIES_COMPLETED":
             return stats.totalBountiesCompleted
-        case "TOTAL_GOLDEN_EATEN":
+        case "LIFETIME_GOLDEN_EATEN", "TOTAL_GOLDEN_EATEN":
             return stats.totalGoldenEaten
-        case "TOTAL_ARMOR_CRUSHED":
+        case "LIFETIME_ARMOR_CRUSHED", "TOTAL_ARMOR_CRUSHED":
             return stats.totalArmorCrushed
-        case "TOTAL_BEHEMOTHS_EATEN":
+        case "LIFETIME_BEHEMOTHS_EATEN", "TOTAL_BEHEMOTHS_EATEN":
             return stats.totalBehemothsEaten
-        case "TOTAL_FRENZIES_TRIGGERED":
+        case "LIFETIME_FRENZIES_TRIGGERED", "TOTAL_FRENZIES_TRIGGERED":
             return stats.totalFrenziesTriggered
-        case "MAX_COMBO_REACHED":
+        case "BEST_COMBO_REACHED", "MAX_COMBO_REACHED":
             return stats.maxComboReached
-        case "BEST_DEPTH_M":
+        case "BEST_DEPTH_REACHED_M", "BEST_DEPTH_M":
             return Int(save.maxDepthReached.rounded())
-        case "TOTAL_TERRACES_SHATTERED":
+        case "LIFETIME_TERRACES_SHATTERED", "TOTAL_TERRACES_SHATTERED":
             return stats.totalTerracesShattered
         default:
             return 0

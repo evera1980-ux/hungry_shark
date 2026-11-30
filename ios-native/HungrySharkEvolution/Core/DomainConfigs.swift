@@ -502,6 +502,11 @@ public struct AdsAndMonetizationConfigTable: Decodable, Sendable {
     public let onboardingStarterGift: OnboardingStarterGiftConfig
 }
 
+public struct DailyRewardSlotPairConfig: Decodable, Sendable {
+    public let coins: Int
+    public let genes: Int
+}
+
 public struct DailyGenerationRewardConfig: Decodable, Sendable {
     public let generation: Int
     public let row: Int
@@ -517,12 +522,56 @@ public struct DailyGenerationRewardConfig: Decodable, Sendable {
     public let bonusChestGenes: Int
     public let totalDailyCoins: Int
     public let totalDailyGenes: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case generation, row, nameZh, nameEn
+        case slot1, slot2, slot3, bonusChest
+        case slot1Coins, slot1Genes, slot2Coins, slot2Genes, slot3Coins, slot3Genes
+        case bonusChestCoins, bonusChestGenes, totalDailyCoins, totalDailyGenes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let gen = try c.decode(Int.self, forKey: .generation)
+        self.generation = gen
+        self.row = (try? c.decode(Int.self, forKey: .row)) ?? max(0, gen - 1)
+        self.nameZh = (try? c.decode(String.self, forKey: .nameZh)) ?? "G\(gen)"
+        self.nameEn = (try? c.decode(String.self, forKey: .nameEn)) ?? "G\(gen)"
+
+        if let s1 = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .slot1),
+           let s2 = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .slot2),
+           let s3 = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .slot3),
+           let bc = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .bonusChest) {
+            self.slot1Coins = s1.coins
+            self.slot1Genes = s1.genes
+            self.slot2Coins = s2.coins
+            self.slot2Genes = s2.genes
+            self.slot3Coins = s3.coins
+            self.slot3Genes = s3.genes
+            self.bonusChestCoins = bc.coins
+            self.bonusChestGenes = bc.genes
+        } else {
+            self.slot1Coins = (try? c.decode(Int.self, forKey: .slot1Coins)) ?? 40
+            self.slot1Genes = (try? c.decode(Int.self, forKey: .slot1Genes)) ?? 3
+            self.slot2Coins = (try? c.decode(Int.self, forKey: .slot2Coins)) ?? 60
+            self.slot2Genes = (try? c.decode(Int.self, forKey: .slot2Genes)) ?? 5
+            self.slot3Coins = (try? c.decode(Int.self, forKey: .slot3Coins)) ?? 100
+            self.slot3Genes = (try? c.decode(Int.self, forKey: .slot3Genes)) ?? 8
+            self.bonusChestCoins = (try? c.decode(Int.self, forKey: .bonusChestCoins)) ?? 120
+            self.bonusChestGenes = (try? c.decode(Int.self, forKey: .bonusChestGenes)) ?? 14
+        }
+        self.totalDailyCoins = (try? c.decode(Int.self, forKey: .totalDailyCoins))
+            ?? (self.slot1Coins + self.slot2Coins + self.slot3Coins + self.bonusChestCoins)
+        self.totalDailyGenes = (try? c.decode(Int.self, forKey: .totalDailyGenes))
+            ?? (self.slot1Genes + self.slot2Genes + self.slot3Genes + self.bonusChestGenes)
+    }
 }
 
 public struct DailyMissionTemplateConfig: Decodable, Sendable {
     public let id: String
     public let slotPool: Int
     public let metric: String
+    public let mode: String
     public let icon: String
     public let titleZh: String
     public let titleEn: String
@@ -531,6 +580,36 @@ public struct DailyMissionTemplateConfig: Decodable, Sendable {
     public let targetsByGen: [Int]
     public let minRequiredGen: Int
     public let minRequiredBodyLengthM: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case id, slotPool, slotTier, metric, mode, icon, iconKey
+        case titleZh, nameZh, titleEn, nameEn, descZh, descEn
+        case targetsByGen, minRequiredGen, minRequiredBodyLengthM
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.slotPool = (try? c.decode(Int.self, forKey: .slotTier))
+            ?? (try? c.decode(Int.self, forKey: .slotPool))
+            ?? 1
+        self.metric = try c.decode(String.self, forKey: .metric)
+        self.mode = (try? c.decode(String.self, forKey: .mode)) ?? "ACCUMULATE"
+        self.icon = (try? c.decode(String.self, forKey: .iconKey))
+            ?? (try? c.decode(String.self, forKey: .icon))
+            ?? "UI_ICON_BOUNTY_TARGET"
+        self.titleZh = (try? c.decode(String.self, forKey: .nameZh))
+            ?? (try? c.decode(String.self, forKey: .titleZh))
+            ?? ""
+        self.titleEn = (try? c.decode(String.self, forKey: .nameEn))
+            ?? (try? c.decode(String.self, forKey: .titleEn))
+            ?? ""
+        self.descZh = try c.decode(String.self, forKey: .descZh)
+        self.descEn = try c.decode(String.self, forKey: .descEn)
+        self.targetsByGen = try c.decode([Int].self, forKey: .targetsByGen)
+        self.minRequiredGen = (try? c.decode(Int.self, forKey: .minRequiredGen)) ?? 1
+        self.minRequiredBodyLengthM = (try? c.decode(Double.self, forKey: .minRequiredBodyLengthM)) ?? 0.0
+    }
 }
 
 public struct DailyMissionsConfigSection: Decodable, Sendable {
@@ -539,6 +618,24 @@ public struct DailyMissionsConfigSection: Decodable, Sendable {
     public let adRefreshesPerDay: Int
     public let generationRewards: [DailyGenerationRewardConfig]
     public let templates: [DailyMissionTemplateConfig]
+
+    private enum CodingKeys: String, CodingKey {
+        case slotsPerDay, freeRefreshesPerDay, adRefreshesPerDay
+        case generationRewards, rewardsByGeneration, templates
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.slotsPerDay = (try? c.decode(Int.self, forKey: .slotsPerDay)) ?? 3
+        self.freeRefreshesPerDay = (try? c.decode(Int.self, forKey: .freeRefreshesPerDay)) ?? 1
+        self.adRefreshesPerDay = (try? c.decode(Int.self, forKey: .adRefreshesPerDay)) ?? 3
+        if let rewards = try? c.decode([DailyGenerationRewardConfig].self, forKey: .rewardsByGeneration) {
+            self.generationRewards = rewards
+        } else {
+            self.generationRewards = try c.decode([DailyGenerationRewardConfig].self, forKey: .generationRewards)
+        }
+        self.templates = try c.decode([DailyMissionTemplateConfig].self, forKey: .templates)
+    }
 }
 
 public struct AchievementTierConfig: Decodable, Sendable {
@@ -548,6 +645,29 @@ public struct AchievementTierConfig: Decodable, Sendable {
     public let target: Int
     public let rewardCoins: Int
     public let rewardGenes: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case tier, tierNameZh, titleZh, tierNameEn, titleEn, target
+        case rewardCoins, coinReward, rewardGenes, geneReward
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.tier = try c.decode(Int.self, forKey: .tier)
+        self.tierNameZh = (try? c.decode(String.self, forKey: .titleZh))
+            ?? (try? c.decode(String.self, forKey: .tierNameZh))
+            ?? ""
+        self.tierNameEn = (try? c.decode(String.self, forKey: .titleEn))
+            ?? (try? c.decode(String.self, forKey: .tierNameEn))
+            ?? ""
+        self.target = try c.decode(Int.self, forKey: .target)
+        self.rewardCoins = (try? c.decode(Int.self, forKey: .coinReward))
+            ?? (try? c.decode(Int.self, forKey: .rewardCoins))
+            ?? 0
+        self.rewardGenes = (try? c.decode(Int.self, forKey: .geneReward))
+            ?? (try? c.decode(Int.self, forKey: .rewardGenes))
+            ?? 0
+    }
 }
 
 public struct AchievementConfig: Decodable, Sendable {
@@ -560,12 +680,65 @@ public struct AchievementConfig: Decodable, Sendable {
     public let descZh: String
     public let descEn: String
     public let tiers: [AchievementTierConfig]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, category, metric, icon, iconKey
+        case titleZh, nameZh, titleEn, nameEn, descZh, descEn, tiers
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.category = try c.decode(String.self, forKey: .category)
+        self.metric = try c.decode(String.self, forKey: .metric)
+        self.icon = (try? c.decode(String.self, forKey: .iconKey))
+            ?? (try? c.decode(String.self, forKey: .icon))
+            ?? "UI_ICON_SCORE_TROPHY"
+        self.titleZh = (try? c.decode(String.self, forKey: .nameZh))
+            ?? (try? c.decode(String.self, forKey: .titleZh))
+            ?? ""
+        self.titleEn = (try? c.decode(String.self, forKey: .nameEn))
+            ?? (try? c.decode(String.self, forKey: .titleEn))
+            ?? ""
+        self.descZh = try c.decode(String.self, forKey: .descZh)
+        self.descEn = try c.decode(String.self, forKey: .descEn)
+        self.tiers = try c.decode([AchievementTierConfig].self, forKey: .tiers)
+    }
 }
 
 public struct AchievementsConfigSection: Decodable, Sendable {
     public let totalBudgetCoins: Int
     public let totalBudgetGenes: Int
     public let items: [AchievementConfig]
+
+    private enum CodingKeys: String, CodingKey {
+        case totalBudgetCoins, totalBudgetGenes, items
+    }
+
+    public init(items: [AchievementConfig]) {
+        self.items = items
+        self.totalBudgetCoins = items.reduce(0) { acc, a in
+            acc + a.tiers.reduce(0) { $0 + $1.rewardCoins }
+        }
+        self.totalBudgetGenes = items.reduce(0) { acc, a in
+            acc + a.tiers.reduce(0) { $0 + $1.rewardGenes }
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        if let single = try? decoder.singleValueContainer(),
+           let arrayItems = try? single.decode([AchievementConfig].self) {
+            self.init(items: arrayItems)
+            return
+        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedItems = try c.decode([AchievementConfig].self, forKey: .items)
+        self.items = decodedItems
+        self.totalBudgetCoins = (try? c.decode(Int.self, forKey: .totalBudgetCoins))
+            ?? decodedItems.reduce(0) { acc, a in acc + a.tiers.reduce(0) { $0 + $1.rewardCoins } }
+        self.totalBudgetGenes = (try? c.decode(Int.self, forKey: .totalBudgetGenes))
+            ?? decodedItems.reduce(0) { acc, a in acc + a.tiers.reduce(0) { $0 + $1.rewardGenes } }
+    }
 }
 
 public struct RetentionConfigTable: Decodable, Sendable {
@@ -594,6 +767,25 @@ public enum DomainConfigs {
         }
         if let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Resources/Assets") {
             return url
+        }
+        let sourceDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let devAssetURL = sourceDir
+            .appendingPathComponent("Resources")
+            .appendingPathComponent("Assets")
+            .appendingPathComponent("\(name).json")
+        if FileManager.default.fileExists(atPath: devAssetURL.path) {
+            return devAssetURL
+        }
+        let sharedConfigURL = sourceDir
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared")
+            .appendingPathComponent("configs")
+            .appendingPathComponent("\(name).json")
+        if FileManager.default.fileExists(atPath: sharedConfigURL.path) {
+            return sharedConfigURL
         }
         fatalError("[DomainConfigs] Missing bundled \(name).json. Run `npm run sync:ios` first.")
     }
