@@ -715,20 +715,16 @@ public struct AchievementsConfigSection: Decodable, Sendable {
         case totalBudgetCoins, totalBudgetGenes, items
     }
 
-    public init(items: [AchievementConfig]) {
-        self.items = items
-        self.totalBudgetCoins = items.reduce(0) { acc, a in
-            acc + a.tiers.reduce(0) { $0 + $1.rewardCoins }
-        }
-        self.totalBudgetGenes = items.reduce(0) { acc, a in
-            acc + a.tiers.reduce(0) { $0 + $1.rewardGenes }
-        }
-    }
-
     public init(from decoder: Decoder) throws {
         if let single = try? decoder.singleValueContainer(),
            let arrayItems = try? single.decode([AchievementConfig].self) {
-            self.init(items: arrayItems)
+            self.items = arrayItems
+            self.totalBudgetCoins = arrayItems.reduce(0) { acc, a in
+                acc + a.tiers.reduce(0) { $0 + $1.rewardCoins }
+            }
+            self.totalBudgetGenes = arrayItems.reduce(0) { acc, a in
+                acc + a.tiers.reduce(0) { $0 + $1.rewardGenes }
+            }
             return
         }
         let c = try decoder.container(keyedBy: CodingKeys.self)
