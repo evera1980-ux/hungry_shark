@@ -335,8 +335,8 @@ public final class OceanGameScene: SKScene {
     public override func update(_ currentTime: TimeInterval) {
         guard let vm = viewModel else { return }
 
-        // Pause background SpriteKit simulation & @Published mutations while the Evolution Atlas modal or any Ad is open
-        if vm.showEvolutionAtlas || GoogleAdMobManager.shared.isInFlight || GoogleAdMobManager.shared.isConnectingAd {
+        // Pause background SpriteKit simulation & @Published mutations while Evolution Atlas, Missions modal, or any Ad is open
+        if vm.showEvolutionAtlas || vm.showMissionsSheet || GoogleAdMobManager.shared.isInFlight || GoogleAdMobManager.shared.isConnectingAd {
             lastUpdateTime = 0
             vm.resetInputState()
             return
@@ -546,10 +546,12 @@ public final class OceanGameScene: SKScene {
         // Throttled ~18Hz HUD telemetry sync (decoupled from root ContentView) & async depth-band texture prewarm
         vm.syncTelemetryThrottled(timestamp: currentTime)
         SpriteAtlasManager.shared.prewarmDepthBandIfNeeded(worldY: sharkY)
+        let isStartupLoading = !SpriteAtlasManager.shared.isReady
+        let isModalOpen = vm.showEvolutionAtlas || vm.showMissionsSheet
         OceanAudioEngine.shared.updateAmbientDepth(
             worldY: sharkY,
-            isPlaying: vm.gameState == "playing" && !vm.showEvolutionAtlas,
-            isPaused: isPaused || vm.showEvolutionAtlas,
+            isPlaying: vm.gameState == "playing" && !isModalOpen && !isStartupLoading,
+            isPaused: isPaused || isModalOpen || isStartupLoading,
             gameState: vm.gameState,
             frenzyTimer: vm.frenzyActive ? vm.frenzyTimer : 0.0
         )

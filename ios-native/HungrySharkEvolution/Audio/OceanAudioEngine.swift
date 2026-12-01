@@ -222,15 +222,6 @@ public final class OceanAudioEngine {
         }
         guard let buf = buffers[themeKey] else { return }
 
-        if activeBgmThemeKey != themeKey || !bgmThemePlayer.isPlaying {
-            bgmThemePlayer.stop()
-            bgmThemePlayer.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
-            if engine.isRunning {
-                bgmThemePlayer.play()
-            }
-            activeBgmThemeKey = themeKey
-        }
-
         // Mirror Web src/game/audio.ts dynamic volume & depth attenuation
         let targetVol: Double
         if themeKey == "ABYSS_SONAR" {
@@ -243,7 +234,21 @@ public final class OceanAudioEngine {
         } else {
             targetVol = 0.76
         }
-        bgmThemePlayer.volume = Float(targetVol)
+
+        if activeBgmThemeKey != themeKey || !bgmThemePlayer.isPlaying {
+            bgmThemePlayer.volume = 0.0
+            bgmThemePlayer.stop()
+            bgmThemePlayer.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
+            if engine.isRunning {
+                bgmThemePlayer.play()
+            }
+            activeBgmThemeKey = themeKey
+            bgmThemePlayer.volume = Float(targetVol * 0.25)
+        } else {
+            let currentVol = Double(bgmThemePlayer.volume)
+            let smoothedVol = currentVol + (targetVol - currentVol) * 0.35
+            bgmThemePlayer.volume = Float(smoothedVol)
+        }
     }
 
     // MARK: - 4-Theme Adaptive Deep-Sea Sci-Fi Swimming & BGM Mixer (1:1 Parity with Web src/game/audio.ts)
@@ -931,18 +936,34 @@ public final class OceanAudioEngine {
         }
 
         // Master 2-pole Butterworth-style low-pass filter at theme cutoffHz + 45Hz high-pass DC/sub-rumble block + tanh soft-limiter
+        // Pre-warm filter states over the last 2048 samples of the loop so sample 0 is 100% phase/amplitude continuous with sample n-1 (zero initial or loop-boundary pop!)
         let masterAlpha = min(1.0, (2.0 * .pi * cutoffHz) / (sampleRate + 2.0 * .pi * cutoffHz))
         let hpAlpha = sampleRate / (sampleRate + 2.0 * .pi * 45.0)
         var lpState1 = 0.0
         var lpState2 = 0.0
         var hpPrevIn = 0.0
         var hpState = 0.0
+        let warmupCount = min(n, 2048)
+        for i in (n - warmupCount)..<n {
+            lpState1 += masterAlpha * (dry[i] - lpState1)
+            lpState2 += masterAlpha * (lpState1 - lpState2)
+            hpState = hpAlpha * (hpState + lpState2 - hpPrevIn)
+            hpPrevIn = lpState2
+        }
+        let fadeInSamples = max(1, Int((0.018 * sampleRate).rounded()))
         for i in 0..<n {
             lpState1 += masterAlpha * (dry[i] - lpState1)
             lpState2 += masterAlpha * (lpState1 - lpState2)
             hpState = hpAlpha * (hpState + lpState2 - hpPrevIn)
             hpPrevIn = lpState2
-            let softLimited = tanh(hpState * 0.92) * 0.80
+            var softLimited = tanh(hpState * 0.92) * 0.80
+            if i < fadeInSamples {
+                let u = Double(i) / Double(fadeInSamples)
+                softLimited *= (0.5 - 0.5 * cos(.pi * u))
+            } else if i >= n - fadeInSamples {
+                let u = Double(n - 1 - i) / Double(fadeInSamples)
+                softLimited *= (0.5 - 0.5 * cos(.pi * u))
+            }
             ch[i] = Float(softLimited)
         }
         return buf
