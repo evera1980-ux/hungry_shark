@@ -806,7 +806,7 @@ public final class GameViewModel: ObservableObject {
     public func syncDailyMissionsIfDateChanged() {
         let currentKey = GameRules.getLocalDateKey()
         if save.dailyMissions?.dateKey != currentKey {
-            save = GameRules.ensureRetentionStateInitialized(save: save, now: Date())
+            save = GameRules.ensureRetentionStateInitialized(save: save, dateKey: currentKey)
             persistSave()
         }
     }
