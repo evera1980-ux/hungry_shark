@@ -40,14 +40,14 @@ const MAX_SHARK_INDEX = TOTAL_SHARKS - 1;
 
 /**
  * 1:1 Parity with iOS EvolutionAtlasSheetView.swift Inertial & Viscous Damped Rotary Physics:
- * - Phase A (Free Inertial Glide): exponential viscous decay exp(-2.85 * dt) + subtle magnetic cogging
- * - Phase B (Critically Damped Detent Settling): spring stiffness = 38.0, damping = 12.3
+ * - Phase A (Free Inertial Glide): exponential viscous decay exp(-2.35 * dt) + subtle magnetic cogging
+ * - Phase B (Critically Damped Detent Settling): spring stiffness = 36.0, damping = 12.0
  */
-const WHEEL_VISCOUS_DECAY_LAMBDA = 2.85;
+const WHEEL_VISCOUS_DECAY_LAMBDA = 2.35;
 const WHEEL_PX_PER_SLOT = 88;
 const WHEEL_MAX_VELOCITY = 26;
-const WHEEL_SPRING_STIFFNESS = 38.0;
-const WHEEL_SPRING_DAMPING = 12.3;
+const WHEEL_SPRING_STIFFNESS = 36.0;
+const WHEEL_SPRING_DAMPING = 12.0;
 
 function clampIndex(idx: number): number {
   return Math.max(0, Math.min(MAX_SHARK_INDEX, Math.round(idx)));
@@ -225,7 +225,7 @@ export const SharkEvolutionAtlasModal: React.FC<
       if (!hasLockedTargetRef.current) {
         // Phase A: Free Inertial Glide with Viscous Exponential Damping
         const viscousDecay = Math.exp(-WHEEL_VISCOUS_DECAY_LAMBDA * dt);
-        const coggingTorque = -0.75 * Math.sin(2.0 * Math.PI * pos);
+        const coggingTorque = -0.65 * Math.sin(2.0 * Math.PI * pos);
         vel = vel * viscousDecay + coggingTorque * dt;
         pos += vel * dt;
 
@@ -239,8 +239,8 @@ export const SharkEvolutionAtlasModal: React.FC<
           targetSlotRef.current = MAX_SHARK_INDEX;
           hasLockedTargetRef.current = true;
           vel *= 0.35;
-        } else if (Math.abs(vel) <= 1.65) {
-          const projected = pos + vel * 0.22;
+        } else if (Math.abs(vel) <= 1.55) {
+          const projected = pos + vel * 0.24;
           targetSlotRef.current = clampIndex(projected);
           hasLockedTargetRef.current = true;
         }

@@ -59,6 +59,7 @@ import {
   claimDailyBonusChest,
   claimDailyMissionReward,
   ensureRetentionStateInitialized,
+  getLocalDateKey,
   getUnclaimedRetentionBadgeCount,
   refreshDailyMissionSlot,
 } from './game/retentionSystem';
@@ -132,6 +133,43 @@ export default function App() {
   const [showMissionsModal, setShowMissionsModal] = useState<boolean>(false);
   const showMissionsModalRef = useRef<boolean>(false);
   showMissionsModalRef.current = showMissionsModal;
+
+  // Auto-roll daily missions across local midnight (00:00) on modal open, tab focus, or periodic 30s tick
+  const syncDailyMissionsIfDateChanged = useCallback(() => {
+    const currentKey = getLocalDateKey();
+    if (metaSaveRef.current.dailyMissions?.dateKey !== currentKey) {
+      setMetaSave((prev) => {
+        if (prev.dailyMissions?.dateKey === currentKey) return prev;
+        const rolled = ensureRetentionStateInitialized(prev, currentKey);
+        metaSaveRef.current = rolled;
+        saveSharkMetaSave(rolled);
+        return rolled;
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (showMissionsModal) {
+      syncDailyMissionsIfDateChanged();
+    }
+  }, [showMissionsModal, syncDailyMissionsIfDateChanged]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        syncDailyMissionsIfDateChanged();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    const timerId = window.setInterval(syncDailyMissionsIfDateChanged, 30000);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.clearInterval(timerId);
+    };
+  }, [syncDailyMissionsIfDateChanged]);
 
   const [reviveOffered, setReviveOffered] = useState<boolean>(true);
   const [settlementDoubled, setSettlementDoubled] = useState<boolean>(false);

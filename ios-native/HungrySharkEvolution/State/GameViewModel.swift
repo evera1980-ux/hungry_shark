@@ -803,6 +803,14 @@ public final class GameViewModel: ObservableObject {
     }
 
     // MARK: - Daily Missions & Milestone Achievements Actions
+    public func syncDailyMissionsIfDateChanged() {
+        let currentKey = GameRules.getLocalDateKey()
+        if save.dailyMissions?.dateKey != currentKey {
+            save = GameRules.ensureRetentionStateInitialized(save: save, now: Date())
+            persistSave()
+        }
+    }
+
     public var unclaimedRetentionCount: Int {
         GameRules.getUnclaimedRetentionBadgeCount(save: save).totalReady
     }

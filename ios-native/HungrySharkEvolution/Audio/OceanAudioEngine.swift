@@ -237,7 +237,7 @@ public final class OceanAudioEngine {
             let depthRatio = min(1.0, max(0.0, (depthMeters - 2000.0) / 14000.0))
             targetVol = 0.72 - depthRatio * 0.12
         } else if themeKey == "GOLDEN_FRENZY" {
-            targetVol = 0.82
+            targetVol = 0.66
         } else if themeKey == "TITLE_OVERTURE" {
             targetVol = 0.68
         } else {
@@ -667,7 +667,7 @@ public final class OceanAudioEngine {
             ]
         case "GOLDEN_FRENZY":
             bpm = 136.0
-            cutoffHz = 4800.0
+            cutoffHz = 2650.0
             chords = [
                 [50, 57, 62, 65],
                 [46, 53, 58, 62],
@@ -762,10 +762,10 @@ public final class OceanAudioEngine {
             }
         }
 
-        let padVoiceGain = themeKey == "ABYSS_SONAR" ? 0.055 : (themeKey == "TITLE_OVERTURE" ? 0.060 : 0.048)
-        let bassPeak = themeKey == "GOLDEN_FRENZY" ? 0.16 : (themeKey == "ABYSS_SONAR" ? 0.21 : 0.15)
-        let bassWave = themeKey == "GOLDEN_FRENZY" ? 2 : 1
-        let bassHold = themeKey == "GOLDEN_FRENZY" ? stepDur * 0.92 : stepDur * 2.6
+        let padVoiceGain = themeKey == "ABYSS_SONAR" ? 0.055 : (themeKey == "TITLE_OVERTURE" ? 0.060 : (themeKey == "GOLDEN_FRENZY" ? 0.038 : 0.048))
+        // Warm triangle bass across all themes prevents harsh sawtooth speaker buzz on phone speakers
+        let bassWave = 1
+        let bassHold = themeKey == "GOLDEN_FRENZY" ? stepDur * 0.88 : stepDur * 2.6
 
         for bar in 0..<4 {
             let chord = chords[bar]
@@ -793,12 +793,14 @@ public final class OceanAudioEngine {
                 let bassMidi = basses[bar][step]
                 if bassMidi > 0 {
                     let bHz = midiToHz(bassMidi)
+                    let isFrenzyKickBeat = themeKey == "GOLDEN_FRENZY" && (step % 4 == 0)
+                    let stepBassPeak = themeKey == "GOLDEN_FRENZY" ? (isFrenzyKickBeat ? 0.068 : 0.118) : (themeKey == "ABYSS_SONAR" ? 0.21 : 0.15)
                     addVoice(
                         startTime: stepTime,
                         duration: bassHold,
                         startHz: bHz,
                         endHz: bHz,
-                        peakGain: bassPeak,
+                        peakGain: stepBassPeak,
                         endGain: 0.001,
                         attackDur: 0.018,
                         waveType: bassWave,
@@ -822,8 +824,8 @@ public final class OceanAudioEngine {
                             sendToDelay: true
                         )
                     } else {
-                        let aDur = themeKey == "GOLDEN_FRENZY" ? stepDur * 1.15 : stepDur * 1.95
-                        let aPeak = themeKey == "GOLDEN_FRENZY" ? 0.115 : 0.095
+                        let aDur = themeKey == "GOLDEN_FRENZY" ? stepDur * 1.12 : stepDur * 1.95
+                        let aPeak = themeKey == "GOLDEN_FRENZY" ? 0.088 : 0.095
                         let aWave = themeKey == "GOLDEN_FRENZY" ? 1 : 0
                         addVoice(
                             startTime: stepTime,
@@ -832,7 +834,7 @@ public final class OceanAudioEngine {
                             endHz: aHz,
                             peakGain: aPeak,
                             endGain: 0.0008,
-                            attackDur: 0.010,
+                            attackDur: 0.012,
                             waveType: aWave,
                             sendToDelay: true
                         )
@@ -845,11 +847,11 @@ public final class OceanAudioEngine {
                         addVoice(
                             startTime: stepTime,
                             duration: 0.12,
-                            startHz: 145.0,
-                            endHz: 38.0,
-                            peakGain: 0.24,
+                            startHz: 122.0,
+                            endHz: 42.0,
+                            peakGain: 0.155,
                             endGain: 0.001,
-                            attackDur: 0.003,
+                            attackDur: 0.006,
                             waveType: 0,
                             sendToDelay: false
                         )
@@ -858,12 +860,12 @@ public final class OceanAudioEngine {
                         addVoice(
                             startTime: stepTime,
                             duration: 0.035,
-                            startHz: 3200.0,
-                            endHz: 1400.0,
-                            peakGain: 0.045,
+                            startHz: 2100.0,
+                            endHz: 1100.0,
+                            peakGain: 0.024,
                             endGain: 0.0008,
-                            attackDur: 0.002,
-                            waveType: 1,
+                            attackDur: 0.003,
+                            waveType: 0,
                             sendToDelay: false
                         )
                     }
@@ -928,12 +930,20 @@ public final class OceanAudioEngine {
             }
         }
 
-        // Master 1-pole low-pass filter at theme cutoffHz
+        // Master 2-pole Butterworth-style low-pass filter at theme cutoffHz + 45Hz high-pass DC/sub-rumble block + tanh soft-limiter
         let masterAlpha = min(1.0, (2.0 * .pi * cutoffHz) / (sampleRate + 2.0 * .pi * cutoffHz))
-        var lpState = 0.0
+        let hpAlpha = sampleRate / (sampleRate + 2.0 * .pi * 45.0)
+        var lpState1 = 0.0
+        var lpState2 = 0.0
+        var hpPrevIn = 0.0
+        var hpState = 0.0
         for i in 0..<n {
-            lpState += masterAlpha * (dry[i] - lpState)
-            ch[i] = Float(max(-0.85, min(0.85, lpState * 0.85)))
+            lpState1 += masterAlpha * (dry[i] - lpState1)
+            lpState2 += masterAlpha * (lpState1 - lpState2)
+            hpState = hpAlpha * (hpState + lpState2 - hpPrevIn)
+            hpPrevIn = lpState2
+            let softLimited = tanh(hpState * 0.92) * 0.80
+            ch[i] = Float(softLimited)
         }
         return buf
     }

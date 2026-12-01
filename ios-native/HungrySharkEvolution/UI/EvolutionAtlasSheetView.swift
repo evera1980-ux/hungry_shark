@@ -7,6 +7,11 @@ public struct EvolutionAtlasSheetView: View {
     @ObservedObject var vm: GameViewModel
     @ObservedObject private var atlasManager = SpriteAtlasManager.shared
 
+    private struct TouchHistorySample {
+        let wheelPos: Double
+        let timeSec: TimeInterval
+    }
+
     @State private var selectedSharkId: String = "g1_c1_reef_pup"
     @State private var wheelPosition: Double = 0.0
     @State private var wheelTarget: Double = 0.0
@@ -14,9 +19,13 @@ public struct EvolutionAtlasSheetView: View {
     @State private var hasLockedTarget: Bool = true
     @State private var isDraggingWheel: Bool = false
     @State private var dragStartWheelPos: Double = 0.0
+    @State private var dragStartTime: TimeInterval = 0.0
+    @State private var dragInheritedVel: Double = 0.0
+    @State private var dragSamples: [TouchHistorySample] = []
     @State private var lastDragTranslationX: CGFloat = 0.0
     @State private var lastDragSampleTime: TimeInterval = 0.0
     @State private var lastPhysicsTimestamp: TimeInterval = 0.0
+    @State private var lastDetentIndex: Int = 0
 
     public init(vm: GameViewModel) {
         self._vm = ObservedObject(wrappedValue: vm)
@@ -136,6 +145,8 @@ public struct EvolutionAtlasSheetView: View {
                     wheelPosition = Double(idx)
                     wheelTarget = Double(idx)
                     wheelVelocity = 0.0
+                    hasLockedTarget = true
+                    lastDetentIndex = idx
                 }
             }
         }
@@ -276,14 +287,17 @@ public struct EvolutionAtlasSheetView: View {
 
             // 120Hz Continuous Rotary Wheel inside Pedestal
             TimelineView(.animation) { context in
-                let _ = stepWheelPhysics(now: context.date.timeIntervalSinceReferenceDate)
-                rotaryDialStage(dialW: stageW, dialH: stageH, now: context.date.timeIntervalSinceReferenceDate)
+                let now = context.date.timeIntervalSinceReferenceDate
+                rotaryDialStage(dialW: stageW, dialH: stageH, now: now)
+                    .onChange(of: context.date) { newDate in
+                        stepWheelPhysics(now: newDate.timeIntervalSinceReferenceDate)
+                    }
             }
             .frame(width: stageW, height: stageH)
             .clipped()
             .contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 3)
+                DragGesture(minimumDistance: 2)
                     .onChanged { value in
                         let now = Date().timeIntervalSinceReferenceDate
                         let pxPerSlot: Double = 88.0
@@ -291,8 +305,11 @@ public struct EvolutionAtlasSheetView: View {
                             isDraggingWheel = true
                             hasLockedTarget = false
                             dragStartWheelPos = wheelPosition
+                            dragStartTime = now
+                            dragInheritedVel = abs(wheelVelocity) > 1.8 ? wheelVelocity : 0.0
                             lastDragTranslationX = value.translation.width
                             lastDragSampleTime = now
+                            dragSamples = [TouchHistorySample(wheelPos: wheelPosition, timeSec: now)]
                         }
                         let dx = value.translation.width
                         let stepDeltaPx = Double(dx - lastDragTranslationX)
@@ -311,33 +328,66 @@ public struct EvolutionAtlasSheetView: View {
                             boundedPos = rawPos
                         }
 
-                        // Viscous drag follow + smoothed velocity EMA
-                        let instantVel = (-stepDeltaPx / pxPerSlot) / dtSample
-                        wheelVelocity = wheelVelocity * 0.35 + instantVel * 0.65
-                        wheelPosition = wheelPosition + (boundedPos - wheelPosition) * 0.82
-                        wheelTarget = max(0.0, min(maxIndex, boundedPos))
-
-                        let snappedIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
-                        let candidateId = allForms[snappedIdx].id
-                        if candidateId != selectedSharkId {
-                            selectedSharkId = candidateId
-                            vm.playUiTick()
-                            atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
+                        dragSamples.append(TouchHistorySample(wheelPos: boundedPos, timeSec: now))
+                        while dragSamples.count > 10 && (now - dragSamples[0].timeSec) > 0.12 {
+                            dragSamples.removeFirst()
                         }
+
+                        // Viscous drag follow + smoothed velocity EMA (1:1 with Web SharkEvolutionAtlasModal.tsx)
+                        let instantVel = (-stepDeltaPx / pxPerSlot) / dtSample
+                        let smoothedVel = wheelVelocity * 0.35 + instantVel * 0.65
+                        let displayPos = wheelPosition + (boundedPos - wheelPosition) * 0.82
+                        wheelVelocity = smoothedVel
+                        wheelPosition = displayPos
+                        wheelTarget = max(0.0, min(maxIndex, displayPos))
+
+                        fireDetentTickIfCrossed(newPos: displayPos, currentVel: smoothedVel)
                     }
                     .onEnded { value in
+                        let now = Date().timeIntervalSinceReferenceDate
                         isDraggingWheel = false
+                        lastPhysicsTimestamp = now
                         let pxPerSlot: Double = 88.0
                         let maxIndex = Double(max(0, allForms.count - 1))
+
+                        // 1. Sampled velocity over the 28ms..95ms pre-lift window (ignores 10-20ms capacitive lift pause)
+                        let latest = dragSamples.last ?? TouchHistorySample(wheelPos: wheelPosition, timeSec: now)
+                        let pauseBeforeLiftSec = now - latest.timeSec
+                        var releaseVel: Double = 0.0
+
+                        if pauseBeforeLiftSec < 0.095 && dragSamples.count >= 2 {
+                            var anchor = dragSamples[0]
+                            for idx in stride(from: dragSamples.count - 2, through: 0, by: -1) {
+                                let ageSec = latest.timeSec - dragSamples[idx].timeSec
+                                anchor = dragSamples[idx]
+                                if ageSec >= 0.028 { break }
+                            }
+                            let windowSec = latest.timeSec - anchor.timeSec
+                            if windowSec >= 0.005 {
+                                let sampledVel = (latest.wheelPos - anchor.wheelPos) / windowSec
+                                releaseVel = wheelVelocity * 0.45 + sampledVel * 0.55
+                            }
+                        }
+
+                        // 2. Blend with iOS UIKit/SwiftUI gesture velocity prediction fallback
                         let predictedDx = Double(value.predictedEndTranslation.width - value.translation.width)
-                        let predictedVel = (-predictedDx / pxPerSlot) * 2.4
-                        let releaseVel = max(-26.0, min(26.0, wheelVelocity * 0.55 + predictedVel * 0.45))
+                        let predictedVel = (-predictedDx / pxPerSlot) * 2.35
+                        if abs(predictedVel) > abs(releaseVel) {
+                            releaseVel = releaseVel * 0.45 + predictedVel * 0.55
+                        }
+
+                        // 3. Momentum stacking on rapid consecutive flicks in the same direction
+                        let gestureDurationSec = now - dragStartTime
+                        if gestureDurationSec < 0.26 && abs(releaseVel) > 2.0 && (releaseVel * dragInheritedVel) > 0 {
+                            releaseVel += dragInheritedVel * 0.65
+                        }
+                        releaseVel = max(-26.0, min(26.0, releaseVel))
 
                         if wheelPosition < 0.0 || wheelPosition > maxIndex {
                             let clampedIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
                             wheelVelocity = releaseVel * 0.35
                             snapWheel(toIndex: clampedIdx)
-                        } else if abs(releaseVel) > 1.35 {
+                        } else if abs(releaseVel) > 1.25 {
                             wheelVelocity = releaseVel
                             hasLockedTarget = false
                         } else {
@@ -931,17 +981,30 @@ public struct EvolutionAtlasSheetView: View {
         .frame(height: 29)
     }
 
-    // MARK: - 120Hz Inertial & Viscous Damped Wheel Physics Helpers
+    // MARK: - 120Hz Inertial & Viscous Damped Wheel Physics Helpers (1:1 Parity with Web SharkEvolutionAtlasModal.tsx)
+    private func fireDetentTickIfCrossed(newPos: Double, currentVel: Double) {
+        let clampedIdx = max(0, min(allForms.count - 1, Int(round(newPos))))
+        if clampedIdx != lastDetentIndex {
+            lastDetentIndex = clampedIdx
+            let speedNorm = min(1.5, max(0.2, abs(currentVel) / 14.0))
+            if vm.save.soundEnabled {
+                OceanAudioEngine.shared.playWheelDetentTick(speedRatio: speedNorm)
+            }
+            HapticFeedbackManager.shared.playLight(minInterval: 0.025)
+        }
+        let candidateId = allForms[clampedIdx].id
+        if candidateId != selectedSharkId {
+            selectedSharkId = candidateId
+            atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
+        }
+    }
+
     private func snapWheel(toIndex targetIdx: Int) {
         let clamped = max(0, min(allForms.count - 1, targetIdx))
         wheelTarget = Double(clamped)
         hasLockedTarget = true
-        let candidateId = allForms[clamped].id
-        if candidateId != selectedSharkId {
-            selectedSharkId = candidateId
-            vm.playUiTick()
-        }
-        atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
+        lastPhysicsTimestamp = Date().timeIntervalSinceReferenceDate
+        fireDetentTickIfCrossed(newPos: Double(clamped), currentVel: max(0.4, abs(wheelVelocity)))
     }
 
     @discardableResult
@@ -957,9 +1020,9 @@ public struct EvolutionAtlasSheetView: View {
         let maxIndex = Double(max(0, allForms.count - 1))
 
         if !hasLockedTarget {
-            // Phase A: Free Inertial Glide with Viscous Exponential Damping
-            let viscousDecay = exp(-2.85 * dt)
-            let coggingTorque = -0.75 * sin(2.0 * .pi * wheelPosition)
+            // Phase A: Free Inertial Glide with Viscous Exponential Damping (matches Web WHEEL_VISCOUS_DECAY_LAMBDA)
+            let viscousDecay = exp(-2.35 * dt)
+            let coggingTorque = -0.65 * sin(2.0 * .pi * wheelPosition)
             wheelVelocity = wheelVelocity * viscousDecay + coggingTorque * dt
             wheelPosition += wheelVelocity * dt
 
@@ -974,8 +1037,8 @@ public struct EvolutionAtlasSheetView: View {
                 wheelTarget = maxIndex
                 hasLockedTarget = true
                 wheelVelocity *= 0.35
-            } else if abs(wheelVelocity) <= 1.65 {
-                let projected = wheelPosition + wheelVelocity * 0.22
+            } else if abs(wheelVelocity) <= 1.55 {
+                let projected = wheelPosition + wheelVelocity * 0.24
                 let snapIdx = max(0, min(allForms.count - 1, Int(round(projected))))
                 wheelTarget = Double(snapIdx)
                 hasLockedTarget = true
@@ -984,24 +1047,21 @@ public struct EvolutionAtlasSheetView: View {
             // Phase B: Critically Damped Magnetic Detent Settling
             let displacement = wheelTarget - wheelPosition
             if abs(displacement) < 0.0015 && abs(wheelVelocity) < 0.01 {
-                if wheelPosition != wheelTarget { wheelPosition = wheelTarget }
+                if wheelPosition != wheelTarget {
+                    wheelPosition = wheelTarget
+                    fireDetentTickIfCrossed(newPos: wheelPosition, currentVel: 0.35)
+                }
                 wheelVelocity = 0.0
                 return false
             }
-            let stiffness = 38.0
-            let damping = 12.3
+            let stiffness = 36.0
+            let damping = 12.0
             let accel = displacement * stiffness - wheelVelocity * damping
             wheelVelocity += accel * dt
             wheelPosition += wheelVelocity * dt
         }
 
-        let currentCenterIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
-        let candidateId = allForms[currentCenterIdx].id
-        if candidateId != selectedSharkId {
-            selectedSharkId = candidateId
-            vm.playUiTick()
-            atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
-        }
+        fireDetentTickIfCrossed(newPos: wheelPosition, currentVel: wheelVelocity)
         return true
     }
 }

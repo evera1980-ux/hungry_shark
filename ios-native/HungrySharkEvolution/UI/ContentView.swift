@@ -68,6 +68,7 @@ public struct ContentView: View {
             if shown {
                 joystickResetToken &+= 1
                 vm.resetInputState()
+                vm.syncDailyMissionsIfDateChanged()
             }
         }
         .onChange(of: adManager.isInFlight) { inFlight in
@@ -122,6 +123,7 @@ public struct ContentView: View {
     }
 
     private func handleAppBecameActive() {
+        vm.syncDailyMissionsIfDateChanged()
         scene.resetFrameClock()
         if !adManager.isInFlight && !adManager.isConnectingAd {
             scene.isPaused = false

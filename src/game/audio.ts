@@ -49,7 +49,7 @@ export const BGM_THEME_META: Record<BgmThemeId, BgmThemeMeta> = {
     nameEn: 'Golden Overdrive Frenzy',
     subtitleZh: '狂暴状态 · 高能电子鼓点与赛博猎杀琶音',
     subtitleEn: 'Frenzy Mode · High-Octane Cyber Beats & Lead Arp',
-    filterCutoffHz: 4800,
+    filterCutoffHz: 2650,
   },
 };
 
@@ -257,7 +257,7 @@ class SoundSystem {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(2400, ctx.currentTime);
-    filter.Q.setValueAtTime(1.15, ctx.currentTime);
+    filter.Q.setValueAtTime(0.707, ctx.currentTime);
 
     // Underwater Stereo Echo Network
     const delay = ctx.createDelay(1.0);
@@ -355,7 +355,7 @@ class SoundSystem {
 
       const targetMasterVol =
         this.bgmActiveTheme === 'GOLDEN_FRENZY'
-          ? 0.24
+          ? 0.185
           : this.bgmActiveTheme === 'TITLE_OVERTURE'
           ? 0.18
           : 0.21;
@@ -379,7 +379,7 @@ class SoundSystem {
     if (this.bgmMasterGain) {
       const targetVol =
         this.bgmActiveTheme === 'GOLDEN_FRENZY'
-          ? 0.24
+          ? 0.185
           : this.bgmActiveTheme === 'TITLE_OVERTURE'
           ? 0.18
           : 0.21;
@@ -467,16 +467,23 @@ class SoundSystem {
       this.schedulePadChord(ctx, chord, time, padDur, theme);
     }
 
-    // 2. Sub-Bass Pulse / Cyber Acid Bassline
+    // 2. Sub-Bass Pulse / Cyber Bassline (sidechain-ducked on kick downbeats in GOLDEN_FRENZY)
     const bassMidi = THEME_BASS_PATTERNS[theme][barIdx % 4][stepIdx];
     if (bassMidi > 0) {
       const bassDur =
         theme === 'GOLDEN_FRENZY'
-          ? stepDur * 0.9
+          ? stepDur * 0.88
           : theme === 'SHALLOW_CRUISE'
           ? stepDur * 2.2
           : stepDur * 4.8;
-      this.scheduleSubBassNote(ctx, midiToHz(bassMidi), time, bassDur, theme);
+      this.scheduleSubBassNote(
+        ctx,
+        midiToHz(bassMidi),
+        time,
+        bassDur,
+        theme,
+        stepIdx
+      );
     }
 
     // 3. Melodic Arpeggio / Crystal Marimba / Deep Sonar Ping
@@ -508,6 +515,8 @@ class SoundSystem {
         ? 0.055
         : theme === 'TITLE_OVERTURE'
         ? 0.06
+        : theme === 'GOLDEN_FRENZY'
+        ? 0.038
         : 0.048;
 
     for (let i = 0; i < midiNotes.length; i++) {
@@ -536,17 +545,22 @@ class SoundSystem {
     freqHz: number,
     time: number,
     duration: number,
-    theme: BgmThemeId
+    theme: BgmThemeId,
+    stepIdx: number = 0
   ): void {
     if (!this.bgmFilter) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = theme === 'GOLDEN_FRENZY' ? 'sawtooth' : 'triangle';
+    // Warm triangle bass across all themes prevents harsh sawtooth speaker buzz on phone speakers
+    osc.type = 'triangle';
     osc.frequency.setValueAtTime(freqHz, time);
 
+    const isFrenzyKickBeat = theme === 'GOLDEN_FRENZY' && stepIdx % 4 === 0;
     const peak =
       theme === 'GOLDEN_FRENZY'
-        ? 0.16
+        ? isFrenzyKickBeat
+          ? 0.068
+          : 0.118
         : theme === 'ABYSS_SONAR'
         ? 0.21
         : 0.15;
@@ -586,13 +600,13 @@ class SoundSystem {
     }
 
     const dur =
-      theme === 'GOLDEN_FRENZY' ? stepDur * 1.15 : stepDur * 1.95;
+      theme === 'GOLDEN_FRENZY' ? stepDur * 1.12 : stepDur * 1.95;
     osc.type = theme === 'GOLDEN_FRENZY' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(freqHz, time);
 
-    const peak = theme === 'GOLDEN_FRENZY' ? 0.115 : 0.095;
+    const peak = theme === 'GOLDEN_FRENZY' ? 0.088 : 0.095;
     gain.gain.setValueAtTime(0.0005, time);
-    gain.gain.linearRampToValueAtTime(peak, time + 0.01);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0008, time + dur);
 
     osc.connect(gain);
@@ -610,27 +624,29 @@ class SoundSystem {
     if (!this.bgmFilter) return;
 
     if (theme === 'GOLDEN_FRENZY') {
-      // Four-on-the-floor punchy kick on 0, 4, 8, 12
+      // Smooth hydro-electronic four-on-the-floor kick on 0, 4, 8, 12 (6ms soft attack avoids speaker click/clipping)
       if (stepIdx % 4 === 0) {
         const kick = ctx.createOscillator();
         const kGain = ctx.createGain();
         kick.type = 'sine';
-        kick.frequency.setValueAtTime(145, time);
-        kick.frequency.exponentialRampToValueAtTime(38, time + 0.11);
-        kGain.gain.setValueAtTime(0.24, time);
+        kick.frequency.setValueAtTime(122, time);
+        kick.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+        kGain.gain.setValueAtTime(0.001, time);
+        kGain.gain.linearRampToValueAtTime(0.155, time + 0.006);
         kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
         kick.connect(kGain);
         kGain.connect(this.bgmFilter);
         this.startAndCleanupNode(kick, kGain, time, time + 0.13);
       }
-      // Off-beat high-hat metallic tick
+      // Off-beat silky high-hat shimmer (soft sine sweep 2100Hz -> 1100Hz)
       if (stepIdx % 2 === 1) {
         const hat = ctx.createOscillator();
         const hGain = ctx.createGain();
-        hat.type = 'triangle';
-        hat.frequency.setValueAtTime(3200, time);
-        hat.frequency.exponentialRampToValueAtTime(1400, time + 0.03);
-        hGain.gain.setValueAtTime(0.045, time);
+        hat.type = 'sine';
+        hat.frequency.setValueAtTime(2100, time);
+        hat.frequency.exponentialRampToValueAtTime(1100, time + 0.03);
+        hGain.gain.setValueAtTime(0.0008, time);
+        hGain.gain.linearRampToValueAtTime(0.024, time + 0.003);
         hGain.gain.exponentialRampToValueAtTime(0.0008, time + 0.035);
         hat.connect(hGain);
         hGain.connect(this.bgmFilter);
