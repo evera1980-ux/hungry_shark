@@ -11,9 +11,11 @@ public struct EvolutionAtlasSheetView: View {
     @State private var wheelPosition: Double = 0.0
     @State private var wheelTarget: Double = 0.0
     @State private var wheelVelocity: Double = 0.0
+    @State private var hasLockedTarget: Bool = true
     @State private var isDraggingWheel: Bool = false
     @State private var dragStartWheelPos: Double = 0.0
     @State private var lastDragTranslationX: CGFloat = 0.0
+    @State private var lastDragSampleTime: TimeInterval = 0.0
     @State private var lastPhysicsTimestamp: TimeInterval = 0.0
 
     public init(vm: GameViewModel) {
@@ -283,34 +285,66 @@ public struct EvolutionAtlasSheetView: View {
             .gesture(
                 DragGesture(minimumDistance: 3)
                     .onChanged { value in
+                        let now = Date().timeIntervalSinceReferenceDate
+                        let pxPerSlot: Double = 88.0
                         if !isDraggingWheel {
                             isDraggingWheel = true
+                            hasLockedTarget = false
                             dragStartWheelPos = wheelPosition
                             lastDragTranslationX = value.translation.width
-                            wheelVelocity = 0.0
+                            lastDragSampleTime = now
                         }
                         let dx = value.translation.width
-                        let stepDelta = Double(dx - lastDragTranslationX)
+                        let stepDeltaPx = Double(dx - lastDragTranslationX)
+                        let dtSample = max(0.004, min(0.08, now - lastDragSampleTime))
                         lastDragTranslationX = dx
-                        let nextPos = max(0.0, min(Double(allForms.count - 1), dragStartWheelPos - Double(dx) / 76.0))
-                        wheelPosition = nextPos
-                        wheelTarget = nextPos
-                        wheelVelocity = -stepDelta / 76.0 * 44.0
+                        lastDragSampleTime = now
 
-                        let snappedIdx = max(0, min(allForms.count - 1, Int(round(nextPos))))
+                        let maxIndex = Double(max(0, allForms.count - 1))
+                        let rawPos = dragStartWheelPos - Double(dx) / pxPerSlot
+                        let boundedPos: Double
+                        if rawPos < 0.0 {
+                            boundedPos = -pow(-rawPos, 0.72) * 0.36
+                        } else if rawPos > maxIndex {
+                            boundedPos = maxIndex + pow(rawPos - maxIndex, 0.72) * 0.36
+                        } else {
+                            boundedPos = rawPos
+                        }
+
+                        // Viscous drag follow + smoothed velocity EMA
+                        let instantVel = (-stepDeltaPx / pxPerSlot) / dtSample
+                        wheelVelocity = wheelVelocity * 0.35 + instantVel * 0.65
+                        wheelPosition = wheelPosition + (boundedPos - wheelPosition) * 0.82
+                        wheelTarget = max(0.0, min(maxIndex, boundedPos))
+
+                        let snappedIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
                         let candidateId = allForms[snappedIdx].id
                         if candidateId != selectedSharkId {
                             selectedSharkId = candidateId
                             vm.playUiTick()
+                            atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
                         }
                     }
                     .onEnded { value in
                         isDraggingWheel = false
-                        let predictedDx = value.predictedEndTranslation.width - value.translation.width
-                        let flingIndexOffset = -Double(predictedDx) / 96.0
-                        let rawTarget = wheelPosition + max(-5.0, min(5.0, flingIndexOffset))
-                        let clampedIdx = max(0, min(allForms.count - 1, Int(round(rawTarget))))
-                        snapWheel(toIndex: clampedIdx)
+                        let pxPerSlot: Double = 88.0
+                        let maxIndex = Double(max(0, allForms.count - 1))
+                        let predictedDx = Double(value.predictedEndTranslation.width - value.translation.width)
+                        let predictedVel = (-predictedDx / pxPerSlot) * 2.4
+                        let releaseVel = max(-26.0, min(26.0, wheelVelocity * 0.55 + predictedVel * 0.45))
+
+                        if wheelPosition < 0.0 || wheelPosition > maxIndex {
+                            let clampedIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
+                            wheelVelocity = releaseVel * 0.35
+                            snapWheel(toIndex: clampedIdx)
+                        } else if abs(releaseVel) > 1.35 {
+                            wheelVelocity = releaseVel
+                            hasLockedTarget = false
+                        } else {
+                            let clampedIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
+                            wheelVelocity = releaseVel
+                            snapWheel(toIndex: clampedIdx)
+                        }
                     }
             )
 
@@ -380,39 +414,6 @@ public struct EvolutionAtlasSheetView: View {
                 .padding(.top, 7)
 
                 Spacer()
-
-                // Bottom Generation Scrubber Bar (G1..G6)
-                HStack(spacing: 4) {
-                    ForEach(1...6, id: \.self) { gen in
-                        let isCurGen = form.generation == gen
-                        Button {
-                            let targetIdx = (gen - 1) * 8 + form.col
-                            if allForms.indices.contains(targetIdx) {
-                                snapWheel(toIndex: targetIdx)
-                            }
-                        } label: {
-                            Text("G\(gen)")
-                                .font(.system(size: 9, weight: .black, design: .monospaced))
-                                .foregroundColor(isCurGen ? Color(hex: "281202") : Color.cyan.opacity(0.85))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 20)
-                                .background(
-                                    ZStack {
-                                        if isCurGen {
-                                            BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
-                                        } else {
-                                            RoundedRectangle(cornerRadius: 5)
-                                                .fill(Color(red: 3/255, green: 12/255, blue: 28/255).opacity(0.85))
-                                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.cyan.opacity(0.28), lineWidth: 1))
-                                        }
-                                    }
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 7)
             }
             .frame(width: stageW, height: stageH)
         }
@@ -443,11 +444,11 @@ public struct EvolutionAtlasSheetView: View {
             .background(Capsule().fill(bg))
     }
 
-    // MARK: - 120Hz Continuous Rotary Wheel Inside Pedestal
+    // MARK: - 120Hz Continuous Rotary Wheel Inside Pedestal (Wide Spacing, Minimal Occlusion)
     private func rotaryDialStage(dialW: CGFloat, dialH: CGFloat, now: TimeInterval) -> some View {
         let centerX = dialW * 0.50
-        let centerY = dialH * 0.50
-        let maxHalfSpan = min(152.0, dialW * 0.39)
+        let centerY = dialH * 0.55
+        let maxHalfSpan = dialW * 0.455
         let centerIdx = Int(round(wheelPosition))
         let minIdx = max(0, centerIdx - 3)
         let maxIdx = min(allForms.count - 1, centerIdx + 3)
@@ -460,25 +461,27 @@ public struct EvolutionAtlasSheetView: View {
                 let itemForm = allForms[idx]
                 let offset = Double(idx) - wheelPosition
                 let absOff = abs(offset)
-                if absOff <= 2.85 {
-                    let norm = max(-1.0, min(1.0, offset / 2.6))
-                    let angleRad = norm * (.pi * 0.44)
+                if absOff <= 2.25 {
+                    let norm = max(-1.0, min(1.0, offset / 1.72))
+                    let angleRad = norm * (.pi * 0.48)
                     let xPos = centerX + CGFloat(sin(angleRad)) * maxHalfSpan
                     let depthCos = CGFloat(cos(angleRad))
-                    let yArc = centerY - (1.0 - depthCos) * min(24.0, dialH * 0.09) + CGFloat(sin(now * 2.5 + Double(idx))) * (absOff < 0.35 ? 3.5 : 1.0)
-                    let scale = max(0.30, 1.0 - CGFloat(absOff) * 0.25)
-                    let opacity = max(0.14, 1.0 - Double(absOff) * 0.32)
+                    let yArc = centerY - (1.0 - depthCos) * min(32.0, dialH * 0.115) + CGFloat(sin(now * 2.5 + Double(idx))) * (absOff < 0.35 ? 3.5 : 1.0)
+                    let primaryDrop = min(1.0, absOff) * 0.44
+                    let secondaryDrop = max(0.0, absOff - 1.0) * 0.18
+                    let scale = max(0.32, 1.0 - CGFloat(primaryDrop + secondaryDrop))
+                    let opacity = max(0.14, 1.0 - min(1.0, absOff) * 0.38 - max(0.0, absOff - 1.0) * 0.36)
 
                     let itemUnlocked = vm.save.unlockedSharkIds.contains(itemForm.id)
                     let itemCheck = GameRules.evaluateSharkUnlock(form: itemForm, save: vm.save)
                     let isCenter = absOff < 0.38
-                    let baseSpriteW = min(dialW * 0.56, dialH * 0.72)
+                    let baseSpriteW = min(dialW * 0.48, dialH * 0.64)
 
                     ZStack {
                         SharkPreviewView(
                             form: itemForm,
                             width: baseSpriteW,
-                            height: baseSpriteW * 0.56,
+                            height: baseSpriteW * 0.54,
                             locked: !itemUnlocked && !itemCheck.canUnlockNow
                         )
                         .shadow(
@@ -928,10 +931,11 @@ public struct EvolutionAtlasSheetView: View {
         .frame(height: 29)
     }
 
-    // MARK: - 120Hz Wheel Physics Helpers
+    // MARK: - 120Hz Inertial & Viscous Damped Wheel Physics Helpers
     private func snapWheel(toIndex targetIdx: Int) {
         let clamped = max(0, min(allForms.count - 1, targetIdx))
         wheelTarget = Double(clamped)
+        hasLockedTarget = true
         let candidateId = allForms[clamped].id
         if candidateId != selectedSharkId {
             selectedSharkId = candidateId
@@ -946,18 +950,58 @@ public struct EvolutionAtlasSheetView: View {
             lastPhysicsTimestamp = now
             return false
         }
-        let dt = min(0.05, max(0.001, now - lastPhysicsTimestamp))
+        let dt = min(0.045, max(0.001, now - lastPhysicsTimestamp))
         lastPhysicsTimestamp = now
         guard !isDraggingWheel else { return false }
 
-        let displacement = wheelTarget - wheelPosition
-        if abs(displacement) < 0.0015 && abs(wheelVelocity) < 0.008 {
-            if wheelPosition != wheelTarget { wheelPosition = wheelTarget }
-            return false
+        let maxIndex = Double(max(0, allForms.count - 1))
+
+        if !hasLockedTarget {
+            // Phase A: Free Inertial Glide with Viscous Exponential Damping
+            let viscousDecay = exp(-2.85 * dt)
+            let coggingTorque = -0.75 * sin(2.0 * .pi * wheelPosition)
+            wheelVelocity = wheelVelocity * viscousDecay + coggingTorque * dt
+            wheelPosition += wheelVelocity * dt
+
+            // Boundary check during free glide
+            if wheelPosition <= 0.0 {
+                wheelPosition = max(-0.28, wheelPosition)
+                wheelTarget = 0.0
+                hasLockedTarget = true
+                wheelVelocity *= 0.35
+            } else if wheelPosition >= maxIndex {
+                wheelPosition = min(maxIndex + 0.28, wheelPosition)
+                wheelTarget = maxIndex
+                hasLockedTarget = true
+                wheelVelocity *= 0.35
+            } else if abs(wheelVelocity) <= 1.65 {
+                let projected = wheelPosition + wheelVelocity * 0.22
+                let snapIdx = max(0, min(allForms.count - 1, Int(round(projected))))
+                wheelTarget = Double(snapIdx)
+                hasLockedTarget = true
+            }
+        } else {
+            // Phase B: Critically Damped Magnetic Detent Settling
+            let displacement = wheelTarget - wheelPosition
+            if abs(displacement) < 0.0015 && abs(wheelVelocity) < 0.01 {
+                if wheelPosition != wheelTarget { wheelPosition = wheelTarget }
+                wheelVelocity = 0.0
+                return false
+            }
+            let stiffness = 38.0
+            let damping = 12.3
+            let accel = displacement * stiffness - wheelVelocity * damping
+            wheelVelocity += accel * dt
+            wheelPosition += wheelVelocity * dt
         }
-        let springForce = displacement * 28.0
-        wheelVelocity = (wheelVelocity + springForce * dt) * exp(-10.5 * dt)
-        wheelPosition += wheelVelocity * dt
+
+        let currentCenterIdx = max(0, min(allForms.count - 1, Int(round(wheelPosition))))
+        let candidateId = allForms[currentCenterIdx].id
+        if candidateId != selectedSharkId {
+            selectedSharkId = candidateId
+            vm.playUiTick()
+            atlasManager.prewarmSharkWindow(selectedSharkId: candidateId)
+        }
         return true
     }
 }

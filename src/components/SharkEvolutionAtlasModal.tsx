@@ -36,28 +36,21 @@ interface SharkEvolutionAtlasModalProps {
 }
 
 const TOTAL_SHARKS = SHARK_EVOLUTION_FORMS.length; // 48
-const ARC_OFFSETS = [-4, -3, -2, -1, 0, 1, 2, 3, 4] as const;
+const MAX_SHARK_INDEX = TOTAL_SHARKS - 1;
 
 /**
- * iPhone Alarm Clock (UIPickerView) Drum Physics Constants:
- * - UIKit UIScrollViewDecelerationRateNormal = 0.998/ms (~2.00 s^-1)
- * - UIPickerView drum with magnetic detent ratchet = 0.9978/ms (lambda = 2.20 s^-1)
- * - Natural stopping distance for release velocity v0 (slots/s): delta = v0 / IPHONE_PICKER_DECEL_LAMBDA
+ * 1:1 Parity with iOS EvolutionAtlasSheetView.swift Inertial & Viscous Damped Rotary Physics:
+ * - Phase A (Free Inertial Glide): exponential viscous decay exp(-2.85 * dt) + subtle magnetic cogging
+ * - Phase B (Critically Damped Detent Settling): spring stiffness = 38.0, damping = 12.3
  */
-const IPHONE_PICKER_DECEL_LAMBDA = 2.2;
-const IPHONE_PICKER_PX_PER_SLOT = 48; // 48px drag = 1 shark slot (matches iPhone 44-48pt picker row pitch)
-const IPHONE_PICKER_MAX_VELOCITY = 38; // max slots/sec on multi-flick momentum stacking
+const WHEEL_VISCOUS_DECAY_LAMBDA = 2.85;
+const WHEEL_PX_PER_SLOT = 88;
+const WHEEL_MAX_VELOCITY = 26;
+const WHEEL_SPRING_STIFFNESS = 38.0;
+const WHEEL_SPRING_DAMPING = 12.3;
 
-function wrapIndex(idx: number): number {
-  return ((idx % TOTAL_SHARKS) + TOTAL_SHARKS) % TOTAL_SHARKS;
-}
-
-/** Shortest signed distance on the 48-shark ring from current wrapped index to target index */
-function shortestRingDelta(fromIdx: number, toIdx: number): number {
-  let d = wrapIndex(toIdx) - wrapIndex(fromIdx);
-  if (d > TOTAL_SHARKS / 2) d -= TOTAL_SHARKS;
-  if (d < -TOTAL_SHARKS / 2) d += TOTAL_SHARKS;
-  return d;
+function clampIndex(idx: number): number {
+  return Math.max(0, Math.min(MAX_SHARK_INDEX, Math.round(idx)));
 }
 
 interface TouchHistorySample {
@@ -153,17 +146,20 @@ export const SharkEvolutionAtlasModal: React.FC<
   const [wheelPos, setWheelPos] = useState<number>(initialIndex);
   const wheelPosRef = useRef<number>(initialIndex);
   const wheelVelRef = useRef<number>(0); // slots per second
-  const targetSlotRef = useRef<number | null>(null);
+  const targetSlotRef = useRef<number>(initialIndex);
+  const hasLockedTargetRef = useRef<boolean>(true);
   const lastDetentSlotRef = useRef<number>(initialIndex);
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
 
-  const activeIndex = wrapIndex(Math.round(wheelPos));
+  const activeIndex = clampIndex(wheelPos);
 
   const dragStateRef = useRef<{
     isDragging: boolean;
     pointerId: number | null;
     startX: number;
+    lastX: number;
+    lastSampleMs: number;
     startTimeMs: number;
     startWheelPos: number;
     inheritedVel: number;
@@ -173,6 +169,8 @@ export const SharkEvolutionAtlasModal: React.FC<
     isDragging: false,
     pointerId: null,
     startX: 0,
+    lastX: 0,
+    lastSampleMs: 0,
     startTimeMs: 0,
     startWheelPos: initialIndex,
     inheritedVel: 0,
@@ -182,7 +180,7 @@ export const SharkEvolutionAtlasModal: React.FC<
   const lastWheelTimeRef = useRef<number>(0);
 
   const fireDetentTickIfCrossed = useCallback((newPos: number, currentVel: number) => {
-    const curDetent = Math.round(newPos);
+    const curDetent = clampIndex(newPos);
     if (curDetent !== lastDetentSlotRef.current) {
       lastDetentSlotRef.current = curDetent;
       const speedNorm = Math.min(1.5, Math.max(0.2, Math.abs(currentVel) / 14));
@@ -205,7 +203,8 @@ export const SharkEvolutionAtlasModal: React.FC<
   }, []);
 
   /**
-   * iPhone Alarm Clock (UIPickerView) 60FPS Drum Deceleration & Magnetic Detent Lock-In Loop
+   * 60FPS Two-Phase Inertial Glide + Critically Damped Magnetic Detent Lock-In Loop
+   * (1:1 Parity with iOS EvolutionAtlasSheetView.swift stepWheelPhysics)
    */
   const startPhysicsLoop = useCallback(() => {
     if (rafIdRef.current !== null) return;
@@ -222,32 +221,36 @@ export const SharkEvolutionAtlasModal: React.FC<
 
       let pos = wheelPosRef.current;
       let vel = wheelVelRef.current;
-      const target =
-        targetSlotRef.current !== null
-          ? targetSlotRef.current
-          : Math.round(pos + vel / IPHONE_PICKER_DECEL_LAMBDA);
-      targetSlotRef.current = target;
 
-      const rem = target - pos;
-      const absRem = Math.abs(rem);
-
-      if (absRem > 0.26) {
-        const baseExpVel = rem * IPHONE_PICKER_DECEL_LAMBDA;
-        const ratchetMod = 1 + 0.075 * Math.cos(2 * Math.PI * pos);
-        const desiredVel = baseExpVel * ratchetMod;
-        vel += (desiredVel - vel) * Math.min(1, dt * 24);
+      if (!hasLockedTargetRef.current) {
+        // Phase A: Free Inertial Glide with Viscous Exponential Damping
+        const viscousDecay = Math.exp(-WHEEL_VISCOUS_DECAY_LAMBDA * dt);
+        const coggingTorque = -0.75 * Math.sin(2.0 * Math.PI * pos);
+        vel = vel * viscousDecay + coggingTorque * dt;
         pos += vel * dt;
+
+        if (pos <= 0) {
+          pos = Math.max(-0.28, pos);
+          targetSlotRef.current = 0;
+          hasLockedTargetRef.current = true;
+          vel *= 0.35;
+        } else if (pos >= MAX_SHARK_INDEX) {
+          pos = Math.min(MAX_SHARK_INDEX + 0.28, pos);
+          targetSlotRef.current = MAX_SHARK_INDEX;
+          hasLockedTargetRef.current = true;
+          vel *= 0.35;
+        } else if (Math.abs(vel) <= 1.65) {
+          const projected = pos + vel * 0.22;
+          targetSlotRef.current = clampIndex(projected);
+          hasLockedTargetRef.current = true;
+        }
       } else {
-        const detentStiffness = 115;
-        const detentDamping = 22.5;
-        const accel = rem * detentStiffness - vel * detentDamping;
-        vel += accel * dt;
-        pos += vel * dt;
-
-        if (Math.abs(target - pos) < 0.002 && Math.abs(vel) < 0.015) {
+        // Phase B: Critically Damped Magnetic Detent Settling
+        const target = targetSlotRef.current;
+        const displacement = target - pos;
+        if (Math.abs(displacement) < 0.0015 && Math.abs(vel) < 0.01) {
           pos = target;
           vel = 0;
-          targetSlotRef.current = null;
           wheelPosRef.current = pos;
           wheelVelRef.current = 0;
           fireDetentTickIfCrossed(pos, 0.35);
@@ -255,6 +258,10 @@ export const SharkEvolutionAtlasModal: React.FC<
           rafIdRef.current = null;
           return;
         }
+        const accel =
+          displacement * WHEEL_SPRING_STIFFNESS - vel * WHEEL_SPRING_DAMPING;
+        vel += accel * dt;
+        pos += vel * dt;
       }
 
       fireDetentTickIfCrossed(pos, vel);
@@ -273,9 +280,9 @@ export const SharkEvolutionAtlasModal: React.FC<
 
   const animateToSlot = useCallback(
     (targetSlot: number) => {
-      const snappedTarget = Math.round(targetSlot);
-      targetSlotRef.current = snappedTarget;
-      wheelVelRef.current = (snappedTarget - wheelPosRef.current) * IPHONE_PICKER_DECEL_LAMBDA * 1.35;
+      const clampedTarget = clampIndex(targetSlot);
+      targetSlotRef.current = clampedTarget;
+      hasLockedTargetRef.current = true;
       startPhysicsLoop();
     },
     [startPhysicsLoop]
@@ -283,10 +290,9 @@ export const SharkEvolutionAtlasModal: React.FC<
 
   const stepCarousel = useCallback(
     (delta: number) => {
-      const baseTarget =
-        targetSlotRef.current !== null
-          ? targetSlotRef.current
-          : Math.round(wheelPosRef.current);
+      const baseTarget = hasLockedTargetRef.current
+        ? targetSlotRef.current
+        : clampIndex(wheelPosRef.current);
       animateToSlot(baseTarget + delta);
     },
     [animateToSlot]
@@ -314,8 +320,7 @@ export const SharkEvolutionAtlasModal: React.FC<
     if ((e.target as HTMLElement).closest('button')) return;
     const existingVel = wheelVelRef.current;
     stopPhysicsLoop();
-    targetSlotRef.current = null;
-    wheelVelRef.current = 0;
+    hasLockedTargetRef.current = false;
 
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -328,9 +333,11 @@ export const SharkEvolutionAtlasModal: React.FC<
       isDragging: true,
       pointerId: e.pointerId,
       startX: e.clientX,
+      lastX: e.clientX,
+      lastSampleMs: now,
       startTimeMs: now,
       startWheelPos: curPos,
-      inheritedVel: Math.abs(existingVel) > 2.0 ? existingVel : 0,
+      inheritedVel: Math.abs(existingVel) > 1.8 ? existingVel : 0,
       samples: [{ wheelPos: curPos, timeMs: now }],
       hasMoved: false,
     };
@@ -343,27 +350,38 @@ export const SharkEvolutionAtlasModal: React.FC<
     }
     const now = performance.now();
     const totalDx = e.clientX - st.startX;
+    const stepDeltaPx = e.clientX - st.lastX;
+    const dtSample = Math.max(0.004, Math.min(0.08, (now - st.lastSampleMs) / 1000));
+    st.lastX = e.clientX;
+    st.lastSampleMs = now;
 
     if (Math.abs(totalDx) > 4) {
       st.hasMoved = true;
     }
 
-    const rawPos = st.startWheelPos - totalDx / IPHONE_PICKER_PX_PER_SLOT;
-    st.samples.push({ wheelPos: rawPos, timeMs: now });
+    const rawPos = st.startWheelPos - totalDx / WHEEL_PX_PER_SLOT;
+    let boundedPos: number;
+    if (rawPos < 0) {
+      boundedPos = -Math.pow(-rawPos, 0.72) * 0.36;
+    } else if (rawPos > MAX_SHARK_INDEX) {
+      boundedPos = MAX_SHARK_INDEX + Math.pow(rawPos - MAX_SHARK_INDEX, 0.72) * 0.36;
+    } else {
+      boundedPos = rawPos;
+    }
+
+    st.samples.push({ wheelPos: boundedPos, timeMs: now });
     while (st.samples.length > 10 && now - st.samples[0].timeMs > 120) {
       st.samples.shift();
     }
 
-    const first = st.samples[0];
-    const dtSec = Math.max(0.008, (now - first.timeMs) / 1000);
-    const dragVel = (rawPos - first.wheelPos) / dtSec;
+    const instantVel = (-stepDeltaPx / WHEEL_PX_PER_SLOT) / dtSample;
+    const smoothedVel = wheelVelRef.current * 0.35 + instantVel * 0.65;
+    const displayPos = wheelPosRef.current + (boundedPos - wheelPosRef.current) * 0.82;
 
-    const detentStrength = Math.max(0, 1 - Math.abs(dragVel) / 3.2) * 0.055;
-    const displayPos = rawPos - detentStrength * Math.sin(2 * Math.PI * rawPos);
-
-    fireDetentTickIfCrossed(displayPos, dragVel);
+    fireDetentTickIfCrossed(displayPos, smoothedVel);
     wheelPosRef.current = displayPos;
-    wheelVelRef.current = dragVel;
+    wheelVelRef.current = smoothedVel;
+    targetSlotRef.current = clampIndex(displayPos);
     setWheelPos(displayPos);
   };
 
@@ -384,71 +402,68 @@ export const SharkEvolutionAtlasModal: React.FC<
     const pauseBeforeLiftMs = now - latest.timeMs;
 
     let releaseVel = 0;
-    if (pauseBeforeLiftMs < 85 && samples.length >= 2) {
+    if (pauseBeforeLiftMs < 95 && samples.length >= 2) {
       let anchor = samples[0];
       for (let i = samples.length - 2; i >= 0; i--) {
         const ageMs = latest.timeMs - samples[i].timeMs;
         anchor = samples[i];
-        if (ageMs >= 32) break;
+        if (ageMs >= 28) break;
       }
       const windowSec = (latest.timeMs - anchor.timeMs) / 1000;
-      if (windowSec >= 0.006) {
-        releaseVel = (latest.wheelPos - anchor.wheelPos) / windowSec;
+      if (windowSec >= 0.005) {
+        const sampledVel = (latest.wheelPos - anchor.wheelPos) / windowSec;
+        releaseVel = wheelVelRef.current * 0.45 + sampledVel * 0.55;
       }
     }
 
     const gestureDurationMs = now - st.startTimeMs;
     if (
       gestureDurationMs < 260 &&
-      Math.abs(releaseVel) > 2.2 &&
+      Math.abs(releaseVel) > 2.0 &&
       Math.sign(releaseVel) === Math.sign(st.inheritedVel)
     ) {
-      releaseVel += st.inheritedVel * 0.68;
+      releaseVel += st.inheritedVel * 0.65;
     }
     releaseVel = Math.max(
-      -IPHONE_PICKER_MAX_VELOCITY,
-      Math.min(IPHONE_PICKER_MAX_VELOCITY, releaseVel)
+      -WHEEL_MAX_VELOCITY,
+      Math.min(WHEEL_MAX_VELOCITY, releaseVel)
     );
 
     const curPos = wheelPosRef.current;
-    let targetSlot: number;
-    if (Math.abs(releaseVel) > 1.15) {
-      const projected = curPos + releaseVel / IPHONE_PICKER_DECEL_LAMBDA;
-      targetSlot = Math.round(projected);
-      if (targetSlot === Math.round(curPos)) {
-        targetSlot += releaseVel > 0 ? 1 : -1;
-      }
+    if (curPos < 0 || curPos > MAX_SHARK_INDEX) {
+      wheelVelRef.current = releaseVel * 0.35;
+      animateToSlot(clampIndex(curPos));
+    } else if (Math.abs(releaseVel) > 1.35) {
+      wheelVelRef.current = releaseVel;
+      hasLockedTargetRef.current = false;
+      startPhysicsLoop();
     } else {
-      targetSlot = Math.round(curPos);
+      wheelVelRef.current = releaseVel;
+      animateToSlot(clampIndex(curPos));
     }
-
-    targetSlotRef.current = targetSlot;
-    wheelVelRef.current = (targetSlot - curPos) * IPHONE_PICKER_DECEL_LAMBDA;
-    startPhysicsLoop();
   };
 
   const handleStageWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
     const now = performance.now();
-    if (now - lastWheelTimeRef.current < 45) return;
+    if (now - lastWheelTimeRef.current < 36) return;
     const dominantDelta =
       Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (Math.abs(dominantDelta) > 4) {
+    if (Math.abs(dominantDelta) > 3) {
       lastWheelTimeRef.current = now;
-      const stepSlots = Math.sign(dominantDelta) * Math.min(3, Math.max(1, Math.round(Math.abs(dominantDelta) / 42)));
-      const baseTarget =
-        targetSlotRef.current !== null
-          ? targetSlotRef.current
-          : Math.round(wheelPosRef.current);
-      animateToSlot(baseTarget + stepSlots);
+      const impulse = Math.sign(dominantDelta) * Math.min(8.5, Math.max(2.2, Math.abs(dominantDelta) / 18));
+      wheelVelRef.current = Math.max(
+        -WHEEL_MAX_VELOCITY,
+        Math.min(WHEEL_MAX_VELOCITY, wheelVelRef.current * 0.5 + impulse)
+      );
+      hasLockedTargetRef.current = false;
+      startPhysicsLoop();
     }
   };
 
   const handleJumpToIndex = useCallback(
     (targetIdx: number) => {
-      const curRounded = Math.round(wheelPosRef.current);
-      const delta = shortestRingDelta(curRounded, targetIdx);
-      animateToSlot(curRounded + delta);
+      animateToSlot(targetIdx);
     },
     [animateToSlot]
   );
@@ -543,15 +558,27 @@ export const SharkEvolutionAtlasModal: React.FC<
     };
   }, []);
 
-  const baseWheelInt = Math.floor(wheelPos);
-  const wheelFrac = wheelPos - baseWheelInt;
-  const isCompactStage = stageSize.w < 440 || stageSize.h < 250;
   const t = useCallback(
     (key: string, params?: Record<string, string | number>) =>
       translate(key, lang, params),
     [lang]
   );
   const conciseTraitText = t(`shark_trait_concise_${inspectedForm.id}`);
+
+  // Compute visible 3D Rotary Carousel indices sorted back-to-front (1:1 with iOS rotaryDialStage)
+  const visibleCarouselIndices = useMemo(() => {
+    const centerIdx = clampIndex(wheelPos);
+    const minIdx = Math.max(0, centerIdx - 3);
+    const maxIdx = Math.min(MAX_SHARK_INDEX, centerIdx + 3);
+    const indices: number[] = [];
+    for (let i = minIdx; i <= maxIdx; i++) {
+      if (Math.abs(i - wheelPos) <= 2.25) {
+        indices.push(i);
+      }
+    }
+    indices.sort((a, b) => Math.abs(b - wheelPos) - Math.abs(a - wheelPos));
+    return indices;
+  }, [wheelPos]);
 
   return (
     <div
@@ -694,12 +721,11 @@ export const SharkEvolutionAtlasModal: React.FC<
             </div>
           </div>
 
-          {/* ==================== 2. HOLOGRAPHIC AQUARIUM + ARC DIAL & SCI-FI COMMAND DECK ==================== */}
+          {/* ==================== 2. HOLOGRAPHIC AQUARIUM + 3D ROTARY SHOWCASE & SCI-FI COMMAND DECK ==================== */}
           <div className="flex-1 min-h-0 atlas-split-container gap-2 pt-1 overflow-hidden">
-            {/* LEFT: Holographic Deep-Sea Aquarium Spotlight + 48-Shark Curved Arc Dial
-                Uses bezel-safe percentage padding (px-[8.2%] py-[7.8%]) so shark name, arrows, and arc dial stay 100% inside the neon frame */}
+            {/* LEFT: Holographic Deep-Sea Aquarium Spotlight + Full-Stage 3D Rotary Shark Carousel (1:1 Parity with iOS EvolutionAtlasSheetView.swift) */}
             <div
-              className="h-full min-h-0 min-w-0 flex flex-col justify-between overflow-hidden px-[8.2%] py-[7.8%] relative"
+              className="h-full min-h-0 min-w-0 flex flex-col justify-between overflow-hidden rounded-xl border border-[#00f0ff]/32 relative"
               style={{
                 backgroundImage: `url('${AQUARIUM_PEDESTAL_URL}')`,
                 backgroundSize: '100% 100%',
@@ -713,64 +739,124 @@ export const SharkEvolutionAtlasModal: React.FC<
                 onPointerUp={finishStagePointerDrag}
                 onPointerCancel={finishStagePointerDrag}
                 onWheel={handleStageWheel}
-                className="relative flex-1 min-h-0 min-w-0 flex flex-col justify-between overflow-hidden touch-none cursor-grab active:cursor-grabbing"
+                className="relative flex-1 min-h-0 min-w-0 overflow-hidden touch-none cursor-grab active:cursor-grabbing"
               >
-                {/* TOP HEADER OF PREVIEW STAGE: Shark Name + Mastery Crown + Active/Unlock Status (NO Lineage or Bite Tier) */}
-                <div className="relative z-20 flex flex-col items-center justify-center text-center shrink-0 px-2">
-                  <div className="flex items-center justify-center gap-1.5 max-w-full">
-                    {inspectedClaimedCrown > 0 && (
-                      <img
-                        src={
-                          CROWN_ICON_URLS[
-                            Math.min(3, Math.max(1, inspectedClaimedCrown)) as 1 | 2 | 3
-                          ]
-                        }
-                        alt=""
-                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
-                        draggable={false}
-                      />
-                    )}
-                    <span
-                      data-testid="atlas-hero-shark-name"
-                      className="font-display text-sm sm:text-base md:text-lg font-bold text-[#eaf8ff] tracking-wider leading-tight whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.94)]"
-                    >
-                      {t(`shark_name_${inspectedForm.id}`)}
-                    </span>
-                  </div>
+                {/* 1. Full-Stage 3D Holographic Rotary Shark Carousel Inside Pedestal (Wide Spacing, Minimal Occlusion) */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {visibleCarouselIndices.map((idx) => {
+                    const itemForm = SHARK_EVOLUTION_FORMS[idx];
+                    const offset = idx - wheelPos;
+                    const absOff = Math.abs(offset);
+                    const norm = Math.max(-1.0, Math.min(1.0, offset / 1.72));
+                    const angleRad = norm * (Math.PI * 0.48);
 
-                  <div className="h-[14px] flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10.5px] font-bold leading-none whitespace-nowrap mt-0.5">
-                    {isInspectedActive ? (
-                      <span className="text-[#5eead4]">
-                        {t('evo_status_active', { lv: inspectedUpgradeLv })}
-                      </span>
-                    ) : isInspectedUnlocked ? (
-                      <span className="text-[#67e8f9] font-mono">
-                        {t('evo_status_unlocked', { lv: inspectedUpgradeLv })}
-                      </span>
-                    ) : unlockCheck.canUnlockNow ? (
-                      <span className="text-[#ffd873] animate-pulse">
-                        {t('evo_status_ready')}
-                      </span>
-                    ) : (
-                      <span className="text-[#8ab4cc] font-mono">
-                        {t('evo_status_locked')}
-                      </span>
-                    )}
-                  </div>
+                    const centerX = stageSize.w * 0.5;
+                    const centerY = stageSize.h * 0.55;
+                    const maxHalfSpan = stageSize.w * 0.455;
+
+                    const xPos = centerX + Math.sin(angleRad) * maxHalfSpan;
+                    const depthCos = Math.cos(angleRad);
+                    const yArc =
+                      centerY -
+                      (1.0 - depthCos) * Math.min(32.0, stageSize.h * 0.115);
+
+                    const primaryDrop = Math.min(1.0, absOff) * 0.44;
+                    const secondaryDrop = Math.max(0.0, absOff - 1.0) * 0.18;
+                    const scale = Math.max(
+                      0.32,
+                      1.0 - (primaryDrop + secondaryDrop)
+                    );
+                    const opacity = Math.max(
+                      0.14,
+                      1.0 -
+                        Math.min(1.0, absOff) * 0.38 -
+                        Math.max(0.0, absOff - 1.0) * 0.36
+                    );
+
+                    const itemUnlocked = metaSave.unlockedSharkIds.includes(
+                      itemForm.id
+                    );
+                    const itemCheck = evaluateSharkUnlock(
+                      itemForm,
+                      metaSave,
+                      liveRunCoins,
+                      liveRunGenes,
+                      liveRunLevel,
+                      liveRunMaxDepth
+                    );
+                    const isCenter = absOff < 0.38;
+                    const baseSpriteW = Math.max(
+                      120,
+                      Math.round(Math.min(stageSize.w * 0.48, stageSize.h * 0.64))
+                    );
+                    const baseSpriteH = Math.round(baseSpriteW * 0.54);
+
+                    return (
+                      <div
+                        key={itemForm.id}
+                        data-testid={`atlas-card-${itemForm.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (dragStateRef.current.hasMoved) return;
+                          animateToSlot(idx);
+                        }}
+                        style={{
+                          left: `${xPos.toFixed(1)}px`,
+                          top: `${yArc.toFixed(1)}px`,
+                          transform: `translate(-50%, -50%) scale(${scale.toFixed(
+                            3
+                          )})`,
+                          opacity: Number(opacity.toFixed(3)),
+                          zIndex: isCenter
+                            ? 30
+                            : Math.round(22 - absOff * 6),
+                          filter: isCenter
+                            ? `drop-shadow(0 0 16px ${itemForm.glowColor})`
+                            : 'drop-shadow(0 4px 8px rgba(0,0,0,0.72))',
+                        }}
+                        className="pointer-events-auto absolute flex flex-col items-center justify-center cursor-pointer select-none"
+                      >
+                        <SharkFormCanvasPreview
+                          sharkId={itemForm.id}
+                          width={baseSpriteW}
+                          height={baseSpriteH}
+                          locked={!itemUnlocked && !itemCheck.canUnlockNow}
+                          animate={isCenter}
+                        />
+                        {!isCenter && (
+                          <span
+                            style={{
+                              marginTop: '-4px',
+                            }}
+                            className="px-1.5 py-0.5 rounded-full bg-black/75 text-white/90 font-mono font-black text-[9px] sm:text-[10px] leading-none"
+                          >
+                            #{itemForm.index + 1}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* CENTER OF PREVIEW STAGE: Giant Hero Shark Sprite + Left/Right Chevron Controls */}
-                <div className="relative flex-1 min-h-0 w-full flex items-center justify-center px-8">
-                  {/* Left Nano Banana Sci-Fi Chevron Button */}
+                {/* 2. Top Floating Shark Name & Status Bar + Left/Right 3D Step Chevrons (1:1 with iOS leftHolographicAquariumStage) */}
+                <div className="relative z-40 flex items-center gap-1.5 px-2.5 pt-2">
+                  {/* Previous Shark Step Button */}
                   <button
                     type="button"
                     data-testid="atlas-prev-btn"
                     aria-label={t('evo_prev_shark_aria')}
+                    disabled={activeIndex <= 0}
                     onClick={(e) => {
                       e.stopPropagation();
-                      stepCarousel(-1);
+                      if (activeIndex > 0) {
+                        stepCarousel(-1);
+                      }
                     }}
-                    className="z-40 absolute left-0.5 w-7 h-7 sm:w-8.5 sm:h-8.5 flex items-center justify-center hover:brightness-125 active:scale-90 transition cursor-pointer"
+                    className={`w-7 h-7 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center transition ${
+                      activeIndex > 0
+                        ? 'hover:brightness-125 active:scale-90 cursor-pointer opacity-100'
+                        : 'opacity-35 cursor-not-allowed'
+                    }`}
                   >
                     <img
                       src={NAV_CHEVRON_LEFT_URL}
@@ -780,16 +866,76 @@ export const SharkEvolutionAtlasModal: React.FC<
                     />
                   </button>
 
-                  {/* Right Nano Banana Sci-Fi Chevron Button (Mirrored) */}
+                  {/* Center Name + Lineage & Status Plaque */}
+                  <div className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#020a1a]/85 border border-[#00f0ff]/32 flex flex-col items-center justify-center text-center">
+                    <div className="flex items-center justify-center gap-1.5 leading-none whitespace-nowrap">
+                      <span
+                        className="font-mono font-black text-[9.5px] sm:text-[10.5px]"
+                        style={{ color: inspectedForm.glowColor }}
+                      >
+                        G{inspectedForm.generation} · #{inspectedForm.index + 1}/48
+                      </span>
+                      {isInspectedActive ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/85 text-white font-black text-[8.5px] sm:text-[9px] leading-none">
+                          {t('evo_btn_active')}
+                        </span>
+                      ) : isInspectedUnlocked ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-cyan-400/28 text-[#a5f3fc] font-mono font-black text-[8.5px] sm:text-[9px] leading-none">
+                          {t('evo_status_unlocked', { lv: inspectedUpgradeLv })}
+                        </span>
+                      ) : unlockCheck.canUnlockNow ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-orange-500/88 text-white font-black text-[8.5px] sm:text-[9px] leading-none animate-pulse">
+                          {t('evo_status_ready')}
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-white/75 font-mono font-black text-[8.5px] sm:text-[9px] leading-none">
+                          {t('evo_btn_locked')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-center gap-1.5 max-w-full mt-0.5">
+                      {inspectedClaimedCrown > 0 && (
+                        <img
+                          src={
+                            CROWN_ICON_URLS[
+                              Math.min(
+                                3,
+                                Math.max(1, inspectedClaimedCrown)
+                              ) as 1 | 2 | 3
+                            ]
+                          }
+                          alt=""
+                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                          draggable={false}
+                        />
+                      )}
+                      <span
+                        data-testid="atlas-hero-shark-name"
+                        className="font-display text-xs sm:text-sm md:text-base font-black text-white tracking-wide leading-tight whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                      >
+                        {t(`shark_name_${inspectedForm.id}`)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Next Shark Step Button */}
                   <button
                     type="button"
                     data-testid="atlas-next-btn"
                     aria-label={t('evo_next_shark_aria')}
+                    disabled={activeIndex >= MAX_SHARK_INDEX}
                     onClick={(e) => {
                       e.stopPropagation();
-                      stepCarousel(1);
+                      if (activeIndex < MAX_SHARK_INDEX) {
+                        stepCarousel(1);
+                      }
                     }}
-                    className="z-40 absolute right-0.5 w-7 h-7 sm:w-8.5 sm:h-8.5 flex items-center justify-center hover:brightness-125 active:scale-90 transition cursor-pointer"
+                    className={`w-7 h-7 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center transition ${
+                      activeIndex < MAX_SHARK_INDEX
+                        ? 'hover:brightness-125 active:scale-90 cursor-pointer opacity-100'
+                        : 'opacity-35 cursor-not-allowed'
+                    }`}
                   >
                     <img
                       src={NAV_CHEVRON_LEFT_URL}
@@ -798,123 +944,6 @@ export const SharkEvolutionAtlasModal: React.FC<
                       draggable={false}
                     />
                   </button>
-
-                  <div
-                    className="pointer-events-none absolute w-44 h-24 sm:w-56 sm:h-32 rounded-full blur-3xl opacity-40"
-                    style={{
-                      background: `radial-gradient(circle, ${inspectedForm.glowColor} 0%, transparent 72%)`,
-                    }}
-                  />
-
-                  <div className="z-10 flex items-center justify-center">
-                    <SharkFormCanvasPreview
-                      sharkId={inspectedForm.id}
-                      width={isCompactStage ? 156 : 204}
-                      height={isCompactStage ? 78 : 104}
-                      locked={!isInspectedUnlocked}
-                      animate={true}
-                    />
-                  </div>
-                </div>
-
-                {/* BOTTOM OF PREVIEW STAGE: Continuous Curved Semi-Circular Compass Arc Dial (Pure Shark Icons, No Bite Tier Text) */}
-                <div className="relative w-full h-[46px] sm:h-[54px] flex items-end justify-center overflow-hidden shrink-0">
-                  {/* Curved Sonar Arc Track SVG */}
-                  <svg
-                    viewBox="-200 -38 400 56"
-                    className="pointer-events-none absolute inset-0 w-full h-full"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M -172 12 Q 0 -30 172 12"
-                      fill="none"
-                      stroke="rgba(0, 240, 255, 0.38)"
-                      strokeWidth="1.75"
-                    />
-                    <path
-                      d="M -180 18 Q 0 -24 180 18"
-                      fill="none"
-                      stroke="rgba(184, 51, 255, 0.24)"
-                      strokeWidth="1"
-                      strokeDasharray="4 6"
-                    />
-                  </svg>
-
-                  {/* Continuous Rotary Sharks Floating Organically Along the Arc */}
-                  <div className="relative w-full h-full flex items-center justify-center">
-                    {ARC_OFFSETS.map((k) => {
-                      const rawSlot = baseWheelInt + k;
-                      const sharkIdx = wrapIndex(rawSlot);
-                      const shark = SHARK_EVOLUTION_FORMS[sharkIdx];
-                      const slotPos = k - wheelFrac;
-                      const absSlot = Math.abs(slotPos);
-                      if (absSlot > 3.45) return null;
-
-                      const isArcCenter = absSlot < 0.45;
-                      const unlocked = metaSave.unlockedSharkIds.includes(
-                        shark.id
-                      );
-                      const isActive = metaSave.selectedSharkId === shark.id;
-
-                      const maxHalfSpan = Math.min(
-                        152,
-                        Math.round(stageSize.w * 0.39)
-                      );
-                      const xPx = (slotPos / 3.05) * maxHalfSpan;
-                      const normalizedX = Math.min(1.25, absSlot / 3.05);
-                      const yPx = -2 + normalizedX * normalizedX * 14;
-                      const rotDeg = slotPos * 6.5;
-                      const scale = Math.max(0.58, 1.08 - absSlot * 0.14);
-                      const edgeOpacity = Math.max(
-                        0.15,
-                        1 - Math.max(0, absSlot - 2.3) * 0.72
-                      );
-
-                      return (
-                        <div
-                          key={`${shark.id}-${k}`}
-                          data-testid={`atlas-card-${shark.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (dragStateRef.current.hasMoved) return;
-                            animateToSlot(rawSlot);
-                          }}
-                          style={{
-                            transform: `translate3d(${xPx.toFixed(
-                              1
-                            )}px, ${yPx.toFixed(
-                              1
-                            )}px, 0) rotate(${rotDeg.toFixed(
-                              1
-                            )}deg) scale(${scale.toFixed(3)})`,
-                            opacity: unlocked
-                              ? edgeOpacity
-                              : edgeOpacity * 0.65,
-                            zIndex: isArcCenter
-                              ? 35
-                              : Math.round(25 - absSlot * 3),
-                          }}
-                          className={`absolute w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing select-none ${
-                            isArcCenter
-                              ? 'bg-[#00f0ff]/24 shadow-[0_0_14px_rgba(0,240,255,0.72)]'
-                              : isActive
-                              ? 'bg-[#34d399]/20'
-                              : unlocked
-                              ? 'hover:bg-white/[0.06]'
-                              : 'hover:opacity-90'
-                          }`}
-                        >
-                          <SharkFormCanvasPreview
-                            sharkId={shark.id}
-                            width={32}
-                            height={18}
-                            locked={!unlocked}
-                            animate={false}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
                 </div>
               </div>
             </div>
