@@ -495,7 +495,6 @@ public struct ContentView: View {
     private func telemetryPill(isCompact: Bool) -> some View {
         let iconSz: CGFloat = isCompact ? 15 : 18
         let fontSz: CGFloat = isCompact ? 11 : 12.5
-        let bountyPrey = vm.targetBountyPrey
 
         return HStack(spacing: isCompact ? 8 : 11) {
             HStack(spacing: 3) {
@@ -518,23 +517,11 @@ public struct ContentView: View {
             Text("·").foregroundColor(.gray.opacity(0.6))
             TelemetryDepthReadoutView(telemetry: vm.telemetry, iconSize: iconSz)
             Text("·").foregroundColor(.gray.opacity(0.6))
-            // Target Bounty Fish
+            // Golden Frenzy Charge (0/6 Golden Mutant Fish) - synced 1:1 with Web top telemetry pill
             HStack(spacing: 3) {
-                if let pImg = SpriteAtlasManager.shared.preyUIImage(for: bountyPrey.spriteKey) {
-                    Image(uiImage: pImg)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: iconSz * 1.2, height: iconSz)
-                } else {
-                    UiAtlasIconView(iconKey: "UI_ICON_BOUNTY_TARGET", size: iconSz)
-                }
-                Text("\(vm.targetBountyCaptured)/\(vm.targetBountyRequired)")
+                UiAtlasIconView(iconKey: "UI_BTN_GOLD_FRENZY", size: iconSz)
+                Text("\(vm.goldenMutantCharge)/\(vm.goldenMutantNeed)")
                     .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
-            }
-            // Golden Mutant Charge
-            HStack(spacing: 2) {
-                Text("✨\(vm.goldenMutantCharge)/\(vm.goldenMutantNeed)")
-                    .foregroundColor(.yellow)
             }
         }
         .font(.system(size: fontSz, weight: .black, design: .monospaced))

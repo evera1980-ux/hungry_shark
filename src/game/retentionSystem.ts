@@ -356,11 +356,18 @@ export function ensureRetentionStateInitialized(
   }
 
   let currentDaily = save.dailyMissions;
+  const hasUnknownTemplate =
+    currentDaily &&
+    Array.isArray(currentDaily.slots) &&
+    currentDaily.slots.some(
+      (s) => !RETENTION_CONFIG.dailyMissions.templates.some((t) => t.id === s.templateId)
+    );
   if (
     !currentDaily ||
     currentDaily.dateKey !== dateKey ||
     !Array.isArray(currentDaily.slots) ||
-    currentDaily.slots.length !== 3
+    currentDaily.slots.length !== 3 ||
+    hasUnknownTemplate
   ) {
     currentDaily = generateDailyMissionsForDate(save, dateKey);
   }
@@ -655,6 +662,7 @@ export function claimDailyMissionReward(
     notified: true,
   };
 
+  const prevStats = baseSave.lifetimeStats ?? createDefaultLifetimeStats();
   return {
     claimed: true,
     coinsGranted: slot.rewardCoins,
@@ -663,6 +671,10 @@ export function claimDailyMissionReward(
       ...baseSave,
       bankedCoins: baseSave.bankedCoins + slot.rewardCoins,
       bankedGenes: baseSave.bankedGenes + slot.rewardGenes,
+      lifetimeStats: {
+        ...prevStats,
+        totalBountiesCompleted: prevStats.totalBountiesCompleted + 1,
+      },
       dailyMissions: {
         ...daily,
         slots: nextSlots,

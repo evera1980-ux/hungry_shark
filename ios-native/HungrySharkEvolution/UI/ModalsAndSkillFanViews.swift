@@ -208,14 +208,15 @@ extension ContentView {
                 .offset(x: airdropOffsetX, y: -70)
             }
 
-            // 1. 0° Left Slot: Gold Frenzy (UI_BTN_GOLD_FRENZY)
+            // 1. 0° Left Slot: Gold Frenzy (UI_BTN_GOLD_FRENZY) with Golden Mutant Charge Ring
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GOLD_FRENZY",
                 label: vm.t("hud_fan_frenzy"),
                 costText: "🪙\(goldCost)",
                 ringColor: .yellow,
                 enabled: canGold,
-                pulse: false
+                pulse: false,
+                chargeProgress: min(1.0, CGFloat(vm.goldenMutantCharge) / CGFloat(max(1, vm.goldenMutantNeed)))
             ) {
                 vm.triggerGoldFrenzy()
             }
@@ -263,6 +264,7 @@ extension ContentView {
         ringColor: Color,
         enabled: Bool,
         pulse: Bool,
+        chargeProgress: CGFloat? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -277,6 +279,20 @@ extension ContentView {
                             .stroke(enabled ? ringColor : Color.gray.opacity(0.35), lineWidth: pulse ? 3.0 : 2.0)
                     )
                     .shadow(color: enabled ? ringColor.opacity(0.55) : .clear, radius: pulse ? 10 : 5)
+
+                if let progress = chargeProgress {
+                    Circle()
+                        .stroke(Color.yellow.opacity(0.25), lineWidth: 2.5)
+                        .frame(width: 54, height: 54)
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(
+                            Color(red: 253/255, green: 224/255, blue: 71/255),
+                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 54, height: 54)
+                }
 
                 UiAtlasIconView(iconKey: iconKey, size: 38)
                     .opacity(enabled ? 1.0 : 0.42)

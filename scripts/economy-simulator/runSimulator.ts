@@ -49,7 +49,6 @@ import {
   worldYToMeterDepth,
 } from '../../src/game/worldGenerationSystem';
 import { worldYToMeterDepth as depthScaleYToM } from '../../src/game/depthScale';
-import { rollTargetBountySpecies } from '../../src/game/sim/types';
 import {
   computeIosSharkMasteryConfig,
   computeWebPreP0LegacyPredationExpectation,
@@ -603,23 +602,8 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
       });
     };
 
-    // Initial Bounty target using real `rollTargetBountySpecies`
     const minPreyLenCmInit = (stats.realBodyLengthM ?? 0.8) * 13.3;
-    let targetBountyConfig: PreyTierConfig = rollTargetBountySpecies(
-      stats.normalBiteTier ?? stats.biteTier,
-      sharkY,
-      undefined,
-      minPreyLenCmInit
-    );
-    let bountyProgress = 0;
-    const bountyRequired =
-      scenario.bountyMode === 'web_dynamic_2kill'
-        ? 2
-        : scenario.bountyMode === 'unified_scaled_2kill'
-        ? ECONOMY_PREDATION_CONFIG.bounty.requiredKills
-        : 3;
 
-    spawner.activeTargetPreyId = targetBountyConfig.id;
     spawner.activeSharkBiteTier = stats.normalBiteTier ?? stats.biteTier;
     spawner.tutorialProtectionActive = false;
     spawner.reset(activePreys);
@@ -658,13 +642,6 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
             initViewport
           );
       if (!p) break;
-      if (i < 3) {
-        p.config = targetBountyConfig;
-        p.y = Math.max(
-          Math.max(25, targetBountyConfig.minDepth),
-          Math.min(targetBountyConfig.maxDepth, p.y)
-        );
-      }
     }
 
     // Optimal hunting band tracking (recomputed when level / biteTier changes)
@@ -885,12 +862,10 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
               }
             }
 
-            const isBounty = p.config.id === targetBountyConfig.id;
             const isGold = p.mutationVariant === 'GOLDEN_MUTANT';
             const valueWeight =
               (p.config.coinValue + p.config.geneValue * 2.4 + p.config.hpRestore * 0.4) *
-              (isGold ? 2.8 : 1.0) *
-              (isBounty ? 1 + archetype.bountyFocusWeight * 2.5 : 1.0);
+              (isGold ? 2.8 : 1.0);
             const distPenalty = Math.max(40, d * 0.14);
             const depthPenalty =
               p.y > depthBand.maxY + 450
@@ -1423,8 +1398,8 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
                   maxComboBonus,
                   (comboCount - 1) * ECONOMY_PREDATION_CONFIG.huntingHeatTiers.comboScorePerStack
                 );
-              const bountyPreyScoreBonus =
-                prey.config.id === targetBountyConfig.id
+              const specialPreyScoreBonus =
+                variant !== 'NONE'
                   ? stats.specialPreyScoreMultiplier ?? 1.0
                   : 1.0;
               const frenzyStackMult =
@@ -1434,7 +1409,7 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
               const rewardScale =
                 (prey.scaleMultiplier ?? 1.0) *
                 heatBuff.scoreMultiplier *
-                bountyPreyScoreBonus *
+                specialPreyScoreBonus *
                 frenzyStackMult *
                 comboMult;
               scoreGained = infiniteProgressionManager.getScaledPreyValue(
@@ -1508,7 +1483,6 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
 
               const preLegacy = computeWebPreP0LegacyPredationExpectation(prey.config);
               const isHighGeneSource =
-                prey.config.id === targetBountyConfig.id ||
                 variant === 'ABYSS_BEHEMOTH' ||
                 prey.config.tier >= 18;
               for (let d = 0; d < preLegacy.dropCount; d++) {
@@ -1664,57 +1638,6 @@ export function simulateSingleRun(options: RunExecutionOptions): SingleRunTeleme
                   frenzyTimer = scenario.frenzyBaseDurationSec + stats.frenzyDurationBonus;
                   frenzyTriggers += 1;
                 }
-              }
-            }
-
-            // Bounty progress & completion
-            if (prey.config.id === targetBountyConfig.id && !skipForIosCrush) {
-              bountyProgress += 1;
-              if (bountyProgress >= bountyRequired) {
-                bountiesCompleted += 1;
-                let bCoins = 0;
-                let bGenes = 0;
-                if (scenario.bountyMode === 'web_dynamic_2kill') {
-                  score += infiniteProgressionManager.getScaledPreyValue(
-                    Math.round(350 * Math.max(1, prey.config.tier * 0.35))
-                  );
-                  bCoins = Math.round((48 + prey.config.tier * 2.5) * effectiveCoinMult);
-                  bGenes = Math.round((18 + prey.config.tier * 0.85) * effectiveGeneMult);
-                } else if (scenario.bountyMode === 'ios_fixed_3kill') {
-                  bCoins = 45;
-                  bGenes = 3;
-                } else if (scenario.bountyMode === 'unified_scaled_2kill') {
-                  const bountyCfg = ECONOMY_PREDATION_CONFIG.bounty;
-                  score += infiniteProgressionManager.getScaledPreyValue(
-                    Math.round(bountyCfg.scoreBase * Math.max(1, prey.config.tier * bountyCfg.scoreTierMult))
-                  );
-                  bCoins = Math.round(
-                    (bountyCfg.baseCoins + prey.config.tier * bountyCfg.coinsPerTier) *
-                      (bountyCfg.applySharkYieldMultipliers ? effectiveCoinMult : 1.0)
-                  );
-                  bGenes = Math.round(
-                    (bountyCfg.baseGenes + prey.config.tier * bountyCfg.genesPerTier) *
-                      (bountyCfg.applySharkYieldMultipliers ? effectiveGeneMult : 1.0)
-                  );
-                } else {
-                  // unified_scaled_3kill
-                  score += Math.round(300 * Math.max(1, prey.config.tier * 0.3));
-                  bCoins = Math.round((30 + prey.config.tier * 1.8) * effectiveCoinMult);
-                  bGenes = Math.round((5 + prey.config.tier * 0.35) * effectiveGeneMult);
-                }
-                coinsFromBounty += bCoins;
-                genesFromBounty += bGenes;
-                coinsGenerated += bCoins;
-                genesGenerated += bGenes;
-
-                targetBountyConfig = rollTargetBountySpecies(
-                  stats.normalBiteTier ?? stats.biteTier,
-                  sharkY,
-                  prey.config.id,
-                  minPreyLenCm
-                );
-                bountyProgress = 0;
-                spawner.activeTargetPreyId = targetBountyConfig.id;
               }
             }
 

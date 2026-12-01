@@ -262,7 +262,6 @@ export function renderOceanWorld(params: RenderOceanWorldParams): void {
             prey,
             shark.stats.normalBiteTier ?? shark.stats.biteTier,
             shark.frenzyTimer > 0,
-            sim.targetBounty.preyConfig.id,
             isBoosting,
             shark.stats.relativePreyScale,
             sharkWorldScale,
@@ -360,7 +359,6 @@ export function renderOceanWorld(params: RenderOceanWorldParams): void {
           viewH,
           shark.stats.biteTier,
           shark.frenzyTimer > 0,
-          sim.targetBounty.preyConfig.id,
           now
         );
         ctx.restore();

@@ -177,24 +177,17 @@ extension OceanGameScene {
         }
 
         var chosen = candidates.last ?? GameConfigGenerated.preyTiers[0]
-        if let vm = viewModel,
-           !vm.targetBountyPrey.isHazard,
-           Double.random(in: 0..<1) < bountyCfg.spawnBiasProbability,
-           let matchedBounty = candidates.first(where: { $0.id == vm.targetBountyPreyId }) {
-            chosen = matchedBounty
-        } else {
-            let weights = candidates.map { p -> Double in
-                let diff = (Double(p.tier) - targetTier) / 3.0
-                return 1.0 / (1.0 + diff * diff)
-            }
-            let totalW = weights.reduce(0.0, +)
-            var roll = Double.random(in: 0..<max(0.001, totalW))
-            for (i, p) in candidates.enumerated() {
-                roll -= weights[i]
-                if roll <= 0 {
-                    chosen = p
-                    break
-                }
+        let weights = candidates.map { p -> Double in
+            let diff = (Double(p.tier) - targetTier) / 3.0
+            return 1.0 / (1.0 + diff * diff)
+        }
+        let totalW = weights.reduce(0.0, +)
+        var roll = Double.random(in: 0..<max(0.001, totalW))
+        for (i, p) in candidates.enumerated() {
+            roll -= weights[i]
+            if roll <= 0 {
+                chosen = p
+                break
             }
         }
         let spawnOnLeft = Bool.random()
@@ -592,8 +585,8 @@ extension OceanGameScene {
 
         let heatBuff = vm.huntingHeatBuff
         let comboStackMult = 1.0 + min(stats.maxComboBonus, Double(max(0, vm.comboCount - 1)) * heatCfg.comboScorePerStack)
-        let bountyScoreBonus = p.config.id == vm.targetBountyPreyId ? stats.specialPreyScoreMultiplier : 1.0
-        let totalComboScoreMult = heatBuff.scoreMultiplier * comboStackMult * bountyScoreBonus
+        let specialPreyScoreBonus = p.mutation != .NONE ? stats.specialPreyScoreMultiplier : 1.0
+        let totalComboScoreMult = heatBuff.scoreMultiplier * comboStackMult * specialPreyScoreBonus
 
         let settlement = GameRules.computePredationSettlement(
             prey: p.config,
@@ -647,33 +640,6 @@ extension OceanGameScene {
             fontSize: (isArmorCrush || vm.comboCount >= 5) ? 15 : 13
         )
 
-        var bountyCompletedThisKill = 0
-        if (!isArmorCrush || crushCfg.countTowardBounty) && p.config.id == vm.targetBountyPreyId {
-            vm.targetBountyCaptured += 1
-            if vm.targetBountyCaptured >= bountyCfg.requiredKills {
-                bountyCompletedThisKill = 1
-                let coinM = bountyCfg.applySharkYieldMultipliers ? stats.coinYieldMultiplier : 1.0
-                let geneM = bountyCfg.applySharkYieldMultipliers ? stats.geneYieldMultiplier : 1.0
-                let bCoins = max(1, Int(((bountyCfg.baseCoins + Double(p.config.tier) * bountyCfg.coinsPerTier) * coinM).rounded()))
-                let bGenes = max(1, Int(((bountyCfg.baseGenes + Double(p.config.tier) * bountyCfg.genesPerTier) * geneM).rounded()))
-                let bScore = Int((bountyCfg.scoreBase * max(1.0, Double(p.config.tier) * bountyCfg.scoreTierMult)).rounded())
-                vm.score += bScore
-                vm.save.bankedCoins += bCoins
-                vm.save.bankedGenes += bGenes
-                vm.runCoinsEarned += bCoins
-                vm.runGenesEarned += bGenes
-                vm.pickNewBountyPrey(currentWorldY: sharkY)
-                vm.playSuccessSound()
-                spawnFloatingText(
-                    x: sharkX,
-                    y: sharkY - 34.0 * max(1.0, stats.worldScale * 0.5),
-                    text: vm.t("float_bounty_complete_reward", ["coins": "\(bCoins)", "genes": "\(bGenes)"]),
-                    color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
-                    fontSize: 15
-                )
-            }
-        }
-
         var frenzyTriggeredThisKill = 0
         if p.mutation == .GOLDEN_SWARM &&
            (!isArmorCrush || crushCfg.countTowardGoldenCharge) &&
@@ -703,7 +669,7 @@ extension OceanGameScene {
         vm.recordRetentionDelta(
             RunRetentionDelta(
                 preyEatenDelta: 1,
-                bountiesCompletedDelta: bountyCompletedThisKill,
+                bountiesCompletedDelta: 0,
                 goldenEatenDelta: p.mutation == .GOLDEN_SWARM ? 1 : 0,
                 armorCrushedDelta: isArmorCrush ? 1 : 0,
                 behemothsEatenDelta: p.mutation == .ABYSS_BEHEMOTH ? 1 : 0,

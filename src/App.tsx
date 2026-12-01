@@ -81,7 +81,6 @@ import {
   HudStateSnapshot,
   PooledParticle,
   PooledPickup,
-  rollTargetBountySpecies,
   RunSummarySnapshot,
   SharkSimState,
   SimulatedAdState,
@@ -465,22 +464,6 @@ export default function App() {
     []
   );
 
-  const rollTargetBountyConfig = useCallback(
-    (
-      maxBiteTier: number,
-      currentDepth: number,
-      excludeId?: string,
-      minPreyLengthCm?: number
-    ): PreyTierConfig =>
-      rollTargetBountySpecies(
-        maxBiteTier,
-        currentDepth,
-        excludeId,
-        minPreyLengthCm
-      ),
-    []
-  );
-
   const createPreyEntity = useCallback(
     (nearSharkX?: number, nearSharkY?: number): PreyEntity =>
       createPreyEntityForSim(simRef.current, nearSharkX, nearSharkY),
@@ -704,19 +687,6 @@ export default function App() {
       sim.pickups.forEach((pk) => (pk.active = false));
       sim.floatTexts.forEach((ft) => (ft.active = false));
 
-      const minPreyLengthCm = (stats.realBodyLengthM ?? 0.8) * 13.3;
-      const firstTargetConfig = rollTargetBountyConfig(
-        stats.biteTier,
-        spawnY,
-        undefined,
-        minPreyLengthCm
-      );
-      sim.targetBounty = {
-        preyConfig: firstTargetConfig,
-        progress: 0,
-        required: ECONOMY_PREDATION_CONFIG.bounty.requiredKills,
-      };
-      ecosystemSpawner.activeTargetPreyId = firstTargetConfig.id;
       ecosystemSpawner.activeSharkBiteTier =
         stats.normalBiteTier ?? stats.biteTier;
 
@@ -765,13 +735,6 @@ export default function App() {
           initViewportBounds
         );
         if (!spawned) break;
-        if (i < 3) {
-          spawned.config = firstTargetConfig;
-          spawned.y = Math.max(
-            Math.max(25, firstTargetConfig.minDepth),
-            Math.min(firstTargetConfig.maxDepth, spawned.y)
-          );
-        }
       }
       setLiveActivePreyCount(sim.preyList.length);
 
@@ -812,11 +775,6 @@ export default function App() {
         biteTier: stats.biteTier,
         frenzyTimer: initialFrenzyTimer,
         trialActive: withTrialShark,
-        targetFishNameKey: firstTargetConfig.nameKey,
-        targetFishProgress: 0,
-        targetFishRequired: ECONOMY_PREDATION_CONFIG.bounty.requiredKills,
-        targetFishLengthCm: firstTargetConfig.bodyLengthCm,
-        targetFishSpeed: firstTargetConfig.baseSpeed,
         activeSynergy: stats.activeSynergy,
         goldOverdriveCost: getGoldOverdriveCost(0, activeForm.row),
         geneSurgeCost: getGeneSurgeCost(initialLevel, 0, activeForm.row),
@@ -866,7 +824,7 @@ export default function App() {
       document.body.dataset.state = 'playing';
       setGameState('playing');
     },
-    [clearAllInputs, rollTargetBountyConfig, spawnFloatText]
+    [clearAllInputs, spawnFloatText]
   );
 
   // If booted with ?autostart=1, initialize the ocean run immediately on mount
@@ -1724,7 +1682,6 @@ export default function App() {
       spawnParticle,
       spawnPickup,
       spawnFloatText,
-      rollTargetBountyConfig,
       createPreyEntity,
       recomputeSharkStats,
       clearAllInputs,
@@ -1738,7 +1695,6 @@ export default function App() {
     clearAllInputs,
     createPreyEntity,
     recomputeSharkStats,
-    rollTargetBountyConfig,
     spawnFloatText,
     spawnParticle,
     spawnPickup,

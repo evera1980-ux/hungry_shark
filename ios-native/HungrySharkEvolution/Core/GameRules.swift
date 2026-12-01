@@ -1427,7 +1427,9 @@ public enum GameRules {
         if next.achievements == nil {
             next.achievements = AchievementSaveState(claimedTierByAchievementId: [:])
         }
-        if next.dailyMissions == nil || next.dailyMissions?.dateKey != todayKey || (next.dailyMissions?.slots.count ?? 0) != 3 {
+        let validIds = Set(DomainConfigs.retentionMissionsAchievements.dailyMissions.templates.map { $0.id })
+        let hasInvalidTemplate = next.dailyMissions?.slots.contains(where: { !validIds.contains($0.templateId) }) ?? true
+        if next.dailyMissions == nil || next.dailyMissions?.dateKey != todayKey || (next.dailyMissions?.slots.count ?? 0) != 3 || hasInvalidTemplate {
             next.dailyMissions = generateDailyMissions(forDate: todayKey, save: next)
         }
         return next
@@ -1539,6 +1541,9 @@ public enum GameRules {
         slot.claimed = true
         dm.slots[idx] = slot
         synced.dailyMissions = dm
+        var stats = synced.lifetimeStats ?? .empty()
+        stats.totalBountiesCompleted += 1
+        synced.lifetimeStats = stats
         synced.bankedCoins += slot.rewardCoins
         synced.bankedGenes += slot.rewardGenes
         return (synced, true, slot.rewardCoins, slot.rewardGenes)

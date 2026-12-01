@@ -91,20 +91,6 @@
         "targetsByGen": [4, 5, 6, 7, 8, 9]
       },
       {
-        "id": "DM_BOUNTY_HUNT",
-        "slotTier": 2,
-        "metric": "BOUNTY_COMPLETED",
-        "mode": "ACCUMULATE",
-        "minRequiredGen": 1,
-        "minRequiredBodyLengthM": 0,
-        "iconKey": "UI_ICON_BOUNTY_TARGET",
-        "nameZh": "悬赏猎人",
-        "nameEn": "Bounty Hunter",
-        "descZh": "累计完成 {target} 次局内悬赏猎杀目标",
-        "descEn": "Complete {target} in-run target bounties",
-        "targetsByGen": [1, 2, 2, 3, 3, 4]
-      },
-      {
         "id": "DM_ARMOR_CRUSH",
         "slotTier": 2,
         "metric": "ARMOR_CRUSH_COUNT",
@@ -266,8 +252,8 @@
       "iconKey": "UI_ICON_BOUNTY_TARGET",
       "nameZh": "头号赏金猎手",
       "nameEn": "Prime Bounty Hunter",
-      "descZh": "生涯累计完成 {target} 次局内悬赏目标",
-      "descEn": "Complete {target} target bounties across formal runs",
+      "descZh": "生涯累计完成 {target} 次每日悬赏任务",
+      "descEn": "Complete {target} Daily Bounty missions across your career",
       "tiers": [
         { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 150, "geneReward": 15 },
         { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "coinReward": 450, "geneReward": 50 },

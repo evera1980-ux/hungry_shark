@@ -514,11 +514,6 @@ export class EcosystemSpawner {
   }
 
   /**
-   * 当前悬赏目标鱼 ID（开启时提高该目标鱼在对应栖息海域的刷新权重）
-   */
-  public activeTargetPreyId: string | null = null;
-
-  /**
    * 当前玩家鲨鱼的实时常态咬合阶位（保留字段兼容外部引用，但刷新权重纯按水深固定分配）
    */
   public activeSharkBiteTier: number = 1;
@@ -672,19 +667,6 @@ export class EcosystemSpawner {
           Math.floor(rng() * tutorialPool.length)
         );
         return tutorialPool[idx];
-      }
-    }
-
-    // 若存在当前悬赏目标鱼，仅当该目标鱼确实属于当前水深栖息群落时，才按配置概率优先刷新
-    if (
-      this.activeTargetPreyId &&
-      rng() < PREY_SPAWNER_RULES.bountySpawnBias
-    ) {
-      const targetConfig = activePool.find(
-        (p) => p.id === this.activeTargetPreyId
-      );
-      if (targetConfig) {
-        return targetConfig;
       }
     }
 

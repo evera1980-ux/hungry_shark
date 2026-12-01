@@ -95,7 +95,6 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
     spawnParticle,
     spawnPickup,
     spawnFloatText,
-    rollTargetBountyConfig,
     createPreyEntity,
     recomputeSharkStats,
     clearAllInputs,
@@ -680,31 +679,6 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           sim.deepDiveTargetMeters = null;
         }
 
-        // Switch bounty target if too small for giant shark OR shark leaves habitat while viable prey exist at current depth
-        const currentBountyLenCm =
-          sim.targetBounty.preyConfig.bodyLengthCm ??
-          sim.targetBounty.preyConfig.radius * 2.5;
-        const bountyTooSmall =
-          minPreyLengthCm > 0 && currentBountyLenCm < minPreyLengthCm;
-        const leftBountyHabitat =
-          hasViableFoodHere &&
-          (shark.y < sim.targetBounty.preyConfig.minDepth - 140 ||
-            shark.y > sim.targetBounty.preyConfig.maxDepth + 140);
-        if (bountyTooSmall || leftBountyHabitat) {
-          const zoneNativeTarget = rollTargetBountyConfig(
-            shark.stats.biteTier,
-            shark.y,
-            sim.targetBounty.preyConfig.id,
-            minPreyLengthCm
-          );
-          sim.targetBounty = {
-            preyConfig: zoneNativeTarget,
-            progress: 0,
-            required: ECONOMY_PREDATION_CONFIG.bounty.requiredKills,
-          };
-          ecosystemSpawner.activeTargetPreyId = zoneNativeTarget.id;
-        }
-
         // 模块 B：生态鱼群智能刷新与回收池 (EcosystemSpawner)
         ecosystemSpawner.activeSharkBiteTier =
           shark.stats.normalBiteTier ?? shark.stats.biteTier;
@@ -1043,13 +1017,13 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               );
 
               const heatBuff = computeHuntingHeatBuff(shark.comboCount);
-              const bountyPreyScoreBonus =
-                prey.config.id === sim.targetBounty.preyConfig.id
+              const specialPreyScoreBonus =
+                variant !== 'NONE'
                   ? shark.stats.specialPreyScoreMultiplier ?? 1.0
                   : 1.0;
               const rewardScale =
                 (prey.scaleMultiplier ?? 1.0) *
-                bountyPreyScoreBonus *
+                specialPreyScoreBonus *
                 heatBuff.scoreMultiplier *
                 comboMult;
 
@@ -1182,71 +1156,6 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 outcome.isCrit || shark.comboCount >= 5 ? '#fde047' : '#4ade80',
                 outcome.isCrit || shark.comboCount >= 5 ? 1.22 : 1.0
               );
-
-              // Check if devoured prey matches the active Target Fish Bounty (D5-A unified 2-kill scaled bounty)
-              if (prey.config.id === sim.targetBounty.preyConfig.id) {
-                sim.targetBounty.progress += 1;
-                if (sim.targetBounty.progress >= sim.targetBounty.required) {
-                  economyUsesRef.current.pendingRetentionDelta.bountiesCompletedDelta =
-                    (economyUsesRef.current.pendingRetentionDelta.bountiesCompletedDelta ?? 0) + 1;
-                  const bountyCfg = ECONOMY_PREDATION_CONFIG.bounty;
-                  const bountyBonusScore = infiniteProgressionManager.getScaledPreyValue(
-                    Math.round(
-                      bountyCfg.scoreBase *
-                        Math.max(1, prey.config.tier * bountyCfg.scoreTierMult) *
-                        bountyPreyScoreBonus
-                    )
-                  );
-                  const bountyGenes = Math.round(
-                    (bountyCfg.baseGenes + prey.config.tier * bountyCfg.genesPerTier) *
-                      (bountyCfg.applySharkYieldMultipliers ? effectiveGeneMult : 1.0)
-                  );
-                  const bountyCoins = Math.round(
-                    (bountyCfg.baseCoins + prey.config.tier * bountyCfg.coinsPerTier) *
-                      (bountyCfg.applySharkYieldMultipliers ? effectiveCoinMult : 1.0)
-                  );
-                  shark.score += bountyBonusScore;
-                  shark.genes += bountyGenes;
-                  shark.coins += bountyCoins;
-                  economyUsesRef.current.runCoinsEarned += bountyCoins;
-                  economyUsesRef.current.runGenesEarned += bountyGenes;
-                  spawnFloatText(
-                    shark.x,
-                    shark.y - 38 * worldScale,
-                    'float_target_bounty',
-                    `+${bountyBonusScore} 🎯 (+${bountyCoins}🪙 +${bountyGenes}🧬)`,
-                    '#38bdf8',
-                    1.28
-                  );
-                  const nextTarget = rollTargetBountyConfig(
-                    shark.stats.biteTier,
-                    shark.y,
-                    prey.config.id,
-                    minPreyLengthCm
-                  );
-                  sim.targetBounty = {
-                    preyConfig: nextTarget,
-                    progress: 0,
-                    required: bountyCfg.requiredKills,
-                  };
-                  ecosystemSpawner.activeTargetPreyId = nextTarget.id;
-
-                  let assignedBountyCount = 0;
-                  for (let k = 0; k < sim.preyList.length && assignedBountyCount < 2; k++) {
-                    const candidate = sim.preyList[k];
-                    if (candidate.uid === prey.uid) continue;
-                    const dist = Math.hypot(candidate.x - shark.x, candidate.y - shark.y);
-                    if (dist > 480 * invZoom) {
-                      candidate.config = nextTarget;
-                      candidate.y = Math.max(
-                        Math.max(25, nextTarget.minDepth),
-                        Math.min(nextTarget.maxDepth, candidate.y)
-                      );
-                      assignedBountyCount++;
-                    }
-                  }
-                }
-              }
 
               // Seamless In-Run Level-Up (Never interrupts hunting with a modal!)
               const prog = addEvolutionProgress(
@@ -1684,11 +1593,6 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             biteTier: shark.stats.biteTier,
             frenzyTimer: Number(shark.frenzyTimer.toFixed(1)),
             trialActive: shark.trialActive,
-            targetFishNameKey: sim.targetBounty.preyConfig.nameKey,
-            targetFishProgress: sim.targetBounty.progress,
-            targetFishRequired: sim.targetBounty.required,
-            targetFishLengthCm: sim.targetBounty.preyConfig.bodyLengthCm,
-            targetFishSpeed: sim.targetBounty.preyConfig.baseSpeed,
             activeSynergy: shark.stats.activeSynergy,
             goldOverdriveCost: getGoldOverdriveCost(
               economyUsesRef.current.goldOverdriveCount,

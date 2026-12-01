@@ -41,9 +41,7 @@ public final class GameViewModel: ObservableObject {
     public var comboTimer: Double = 0
     public var frenzyTimer: Double = 0
 
-    // Target Bounty, Golden Mutant Charge & Economy Runtime State
-    @Published public var targetBountyPreyId: String = "PREY-001"
-    @Published public var targetBountyCaptured: Int = 0
+    // Golden Mutant Charge & Economy Runtime State
     @Published public var goldenMutantCharge: Int = 0
     @Published public var announcedCrownTier: Int = 0
     @Published public var crownHudToastText: String? = nil
@@ -54,10 +52,6 @@ public final class GameViewModel: ObservableObject {
     public var genePityMissStreak: Int = 0
     public var pendingSkillInvulnSec: Double = 0.0
     public var pendingInterstitialCheck: Bool = false
-
-    public var targetBountyRequired: Int {
-        DomainConfigs.economyPredation.bounty.requiredKills
-    }
 
     public var trialConfig: TrialSharkAdConfig {
         DomainConfigs.adsAndMonetization.placements.TRIAL_SHARK
@@ -174,7 +168,6 @@ public final class GameViewModel: ObservableObject {
         }
         OceanAudioEngine.shared.setMuted(!self.save.soundEnabled)
         recomputeCurrentSharkStats()
-        pickNewBountyPrey()
         if preloadAds {
             GoogleAdMobManager.shared.startSDKAndPreload()
         }
@@ -297,55 +290,6 @@ public final class GameViewModel: ObservableObject {
         GameRules.computeHuntingHeatBuff(comboCount: comboCount)
     }
 
-    public var targetBountyPrey: PreyTierConfig {
-        GameConfigGenerated.preyTiers.first(where: { $0.id == targetBountyPreyId })
-            ?? GameConfigGenerated.preyTiers[0]
-    }
-
-    /// Picks a bounty prey species strictly obeying `minSpawnablePreyLengthM` (P1-2 parity with Web `rollTargetBountySpecies`).
-    /// For giant sharks lingering in depleted shallows, prefers the shallowest viable deep-sea prey so the bounty is always huntable.
-    public func pickNewBountyPrey(currentWorldY: Double? = nil) {
-        let st = currentStats
-        let maxBite = max(1, st.normalBiteTier)
-        let minLenCm = st.minSpawnablePreyLengthM * 100.0
-        let allEligible = GameConfigGenerated.preyTiers.filter { p in
-            guard !p.isHazard && !p.isBoss && p.tier <= maxBite else { return false }
-            let lenCm = p.bodyLengthCm > 0 ? p.bodyLengthCm : p.radius * 2.5
-            return lenCm >= minLenCm
-        }
-
-        let pool: [PreyTierConfig]
-        if let wy = currentWorldY, !allEligible.isEmpty {
-            let nearBand = allEligible.filter { wy >= $0.minDepth - 600.0 && wy <= $0.maxDepth + 600.0 }
-            if !nearBand.isEmpty {
-                pool = nearBand
-            } else {
-                // Giant shark in depleted shallows: pick among the shallowest viable deep-sea species.
-                let minViableDepth = allEligible.map { $0.minDepth }.min() ?? 0.0
-                let deepBand = allEligible.filter { $0.minDepth <= minViableDepth + 2400.0 }
-                pool = deepBand.isEmpty ? allEligible : deepBand
-            }
-        } else if !allEligible.isEmpty {
-            let minViableDepth = allEligible.map { $0.minDepth }.min() ?? 0.0
-            let reachable = allEligible.filter { $0.minDepth <= minViableDepth + 2600.0 }
-            pool = reachable.isEmpty ? allEligible : reachable
-        } else {
-            // Fallback to largest devourable non-hazard species if shark exceeds every species' threshold
-            pool = GameConfigGenerated.preyTiers
-                .filter { !$0.isHazard && !$0.isBoss && $0.tier <= maxBite }
-                .sorted { ($0.bodyLengthCm > 0 ? $0.bodyLengthCm : $0.radius * 2.5) > ($1.bodyLengthCm > 0 ? $1.bodyLengthCm : $1.radius * 2.5) }
-                .prefix(6)
-                .map { $0 }
-        }
-
-        if let picked = pool.randomElement() {
-            targetBountyPreyId = picked.id
-        } else {
-            targetBountyPreyId = "PREY-001"
-        }
-        targetBountyCaptured = 0
-    }
-
     public func recomputeCurrentSharkStats() {
         let st = currentStats
         maxHp = st.maxHp
@@ -407,7 +351,6 @@ public final class GameViewModel: ObservableObject {
         energy = st.maxEnergy
         biteTier = st.biteTier
         xpRequired = GameRules.getXpRequiredForLevel(inRunLevel)
-        pickNewBountyPrey(currentWorldY: initSpawnY)
 
         let runCtx = PermanentProgressRunContext(isTrial: trialSharkId != nil, activeInRun: true)
         GameRules.recordFormalRunStarted(runContext: runCtx, save: &save)

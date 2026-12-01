@@ -37,7 +37,6 @@ import {
 } from './rules';
 import {
   createInitialSimState,
-  rollTargetBountySpecies,
   spawnPooledPickup,
 } from './sim/types';
 import {
@@ -4219,13 +4218,6 @@ test('P1-2 True Native 2D Camera Zoom, Linear Prey Parity, Giant Shark Terrace S
   assert.ok(
     deepPreys.includes(spawnedAbyss!),
     'Newly off-screen spawned prey at zoom=0.22 must NOT be immediately culled on next update()'
-  );
-
-  // Bounty roller respects minPreyLengthCm for 45m giant shark in shallow water (assigns abyssal megafauna instead of shallow minnow)
-  const giantBounty = rollTargetBountySpecies(48, 220, undefined, 45.0 * 13.3);
-  assert.ok(
-    (giantBounty.bodyLengthCm ?? 0) >= 45.0 * 13.3,
-    `45m giant shark bounty ${giantBounty.id} (${giantBounty.bodyLengthCm}cm) must meet minPreyLengthCm=${(45.0 * 13.3).toFixed(1)}cm`
   );
 
   // 5. Verify zero legacy seabedScale projection patches remain in renderOceanWorld & stepSimulation

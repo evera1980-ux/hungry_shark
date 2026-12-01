@@ -283,13 +283,17 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                       {hudState.score}
                     </span>
                     {hudState.masteryCrownTier > 0 && (
-                      <span className="text-[10px] leading-none">
-                        {hudState.masteryCrownTier === 3
-                          ? '👑'
-                          : hudState.masteryCrownTier === 2
-                          ? '🥈'
-                          : '🥉'}
-                      </span>
+                      <img
+                        src={
+                          hudState.masteryCrownTier === 3
+                            ? '/assets/prey140/crown_gold.webp'
+                            : hudState.masteryCrownTier === 2
+                            ? '/assets/prey140/crown_silver.webp'
+                            : '/assets/prey140/crown_bronze.webp'
+                        }
+                        alt=""
+                        className="w-3.5 h-3.5 object-contain shrink-0 drop-shadow"
+                      />
                     )}
                     {hudState.heatLevel > 0 && (
                       <span className="px-1 py-0.2 rounded bg-orange-500/35 text-orange-200 font-mono-num font-black text-[8px] leading-none">
@@ -331,23 +335,18 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     </span>
                   </div>
 
-                  {/* Compact Bounty Target Badge (visible on tablet/desktop) */}
+                  {/* Golden Frenzy Charge (0/6 Golden Mutant Fish) - visible across all viewports */}
                   <div
-                    className="hidden md:flex items-center gap-1 pl-1.5 border-l border-white/10 shrink-0"
-                    title={t('hud_target_fish')}
+                    data-testid="hud-golden-charge"
+                    className="flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-1.5 border-l border-white/10 shrink-0"
+                    title={t('hud_golden_charge', {
+                      count: hudState.goldenMutantCharge,
+                      need: hudState.goldenMutantRequired,
+                    })}
                   >
-                    <UiAtlasIcon iconKey="UI_ICON_BOUNTY_TARGET" size={13} />
-                    <span className="font-display font-bold text-[11px] lg:text-xs text-cyan-200 hud-stroke whitespace-nowrap leading-none flex items-center gap-1">
-                      <span className="max-w-[130px] lg:max-w-none truncate">
-                        {t(hudState.targetFishNameKey)}
-                        <span className="text-[10px] text-cyan-300/80 font-normal ml-1">
-                          ({hudState.targetFishLengthCm}cm · {hudState.targetFishSpeed}px/s)
-                        </span>
-                      </span>
-                      <span className="font-mono-num text-amber-300 shrink-0">
-                        {hudState.targetFishProgress}/
-                        {hudState.targetFishRequired}
-                      </span>
+                    <UiAtlasIcon iconKey="UI_BTN_GOLD_FRENZY" size={13} />
+                    <span className="font-display font-bold text-[10px] sm:text-xs lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
+                      {hudState.goldenMutantCharge}/{hudState.goldenMutantRequired}
                     </span>
                   </div>
                 </motion.div>

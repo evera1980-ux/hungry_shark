@@ -588,7 +588,6 @@ export function drawPreyEntity(
   prey: PreyEntity,
   sharkBiteTier: number,
   frenzyActive: boolean,
-  targetPreyId?: string,
   _isBoosting: boolean = false,
   relativePreyScale: number = 1.0,
   sharkScale: number = 1.0,
@@ -697,14 +696,14 @@ export function drawPreyEntity(
 
 interface RadarMarker {
   prey: PreyEntity;
-  kind: 'BOUNTY' | 'GOLDEN' | 'DANGER';
+  kind: 'GOLDEN' | 'DANGER';
   worldDist: number;
   screenDx: number;
   screenDy: number;
 }
 
 /**
- * P1-2: Off-Screen Edge Radar Indicators (🎯 悬赏目标鱼 / ★ 黄金变异种 / ⚠️ 巨兽预警)
+ * P1-2: Off-Screen Edge Radar Indicators (★ 黄金变异种 / ⚠️ 巨兽预警)
  * Draws sleek directional pods with miniature species icons and distance meters along the viewport border.
  */
 export function drawOffScreenRadarIndicators(
@@ -715,7 +714,6 @@ export function drawOffScreenRadarIndicators(
   viewH: number,
   sharkBiteTier: number,
   frenzyActive: boolean,
-  targetPreyId?: string,
   nowMs: number = 0
 ): void {
   const halfW = viewW / 2;
@@ -724,7 +722,6 @@ export function drawOffScreenRadarIndicators(
   const maxRadarDist = 1650 * radarRangeMult;
   const maxGoldenDist = 1250 * radarRangeMult;
   const maxDangerDist = 880 * radarRangeMult;
-  const bountyMarkers: RadarMarker[] = [];
   const goldenMarkers: RadarMarker[] = [];
   const dangerMarkers: RadarMarker[] = [];
 
@@ -742,22 +739,13 @@ export function drawOffScreenRadarIndicators(
     const worldDist = Math.hypot(prey.x - camera.x, prey.y - camera.y);
     if (worldDist > maxRadarDist || worldDist < 40) continue;
 
-    const isBounty = Boolean(targetPreyId && prey.config.id === targetPreyId);
     const effectiveTier = getEffectivePreyTier(
       prey.config,
       prey.mutationVariant
     );
     const canEat = frenzyActive || sharkBiteTier >= effectiveTier;
 
-    if (isBounty) {
-      bountyMarkers.push({
-        prey,
-        kind: 'BOUNTY',
-        worldDist,
-        screenDx,
-        screenDy,
-      });
-    } else if (
+    if (
       prey.mutationVariant === 'GOLDEN_MUTANT' &&
       canEat &&
       !prey.config.isHazard &&
@@ -788,13 +776,11 @@ export function drawOffScreenRadarIndicators(
     }
   }
 
-  bountyMarkers.sort((a, b) => a.worldDist - b.worldDist);
   goldenMarkers.sort((a, b) => a.worldDist - b.worldDist);
   dangerMarkers.sort((a, b) => a.worldDist - b.worldDist);
 
   const selected: RadarMarker[] = [
-    ...bountyMarkers.slice(0, 2),
-    ...goldenMarkers.slice(0, 1),
+    ...goldenMarkers.slice(0, 2),
     ...dangerMarkers.slice(0, 1),
   ];
   if (selected.length === 0) return;
@@ -851,12 +837,7 @@ export function drawOffScreenRadarIndicators(
     }
     placedPositions.push({ x: edgeX, y: edgeY });
 
-    const borderColor =
-      kind === 'BOUNTY'
-        ? '#38bdf8'
-        : kind === 'GOLDEN'
-        ? '#fde047'
-        : '#f43f5e';
+    const borderColor = kind === 'GOLDEN' ? '#fde047' : '#f43f5e';
     const distMeters = Math.max(5, Math.round(worldDist / 12));
     const pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.008);
 
@@ -889,12 +870,7 @@ export function drawOffScreenRadarIndicators(
     drawNaturalAspectFrame(ctx, preyFrame, 21, 0, -2);
 
     // Corner UI icon badge on radar pod
-    const podBadgeKey =
-      kind === 'BOUNTY'
-        ? 'UI_ICON_BOUNTY_TARGET'
-        : kind === 'DANGER'
-        ? 'UI_ICON_DANGER_SKULL'
-        : null;
+    const podBadgeKey = kind === 'DANGER' ? 'UI_ICON_DANGER_SKULL' : null;
     const podBadgeFrame = podBadgeKey
       ? spriteSheetManager.getUiIconFrame(podBadgeKey)
       : undefined;
