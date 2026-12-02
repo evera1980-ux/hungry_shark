@@ -73,6 +73,7 @@ public final class OceanGameScene: SKScene {
         let cruiseAmpY: Double
         let cruiseFreq: Double
         var lastWarpTime: TimeInterval = 0
+        var offScreenTimer: Double = 0.0
         var isDevoured: Bool = false
 
         init(config: PreyTierConfig, node: SKSpriteNode, x: Double, y: Double, vx: Double, vy: Double, mutation: PreyMutationVariant) {

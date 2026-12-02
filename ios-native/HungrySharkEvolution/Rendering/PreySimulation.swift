@@ -103,18 +103,40 @@ extension OceanGameScene {
     }
 
     func syncPreyPopulation(dt: Double) {
+        // Periodic defensive orphan check: remove any prey whose sprite node was detached from worldContainer
+        activePreys.removeAll { prey in
+            if prey.isDevoured || prey.node.parent == nil {
+                prey.node.removeFromParent()
+                return true
+            }
+            return false
+        }
+
         guard activePreys.count < maxActivePreys else { return }
         preySpawnTimer -= dt
-        if preySpawnTimer <= 0 {
-            spawnOnePrey()
-            preySpawnTimer = Double.random(in: 0.35...0.88)
+        // Consume accumulated timer smoothly (mirrors Web while-loop replenishment & speeds up recovery when population drops low)
+        var spawnsThisTick = 0
+        let lowPop = activePreys.count < (maxActivePreys / 2)
+        let maxSpawnsPerFrame = lowPop ? 3 : 2
+        while preySpawnTimer <= 0 && activePreys.count < maxActivePreys && spawnsThisTick < maxSpawnsPerFrame {
+            spawnsThisTick += 1
+            let didSpawn = spawnOnePrey()
+            let nextInterval = lowPop
+                ? Double.random(in: 0.16...0.36)
+                : Double.random(in: 0.35...0.88)
+            preySpawnTimer += nextInterval
+            if !didSpawn {
+                break
+            }
+        }
+        if preySpawnTimer < -1.0 {
+            preySpawnTimer = 0.18
         }
     }
 
     @discardableResult
     func spawnOnePrey() -> Bool {
         let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
-        let bountyCfg = DomainConfigs.economyPredation.bounty
         let mutCfg = DomainConfigs.economyPredation.mutations
 
         let viewW = Double(max(320, size.width))
@@ -123,10 +145,31 @@ extension OceanGameScene {
         let invZoom = 1.0 / max(GameRules.cameraZoomMin, renderZoom)
         let halfViewW = max(520.0, (viewW * 0.5) / renderZoom)
         let halfViewH = max(320.0, (viewH * 0.5) / renderZoom)
-        let verticalSpread = min(halfViewH * 0.85, max(260.0, halfViewH * 0.72))
+        let verticalSpread = min(halfViewH * 0.82, max(240.0, halfViewH * 0.72))
+
+        // 1. Choose horizontal screen-edge spawn coordinate FIRST (80~220 screen pts outside left/right viewport edge, matching Web 1:1)
+        // Bias toward the direction the shark is swimming so forward ocean feels alive, and bias inward velocity so fish enter view naturally.
+        let spawnOnLeft: Bool
+        if sharkVx > 45.0 {
+            spawnOnLeft = Double.random(in: 0..<1) < 0.35
+        } else if sharkVx < -45.0 {
+            spawnOnLeft = Double.random(in: 0..<1) < 0.65
+        } else {
+            spawnOnLeft = Bool.random()
+        }
+        let edgeOffset = Double.random(in: 80.0...220.0) * invZoom
+        let px = spawnOnLeft ? (cameraX - halfViewW - edgeOffset) : (cameraX + halfViewW + edgeOffset)
+        // 80% swim inward toward the camera viewport so off-screen spawns don't immediately swim away into the cull boundary
+        let inwardDir: Double = spawnOnLeft ? 1.0 : -1.0
+        let dir: Double = Double.random(in: 0..<1) < 0.80 ? inwardDir : -inwardDir
+
+        // 2. Evaluate local seabed floor at `px` BEFORE picking a species so we never pick a deep species whose minDepth is underground at `px`
+        let rawFloorAtPx = GameRules.getFloorDepthAt(worldX: px)
+        let safeMaxDepthAtPx = max(160.0, rawFloorAtPx - 58.0)
 
         let minSpawnLenM = viewModel?.currentStats.minSpawnablePreyLengthM ?? 0.0
-        var targetDepth = max(45.0, sharkY + Double.random(in: -verticalSpread...verticalSpread))
+        let baseCenterY = max(45.0, min(safeMaxDepthAtPx, cameraY))
+        var targetDepth = max(45.0, min(safeMaxDepthAtPx, baseCenterY + Double.random(in: -verticalSpread...verticalSpread)))
         if sharkY <= spawnerCfg.shallowSanctuaryY && minSpawnLenM < 1.2 {
             targetDepth = min(495.0, targetDepth)
         }
@@ -135,20 +178,43 @@ extension OceanGameScene {
             if isShallowZone && (p.isHazard || p.isBoss || p.behavior == .EEL_CHARGER || p.behavior == .SUB_PATROL) {
                 return false
             }
+            // Species must fit above the local seabed floor at `px`
+            guard p.minDepth + 24.0 <= safeMaxDepthAtPx else { return false }
             return targetDepth >= p.minDepth && targetDepth <= p.maxDepth
         }
-        let rawCandidates = !habitatPool.isEmpty
-            ? habitatPool
-            : (isShallowZone
-                ? GameConfigGenerated.preyTiers.filter { $0.minDepth <= spawnerCfg.shallowProtectMaxY }
-                : (targetDepth > 1150.0
-                    ? GameConfigGenerated.preyTiers.filter { $0.maxDepth >= 1150.0 }
-                    : GameConfigGenerated.preyTiers.filter { $0.minDepth >= 500.0 || $0.maxDepth >= 800.0 }))
+        let rawCandidates: [PreyTierConfig]
+        if !habitatPool.isEmpty {
+            rawCandidates = habitatPool
+        } else if isShallowZone {
+            rawCandidates = GameConfigGenerated.preyTiers.filter {
+                !$0.isHazard && !$0.isBoss && $0.behavior != .EEL_CHARGER && $0.behavior != .SUB_PATROL &&
+                $0.minDepth <= spawnerCfg.shallowProtectMaxY
+            }
+        } else if targetDepth > 1150.0 {
+            rawCandidates = GameConfigGenerated.preyTiers.filter {
+                $0.minDepth + 24.0 <= safeMaxDepthAtPx && $0.maxDepth >= min(1150.0, targetDepth)
+            }
+        } else {
+            rawCandidates = GameConfigGenerated.preyTiers.filter {
+                $0.minDepth + 24.0 <= safeMaxDepthAtPx && ($0.minDepth >= 500.0 || $0.maxDepth >= 800.0)
+            }
+        }
 
         let minPreyLenCm = minSpawnLenM * 100.0
-        let candidates = minPreyLenCm > 0
+        var candidates = minPreyLenCm > 0
             ? rawCandidates.filter { ($0.bodyLengthCm > 0 ? $0.bodyLengthCm : $0.radius * 2.5) >= minPreyLenCm }
             : rawCandidates
+
+        // Long-session safeguard: if a high-level shark's trophic length filter eliminates all candidates at a mid/deep depth
+        // (outside the shallow sanctuary), progressively relax to the top largest species in rawCandidates so the ocean never goes permanently barren after 20+ minutes.
+        if candidates.isEmpty && !isShallowZone && !rawCandidates.isEmpty {
+            let sortedBySize = rawCandidates.sorted {
+                let lenA = $0.bodyLengthCm > 0 ? $0.bodyLengthCm : $0.radius * 2.5
+                let lenB = $1.bodyLengthCm > 0 ? $1.bodyLengthCm : $1.radius * 2.5
+                return lenA > lenB
+            }
+            candidates = Array(sortedBySize.prefix(8))
+        }
 
         if candidates.isEmpty {
             return false
@@ -190,14 +256,12 @@ extension OceanGameScene {
                 break
             }
         }
-        let spawnOnLeft = Bool.random()
-        let edgeOffset = Double.random(in: spawnerCfg.minSpawnRadius...max(spawnerCfg.minSpawnRadius + 10.0, spawnerCfg.spawnRadius * 0.55)) * invZoom
-        let px = spawnOnLeft ? (cameraX - halfViewW - edgeOffset) : (cameraX + halfViewW + edgeOffset)
-        let dir: Double = Bool.random() ? 1.0 : -1.0
 
-        let localFloorLimit = max(140.0, GameRules.getFloorDepthAt(worldX: px) - chosen.radius - 34.0)
-        let rawPy = max(chosen.minDepth, min(chosen.maxDepth, sharkY + Double.random(in: -halfViewH...halfViewH) * 0.82))
-        let clampedPy = min(rawPy, localFloorLimit)
+        let localFloorLimit = max(140.0, rawFloorAtPx - chosen.radius - 34.0)
+        let effectiveMinY = min(chosen.minDepth + 16.0, max(35.0, localFloorLimit - 18.0))
+        let effectiveMaxY = max(effectiveMinY, min(chosen.maxDepth, localFloorLimit))
+        let desiredPy = cameraY + Double.random(in: -halfViewH...halfViewH) * 0.78
+        let clampedPy = max(effectiveMinY, min(effectiveMaxY, desiredPy))
         let spawnCol = GameRules.resolveSeabedCollision(
             worldX: px,
             worldY: clampedPy,
@@ -207,7 +271,8 @@ extension OceanGameScene {
             prevWorldY: clampedPy,
             options: GameRules.SeabedCollisionOptions(breachedCells: breachedTerraceCells)
         )
-        let py = max(chosen.minDepth + 16.0, min(localFloorLimit, spawnCol.y))
+        // Always prioritize localFloorLimit over chosen.minDepth so prey are NEVER forced underground into the seabed
+        let py = max(35.0, min(localFloorLimit, max(effectiveMinY, spawnCol.y)))
 
         let depthM = GameRules.worldYToMeterDepth(py)
         let curScore = Double(viewModel?.score ?? 0)
@@ -256,8 +321,14 @@ extension OceanGameScene {
         guard let vm = viewModel else { return }
         syncPreyPopulation(dt: dt)
         let zoom = renderZoom
+        let invZoom = 1.0 / max(GameRules.cameraZoomMin, zoom)
         let halfViewW = max(520.0, (viewW * 0.5) / zoom)
-        let cullDist = max(1950.0, halfViewW * 1.55 + 650.0)
+        let halfViewH = max(320.0, (viewH * 0.5) / zoom)
+        // Rectangular viewport-aware culling bounds + radial safety bound:
+        // prevents off-screen vertical / terrace-trapped "ghost" prey from lingering 1000..3500pt above/below the camera forever
+        let cullHalfW = halfViewW + 340.0 * invZoom
+        let cullHalfH = halfViewH + 260.0 * invZoom
+        let cullDist = max(1450.0, hypot(halfViewW, halfViewH) * 1.48)
         let senseScale = max(1.0, stats.worldScale * 0.55)
         let preySeabedOptions = GameRules.SeabedCollisionOptions(breachedCells: breachedTerraceCells)
 
@@ -276,8 +347,16 @@ extension OceanGameScene {
             let dx = p.x - sharkX
             let dy = p.y - sharkY
             let dist = hypot(dx, dy)
+            let camDx = abs(p.x - cameraX)
+            let camDy = abs(p.y - cameraY)
+            let isOffScreen = camDx > (halfViewW + 64.0 * invZoom) || camDy > (halfViewH + 64.0 * invZoom)
+            if isOffScreen {
+                p.offScreenTimer += dt
+            } else {
+                p.offScreenTimer = 0.0
+            }
 
-            if dist > cullDist {
+            if dist > cullDist || camDx > cullHalfW || camDy > cullHalfH || p.offScreenTimer > 10.5 {
                 p.node.removeFromParent()
                 activePreys.remove(at: idx)
                 spawnOnePrey()
