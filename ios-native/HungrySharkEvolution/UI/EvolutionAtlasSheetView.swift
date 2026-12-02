@@ -765,11 +765,22 @@ public struct EvolutionAtlasSheetView: View {
                             .foregroundColor(Color(hex: "6EE7B7"))
                             .lineLimit(1)
                     } else {
-                        Text("+\(tierCfg.rewardCoins)C +\(tierCfg.rewardGenes)G")
-                            .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                            .foregroundColor(bestScore > 0 ? Color.cyan : Color.cyan.opacity(0.78))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                        HStack(spacing: 4) {
+                            HStack(spacing: 1.5) {
+                                Text("+\(tierCfg.rewardCoins)")
+                                    .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                                    .foregroundColor(Color(hex: "FDE047"))
+                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 9)
+                            }
+                            HStack(spacing: 1.5) {
+                                Text("+\(tierCfg.rewardGenes)")
+                                    .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                                    .foregroundColor(Color(hex: "5BF0D5"))
+                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 9)
+                            }
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -916,14 +927,35 @@ public struct EvolutionAtlasSheetView: View {
                         ZStack {
                             BundledWebpImageView(assetName: "evolution_ui_cyan_button_plate", contentMode: .fill)
                                 .opacity(canAffordUpgrade ? 1.0 : 0.45)
-                            AutoMarqueeBannerText(
-                                text: isMaxLv
-                                    ? vm.t("evo_btn_max")
-                                    : geneCost > 0
-                                        ? "\(vm.t("evo_btn_breakthrough_lv", ["lv": "\(curLv + 1)"])) · \(coinCost.formatted())C + \(geneCost)G"
-                                        : "\(vm.t("evo_btn_upgrade_lv", ["lv": "\(curLv + 1)"])) · \(coinCost.formatted())",
-                                fontSize: 10, fontWeight: .black, color: .white, shadowRadius: 2, alignment: .center
-                            )
+                            HStack(spacing: 4) {
+                                AutoMarqueeBannerText(
+                                    text: isMaxLv
+                                        ? vm.t("evo_btn_max")
+                                        : geneCost > 0
+                                            ? vm.t("evo_btn_breakthrough_lv", ["lv": "\(curLv + 1)"])
+                                            : vm.t("evo_btn_upgrade_lv", ["lv": "\(curLv + 1)"]),
+                                    fontSize: 10, fontWeight: .black, color: .white, shadowRadius: 2, alignment: isMaxLv ? .center : .leading
+                                )
+                                if !isMaxLv {
+                                    HStack(spacing: 3) {
+                                        HStack(spacing: 1.5) {
+                                            UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 11)
+                                            Text(coinCost.formatted())
+                                                .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                .foregroundColor(Color(hex: "FDE047"))
+                                        }
+                                        if geneCost > 0 {
+                                            HStack(spacing: 1.5) {
+                                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
+                                                Text(geneCost.formatted())
+                                                    .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                    .foregroundColor(Color(hex: "5BF0D5"))
+                                            }
+                                        }
+                                    }
+                                    .fixedSize(horizontal: true, vertical: false)
+                                }
+                            }
                             .padding(.horizontal, 10)
                         }
                         .frame(width: leftBtnW, height: btnH)

@@ -252,11 +252,31 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                       />
                     </span>
                   </div>
-                  <div className="text-[1.55cqw] font-mono text-emerald-200/80 mt-[0.35cqw] leading-none whitespace-nowrap">
+                  <div className="text-[1.55cqw] font-mono text-emerald-200/80 mt-[0.35cqw] leading-none whitespace-nowrap flex items-center justify-center gap-[0.45cqw]">
                     {runSnapshot.masteryCoinsBonus > 0 ||
-                    runSnapshot.masteryGenesBonus > 0
-                      ? `👑 +${runSnapshot.masteryCoinsBonus}🪙 +${runSnapshot.masteryGenesBonus}🧬`
-                      : t('settlement_harvest_banked')}
+                    runSnapshot.masteryGenesBonus > 0 ? (
+                      <>
+                        <span>👑</span>
+                        <span className="text-amber-300 inline-flex items-center gap-[0.2cqw]">
+                          +{runSnapshot.masteryCoinsBonus}
+                          <UiAtlasIcon
+                            iconKey="UI_ICON_COIN"
+                            size={11}
+                            className="!w-[1.85cqw] !h-[1.85cqw]"
+                          />
+                        </span>
+                        <span className="text-emerald-300 inline-flex items-center gap-[0.2cqw]">
+                          +{runSnapshot.masteryGenesBonus}
+                          <UiAtlasIcon
+                            iconKey="UI_ICON_GENE"
+                            size={11}
+                            className="!w-[1.85cqw] !h-[1.85cqw]"
+                          />
+                        </span>
+                      </>
+                    ) : (
+                      t('settlement_harvest_banked')
+                    )}
                   </div>
                 </div>
 

@@ -119,12 +119,15 @@ public struct FixedEvolutionHudButton: View {
                             .padding(.vertical, 0.6)
                             .background(Capsule().fill(Color.black.opacity(0.9)))
                     } else if let target = targetForm {
-                        Text("🪙\(target.unlockCoins)")
-                            .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                            .foregroundColor(.gray)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 0.6)
-                            .background(Capsule().fill(Color.black.opacity(0.85)))
+                        HStack(spacing: 1.5) {
+                            UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 8.5)
+                            Text("\(target.unlockCoins)")
+                                .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                                .foregroundColor(.gray)
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 0.6)
+                        .background(Capsule().fill(Color.black.opacity(0.85)))
                     } else {
                         Text("MAX")
                             .font(.system(size: 7.5, weight: .black, design: .monospaced))
@@ -198,7 +201,9 @@ extension ContentView {
                 skillFanSatelliteButton(
                     iconKey: "UI_ICON_GIFT",
                     label: vm.t("hud_fan_airdrop"),
-                    costText: "📺+\(drop.coins)🪙+\(drop.genes)🧬",
+                    coinCost: drop.coins,
+                    geneCost: drop.genes,
+                    costPrefix: "+",
                     ringColor: .yellow,
                     enabled: true,
                     pulse: true
@@ -212,7 +217,7 @@ extension ContentView {
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GOLD_FRENZY",
                 label: vm.t("hud_fan_frenzy"),
-                costText: "🪙\(goldCost)",
+                coinCost: goldCost,
                 ringColor: .yellow,
                 enabled: canGold,
                 pulse: false,
@@ -226,7 +231,7 @@ extension ContentView {
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GENE_SURGE",
                 label: vm.t("hud_fan_surge"),
-                costText: "🧬\(geneCost)",
+                geneCost: geneCost,
                 ringColor: .mint,
                 enabled: canGene,
                 pulse: false
@@ -241,9 +246,9 @@ extension ContentView {
                 label: vm.activeUpgradeLevel >= 10
                     ? vm.t("evo_btn_max")
                     : vm.t("hud_fan_upg_lv", ["lv": "\(vm.activeUpgradeLevel)"]),
-                costText: vm.activeUpgradeLevel >= 10
-                    ? "Lv.10"
-                    : (upGeneCost > 0 ? "🪙\(upCoinCost) 🧬\(upGeneCost)" : "🪙\(upCoinCost)"),
+                costText: vm.activeUpgradeLevel >= 10 ? "Lv.10" : nil,
+                coinCost: vm.activeUpgradeLevel >= 10 ? nil : upCoinCost,
+                geneCost: (vm.activeUpgradeLevel >= 10 || upGeneCost <= 0) ? nil : upGeneCost,
                 ringColor: .cyan,
                 enabled: canUpgrade,
                 pulse: vm.onboardingStep == .HANDS_ON_UPGRADE
@@ -260,7 +265,10 @@ extension ContentView {
     private func skillFanSatelliteButton(
         iconKey: String,
         label: String,
-        costText: String,
+        costText: String? = nil,
+        coinCost: Int? = nil,
+        geneCost: Int? = nil,
+        costPrefix: String = "",
         ringColor: Color,
         enabled: Bool,
         pulse: Bool,
@@ -305,16 +313,32 @@ extension ContentView {
                         .padding(.vertical, 0.5)
                         .background(Capsule().fill(Color.black.opacity(0.82)))
                     Spacer()
-                    Text(costText)
-                        .font(.system(size: 8, weight: .black, design: .monospaced))
-                        .foregroundColor(enabled ? Color(red: 254/255, green: 240/255, blue: 138/255) : .gray)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(
-                            Capsule()
-                                .fill(Color.black.opacity(0.9))
-                                .overlay(Capsule().stroke(enabled ? ringColor.opacity(0.6) : Color.clear, lineWidth: 0.8))
-                        )
+                    HStack(spacing: 2) {
+                        if let customText = costText {
+                            Text(customText)
+                        }
+                        if let c = coinCost {
+                            HStack(spacing: 1) {
+                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 8.5)
+                                Text("\(costPrefix)\(c)")
+                            }
+                        }
+                        if let g = geneCost {
+                            HStack(spacing: 1) {
+                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 8.5)
+                                Text("\(costPrefix)\(g)")
+                            }
+                        }
+                    }
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .foregroundColor(enabled ? Color(red: 254/255, green: 240/255, blue: 138/255) : .gray)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(
+                        Capsule()
+                            .fill(Color.black.opacity(0.9))
+                            .overlay(Capsule().stroke(enabled ? ringColor.opacity(0.6) : Color.clear, lineWidth: 0.8))
+                    )
                 }
                 .frame(height: 58)
             }
@@ -359,9 +383,20 @@ extension ContentView {
                                         .padding(.vertical, 1)
                                         .background(Capsule().fill(Color.black.opacity(0.6)))
                                 }
-                                Text("T\(vm.biteTier) · ❤️\(Int(vm.hp))/\(Int(vm.maxHp)) · 🪙\(vm.save.bankedCoins) · 🧬\(vm.save.bankedGenes)")
-                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.white.opacity(0.85))
+                                HStack(spacing: 4) {
+                                    Text("T\(vm.biteTier) · ❤️\(Int(vm.hp))/\(Int(vm.maxHp)) ·")
+                                    HStack(spacing: 2) {
+                                        UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
+                                        Text("\(vm.save.bankedCoins)")
+                                    }
+                                    Text("·")
+                                    HStack(spacing: 2) {
+                                        UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
+                                        Text("\(vm.save.bankedGenes)")
+                                    }
+                                }
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundColor(.white.opacity(0.85))
                             }
                             Spacer()
                             HStack(spacing: 5) {
@@ -549,36 +584,53 @@ extension ContentView {
                                     }
                                 }
                                 if vm.trialSharkIdForRun != nil {
-                                    Text(
-                                        vm.t(
-                                            "settlement_trial_summary",
-                                            ["coins": "\(vm.runCoinsEarned)", "genes": "\(vm.runGenesEarned)"]
-                                        )
-                                    )
+                                    HStack(spacing: 5) {
+                                        HStack(spacing: 2) {
+                                            UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
+                                            Text("+\(vm.runCoinsEarned)")
+                                        }
+                                        HStack(spacing: 2) {
+                                            UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
+                                            Text("+\(vm.runGenesEarned)")
+                                                .foregroundColor(.mint)
+                                        }
+                                        Text("· \(vm.t("title_trial_level_badge", ["bite": "\(vm.biteTier)", "lv": "\(vm.inRunLevel)"]))")
+                                            .foregroundColor(.white.opacity(0.8))
+                                    }
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundColor(.yellow)
                                     .lineLimit(1)
                                 } else {
-                                    Text(
-                                        vm.t(
-                                            "settlement_standard_summary",
-                                            [
-                                                "coins": "\(vm.runCoinsEarned)",
-                                                "genes": "\(vm.runGenesEarned)",
-                                                "crowns": "\(vm.save.sharkMasteryTiers[form.id] ?? 0)"
-                                            ]
-                                        )
-                                    )
+                                    HStack(spacing: 5) {
+                                        HStack(spacing: 2) {
+                                            UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
+                                            Text("+\(vm.runCoinsEarned)")
+                                        }
+                                        HStack(spacing: 2) {
+                                            UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
+                                            Text("+\(vm.runGenesEarned)")
+                                                .foregroundColor(.mint)
+                                        }
+                                        Text("· 👑 \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3")
+                                            .foregroundColor(.white.opacity(0.85))
+                                    }
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundColor(.yellow)
                                     .lineLimit(1)
                                     if let ms = vm.lastMasterySettlement, (ms.totalBonusCoins > 0 || ms.totalBonusGenes > 0) {
-                                        Text(
-                                            vm.t(
-                                                "settlement_crown_bonus",
-                                                ["coins": "\(ms.totalBonusCoins)", "genes": "\(ms.totalBonusGenes)"]
-                                            )
-                                        )
+                                        HStack(spacing: 4) {
+                                            Text("👑")
+                                            HStack(spacing: 1.5) {
+                                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 9.5)
+                                                Text("+\(ms.totalBonusCoins)")
+                                                    .foregroundColor(.yellow)
+                                            }
+                                            HStack(spacing: 1.5) {
+                                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 9.5)
+                                                Text("+\(ms.totalBonusGenes)")
+                                                    .foregroundColor(.mint)
+                                            }
+                                        }
                                         .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
                                         .foregroundColor(.mint)
                                         .lineLimit(1)
@@ -643,7 +695,8 @@ extension ContentView {
                                 label: vm.settlementDoubled
                                     ? vm.t("settlement_double_claimed")
                                     : vm.t("settlement_double_btn"),
-                                sublabel: "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
+                                sublabelCoins: vm.runCoinsEarned,
+                                sublabelGenes: vm.runGenesEarned,
                                 width: quarterW,
                                 height: btnH,
                                 disabled: !canDoubleReward
@@ -683,7 +736,9 @@ extension ContentView {
                                     : vm.t("settlement_double_btn"),
                                 sublabel: !vm.permanentProgressEligibility.allowDoubleSettlementAd
                                     ? vm.t("settlement_harvest_banked")
-                                    : "+\(vm.runCoinsEarned)C +\(vm.runGenesEarned)G",
+                                    : nil,
+                                sublabelCoins: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runCoinsEarned : nil,
+                                sublabelGenes: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runGenesEarned : nil,
                                 width: thirdW,
                                 height: btnH,
                                 disabled: !canDoubleReward

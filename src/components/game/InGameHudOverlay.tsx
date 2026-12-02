@@ -538,11 +538,15 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                               })
                             : hudState.retentionToast.titleEn}
                         </span>
-                        <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] text-slate-200 leading-tight">
-                          {t('toast_retention_ready_sub', {
-                            coins: hudState.retentionToast.rewardCoins,
-                            genes: hudState.retentionToast.rewardGenes,
-                          })}
+                        <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] text-slate-200 leading-tight inline-flex items-center gap-1">
+                          <span className="text-amber-300 font-mono-num inline-flex items-center gap-0.5">
+                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={11} />
+                            +{hudState.retentionToast.rewardCoins}
+                          </span>
+                          <span className="text-emerald-300 font-mono-num inline-flex items-center gap-0.5">
+                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={11} />
+                            +{hudState.retentionToast.rewardGenes}
+                          </span>
                         </span>
                       </div>
                     </motion.div>
@@ -1009,8 +1013,11 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             size={40}
                             className="w-full h-full drop-shadow"
                           />
-                          <span className="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-mono-num font-black text-[7px] shadow leading-none whitespace-nowrap">
-                            +{supplyDropReward.coins}🪙 +{supplyDropReward.genes}🧬
+                          <span className="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-mono-num font-black text-[7px] shadow leading-none whitespace-nowrap flex items-center gap-0.5">
+                            <span>+{supplyDropReward.coins}</span>
+                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
+                            <span>+{supplyDropReward.genes}</span>
+                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={8} />
                           </span>
                         </button>
                       )}

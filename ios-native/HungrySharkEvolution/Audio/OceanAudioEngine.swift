@@ -43,6 +43,8 @@ public final class OceanAudioEngine {
     private var lastUiTickTime: TimeInterval = 0
     private var lastWheelTickTime: TimeInterval = 0
     private var lastHitTime: TimeInterval = 0
+    private var lastBiteTime: TimeInterval = 0
+    private var lastCoinTime: TimeInterval = 0
 
     private var observers: [NSObjectProtocol] = []
 
@@ -298,6 +300,9 @@ public final class OceanAudioEngine {
     // MARK: - Gameplay & UI Sound Effects (1:1 Parity with Web src/game/audio.ts)
 
     public func playBite(tier: Int, combo: Int) {
+        let now = CACurrentMediaTime()
+        guard now - lastBiteTime >= 0.052 else { return }
+        lastBiteTime = now
         let clampedTier = max(1, min(8, tier))
         let key = clampedTier >= 4 ? "bite_heavy" : "bite_light"
         let comboPitch = Float(1.0 + Double(min(9, max(0, combo))) * 0.04)
@@ -343,6 +348,9 @@ public final class OceanAudioEngine {
     }
 
     public func playCoin(isGene: Bool = false) {
+        let now = CACurrentMediaTime()
+        guard now - lastCoinTime >= 0.052 else { return }
+        lastCoinTime = now
         playBuffer(key: isGene ? "gene" : "coin", volume: 0.68, rate: Float.random(in: 0.98...1.04))
     }
 

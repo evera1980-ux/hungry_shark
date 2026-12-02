@@ -182,6 +182,8 @@ public struct UiBannerButtonView<LeftContent: View>: View {
     public let title: String
     public let subtitle: String?
     public let badgeText: String?
+    public let badgeCoins: Int?
+    public let badgeGenes: Int?
     public var width: CGFloat = 168
     public var height: CGFloat = 55
     public let leftContent: () -> LeftContent
@@ -193,6 +195,8 @@ public struct UiBannerButtonView<LeftContent: View>: View {
         title: String,
         subtitle: String? = nil,
         badgeText: String? = nil,
+        badgeCoins: Int? = nil,
+        badgeGenes: Int? = nil,
         width: CGFloat = 168,
         height: CGFloat = 55,
         @ViewBuilder leftContent: @escaping () -> LeftContent,
@@ -202,6 +206,8 @@ public struct UiBannerButtonView<LeftContent: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.badgeText = badgeText
+        self.badgeCoins = badgeCoins
+        self.badgeGenes = badgeGenes
         self.width = width
         self.height = height
         self.leftContent = leftContent
@@ -269,7 +275,32 @@ public struct UiBannerButtonView<LeftContent: View>: View {
             .frame(width: width, height: height)
             .contentShape(Rectangle())
             .overlay(alignment: .topTrailing) {
-                if let badge = badgeText {
+                if let c = badgeCoins, let g = badgeGenes {
+                    HStack(spacing: 4) {
+                        HStack(spacing: 1.5) {
+                            UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 9.5)
+                            Text("\(c)")
+                        }
+                        Text("·")
+                            .foregroundColor(.gray)
+                        HStack(spacing: 1.5) {
+                            UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 9.5)
+                            Text("\(g)")
+                                .foregroundColor(Color(red: 110/255, green: 231/255, blue: 183/255))
+                        }
+                    }
+                    .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                    .foregroundColor(Color(red: 254/255, green: 240/255, blue: 138/255))
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 1.5)
+                    .background(
+                        Capsule()
+                            .fill(Color.black.opacity(0.88))
+                            .overlay(Capsule().stroke(Color.yellow.opacity(0.65), lineWidth: 1))
+                    )
+                    .offset(x: -6, y: -7)
+                    .allowsHitTesting(false)
+                } else if let badge = badgeText {
                     Text(badge)
                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
                         .foregroundColor(Color(red: 254/255, green: 240/255, blue: 138/255))
@@ -316,7 +347,7 @@ public struct UiAvatarDataBarView: View {
         let hpPct = max(0.0, min(1.0, telemetry.hp / max(1.0, telemetry.maxHp)))
         let ghostPct = max(hpPct, min(1.0, telemetry.ghostHpPct / 100.0))
         let energyPct = max(0.0, min(1.0, telemetry.energy / max(1.0, telemetry.maxEnergy)))
-        let xpPct = max(0.0, min(1.0, Double(vm.xp) / Double(max(1, vm.xpRequired))))
+        let xpPct = max(0.0, min(1.0, Double(telemetry.xp) / Double(max(1, telemetry.xpRequired))))
         let nextTarget = GameRules.getNextEvolutionTarget(save: vm.save)
         let evoReady = nextTarget?.check.canUnlockNow ?? false
 
@@ -496,6 +527,8 @@ public struct UiSettingButtonView: View {
     public let variantKey: String
     public let label: String
     public var sublabel: String? = nil
+    public var sublabelCoins: Int? = nil
+    public var sublabelGenes: Int? = nil
     public var badgeText: String? = nil
     public var customIconText: String? = nil
     public var width: CGFloat = 148
@@ -549,7 +582,23 @@ public struct UiSettingButtonView: View {
                         .shadow(color: .black, radius: 2, x: 0, y: 1)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    if let sub = sublabel {
+                    if let c = sublabelCoins, let g = sublabelGenes {
+                        HStack(spacing: 4) {
+                            HStack(spacing: 1) {
+                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, height * 0.20))
+                                Text("+\(c)")
+                                    .foregroundColor(Color(hex: "FDE047"))
+                            }
+                            HStack(spacing: 1) {
+                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, height * 0.20))
+                                Text("+\(g)")
+                                    .foregroundColor(Color(hex: "5BF0D5"))
+                            }
+                        }
+                        .font(.system(size: max(7.5, height * 0.17), weight: .bold, design: .monospaced))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    } else if let sub = sublabel {
                         Text(sub)
                             .font(.system(size: max(7.5, height * 0.17), weight: .bold))
                             .foregroundColor(Color.cyan.opacity(0.92))

@@ -59,8 +59,8 @@ public final class SpriteAtlasManager: ObservableObject {
     private var cachedLoadingMascot: UIImage?
 
     private var accessTick: UInt64 = 0
-    private let maxResidentSharkTextures: Int = 8
-    private let maxResidentPreyTextures: Int = 52
+    private let maxResidentSharkTextures: Int = 12
+    private let maxResidentPreyTextures: Int = 140
     private var activePrewarmDepthBand: Int = -1
     private var prewarmingPreyKeys: Set<String> = []
     private var prewarmingSharkKeys: Set<String> = []
@@ -569,15 +569,33 @@ public final class SpriteAtlasManager: ObservableObject {
         return img3x
     }
 
-    private func loadSinglePreyOnDemand(for spriteKey: String) {
-        guard let prey = GameConfigGenerated.preyTiers.first(where: { $0.id == spriteKey || $0.spriteKey == spriteKey }) else { return }
-        if let img3x = Self.decodePrey3xImage(for: prey) {
+    private func enqueueAsyncPreyTextureLoad(for spriteKey: String) {
+        guard !prewarmingPreyKeys.contains(spriteKey),
+              let prey = GameConfigGenerated.preyTiers.first(where: { $0.id == spriteKey || $0.spriteKey == spriteKey }),
+              !prewarmingPreyKeys.contains(prey.spriteKey) else { return }
+        prewarmingPreyKeys.insert(spriteKey)
+        prewarmingPreyKeys.insert(prey.spriteKey)
+
+        Task.detached(priority: .userInitiated) {
+            guard let img3x = Self.decodePrey3xImage(for: prey) else {
+                await MainActor.run {
+                    self.prewarmingPreyKeys.remove(spriteKey)
+                    self.prewarmingPreyKeys.remove(prey.spriteKey)
+                }
+                return
+            }
             let tex = SKTexture(image: img3x)
             tex.filteringMode = .linear
-            accessTick &+= 1
-            preyTextures[prey.spriteKey] = tex
-            preyLastUsedTick[prey.spriteKey] = accessTick
-            evictColdPreyTextures(targetCount: maxResidentPreyTextures)
+            SKTexture.preload([tex]) {
+                Task { @MainActor in
+                    self.prewarmingPreyKeys.remove(spriteKey)
+                    self.prewarmingPreyKeys.remove(prey.spriteKey)
+                    self.accessTick &+= 1
+                    self.preyTextures[prey.spriteKey] = tex
+                    self.preyLastUsedTick[prey.spriteKey] = self.accessTick
+                    self.evictColdPreyTextures(targetCount: self.maxResidentPreyTextures)
+                }
+            }
         }
     }
 
@@ -587,8 +605,10 @@ public final class SpriteAtlasManager: ObservableObject {
             preyLastUsedTick[spriteKey] = accessTick
             return tex
         }
-        loadSinglePreyOnDemand(for: spriteKey)
-        return preyTextures[spriteKey]
+        // Never block the 60FPS SpriteKit main thread with synchronous WebP disk decoding on a cache miss:
+        // queue an async background decode + Metal GPU preload and let stepAndRenderPreys attach it next frame.
+        enqueueAsyncPreyTextureLoad(for: spriteKey)
+        return nil
     }
 
     /// Returns a UIImage for bounty HUD badges via bounded `NSCache` (never pins all 135 prey bitmaps in RAM).

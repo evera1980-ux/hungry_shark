@@ -249,35 +249,171 @@ extension OceanGameScene {
         }
     }
 
+    // MARK: - Pooled Metal-Batched Particle & Pickup Helpers (Zero SKShapeNode / CoreText Layout Stalls)
+    private static var cachedSolidCircleTex: SKTexture?
+    private static var cachedRingCircleTex: SKTexture?
+
+    func sharedSolidCircleParticleTexture() -> SKTexture {
+        if let tex = Self.cachedSolidCircleTex { return tex }
+        let sz = CGSize(width: 32, height: 32)
+        let renderer = UIGraphicsImageRenderer(size: sz)
+        let img = renderer.image { ctx in
+            let cg = ctx.cgContext
+            cg.setFillColor(UIColor.white.cgColor)
+            cg.fillEllipse(in: CGRect(x: 2, y: 2, width: 28, height: 28))
+        }
+        let tex = SKTexture(image: img)
+        tex.filteringMode = .linear
+        Self.cachedSolidCircleTex = tex
+        return tex
+    }
+
+    func sharedRingParticleTexture() -> SKTexture {
+        if let tex = Self.cachedRingCircleTex { return tex }
+        let sz = CGSize(width: 64, height: 64)
+        let renderer = UIGraphicsImageRenderer(size: sz)
+        let img = renderer.image { ctx in
+            let cg = ctx.cgContext
+            cg.setStrokeColor(UIColor.white.cgColor)
+            cg.setLineWidth(5.5)
+            cg.strokeEllipse(in: CGRect(x: 5, y: 5, width: 54, height: 54))
+        }
+        let tex = SKTexture(image: img)
+        tex.filteringMode = .linear
+        Self.cachedRingCircleTex = tex
+        return tex
+    }
+
+    func acquireParticleNode(isRing: Bool, radius: Double, color: UIColor, zPos: CGFloat) -> SKSpriteNode {
+        let tex = isRing ? sharedRingParticleTexture() : sharedSolidCircleParticleTexture()
+        let node: SKSpriteNode
+        if let popped = particleNodePool.popLast() {
+            node = popped
+            node.texture = tex
+            node.isHidden = false
+        } else {
+            node = SKSpriteNode(texture: tex)
+        }
+        let diameter = max(2.0, radius * 2.0)
+        node.size = CGSize(width: diameter, height: diameter)
+        node.setScale(1.0)
+        node.alpha = 1.0
+        node.color = color
+        node.colorBlendFactor = 1.0
+        node.zPosition = zPos
+        if node.parent == nil {
+            fxContainer.addChild(node)
+        }
+        return node
+    }
+
+    func recycleParticleNode(_ node: SKSpriteNode) {
+        node.isHidden = true
+        if particleNodePool.count < 96 {
+            particleNodePool.append(node)
+        } else {
+            node.removeFromParent()
+        }
+    }
+
+    func acquirePickupNode(texture: SKTexture?, size: CGSize) -> SKSpriteNode {
+        let node: SKSpriteNode
+        if let popped = pickupNodePool.popLast() {
+            node = popped
+            node.texture = texture
+            node.isHidden = false
+        } else {
+            node = SKSpriteNode(texture: texture)
+        }
+        node.size = size
+        node.setScale(1.0)
+        node.alpha = 1.0
+        node.zPosition = 24
+        if node.parent == nil {
+            fxContainer.addChild(node)
+        }
+        return node
+    }
+
+    func recyclePickupNode(_ node: SKSpriteNode) {
+        node.isHidden = true
+        if pickupNodePool.count < 48 {
+            pickupNodePool.append(node)
+        } else {
+            node.removeFromParent()
+        }
+    }
+
+    func acquireFloatTextNode() -> SKLabelNode {
+        let lbl: SKLabelNode
+        if let popped = floatTextNodePool.popLast() {
+            lbl = popped
+            lbl.isHidden = false
+        } else {
+            lbl = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            lbl.verticalAlignmentMode = .center
+            lbl.horizontalAlignmentMode = .center
+            lbl.zPosition = 30
+        }
+        lbl.setScale(1.0)
+        lbl.alpha = 1.0
+        if lbl.parent == nil {
+            fxContainer.addChild(lbl)
+        }
+        return lbl
+    }
+
+    func recycleFloatTextNode(_ node: SKLabelNode) {
+        node.isHidden = true
+        if let iconChild = node.childNode(withName: "float_icon") {
+            iconChild.isHidden = true
+        }
+        if floatTextNodePool.count < 24 {
+            floatTextNodePool.append(node)
+        } else {
+            node.removeFromParent()
+        }
+    }
+
+    /// Fast O(1) arithmetic glyph width estimator (avoids synchronous `SKLabelNode.frame` CoreText layout stalls during combat!)
+    private func estimateFloatingTextWidth(_ text: String, fontSize: CGFloat) -> CGFloat {
+        var units: CGFloat = 0
+        for scalar in text.unicodeScalars {
+            if scalar.value >= 0x2E80 {
+                units += 1.02 // CJK ideographs
+            } else if scalar == "+" || scalar == "-" || scalar == "." || scalar == " " || scalar == "!" {
+                units += 0.44
+            } else {
+                units += 0.64 // ASCII digits & Latin uppercase
+            }
+        }
+        return max(fontSize * 0.8, units * fontSize)
+    }
+
     // MARK: - Shatter, Wake, Devour Particles, Spinning Coin/Gene Pickups & Floating Combat Text
     func spawnTerraceShatterParticles(x: Double, y: Double, stripId: String, worldScale: Double) {
         let fxScale = max(1.0, min(4.2, worldScale * 0.72))
         let isCoral = (stripId == "coral_reef")
-        let count = 16
+        let count = 12
         for i in 0..<count {
-            if activeParticles.count > 72 { break }
+            if activeParticles.count >= 72 { break }
             let ang = (Double(i) * .pi * 2.0) / Double(count) + Double.random(in: -0.35...0.35)
             let spd = Double.random(in: 95.0...265.0) * fxScale
             let isBubble = (i % 3 == 0)
             let rad = isBubble ? Double.random(in: 3.5...6.5) : Double.random(in: 5.0...9.5)
-            let dot = SKShapeNode(circleOfRadius: CGFloat(rad))
+            let color: UIColor
             if isBubble {
-                dot.fillColor = UIColor(red: 186/255, green: 230/255, blue: 253/255, alpha: 0.75)
-                dot.strokeColor = UIColor.white.withAlphaComponent(0.75)
+                color = UIColor(red: 186/255, green: 230/255, blue: 253/255, alpha: 0.82)
             } else if isCoral {
-                dot.fillColor = (i % 2 == 0)
+                color = (i % 2 == 0)
                     ? UIColor(red: 217/255, green: 119/255, blue: 6/255, alpha: 0.95)
                     : UIColor(red: 245/255, green: 158/255, blue: 11/255, alpha: 0.95)
-                dot.strokeColor = UIColor(red: 120/255, green: 53/255, blue: 15/255, alpha: 0.85)
             } else {
-                dot.fillColor = (i % 2 == 0)
+                color = (i % 2 == 0)
                     ? UIColor(red: 100/255, green: 116/255, blue: 139/255, alpha: 0.95)
                     : UIColor(red: 71/255, green: 85/255, blue: 105/255, alpha: 0.95)
-                dot.strokeColor = UIColor(red: 30/255, green: 41/255, blue: 59/255, alpha: 0.85)
             }
-            dot.lineWidth = 1.2
-            dot.zPosition = 24
-            fxContainer.addChild(dot)
+            let dot = acquireParticleNode(isRing: false, radius: rad, color: color, zPos: 24)
             let offsetR = 14.0 * worldScale
             activeParticles.append(
                 ActiveParticle(
@@ -286,7 +422,7 @@ extension OceanGameScene {
                     y: y + sin(ang) * offsetR,
                     vx: cos(ang) * spd,
                     vy: sin(ang) * spd - Double.random(in: 10.0...40.0) * fxScale,
-                    maxLife: Double.random(in: 0.52...0.88),
+                    maxLife: Double.random(in: 0.48...0.82),
                     baseRadius: rad
                 )
             )
@@ -294,23 +430,15 @@ extension OceanGameScene {
     }
 
     func spawnSharkWakeBubble(stats: ComputedSharkStats, isBoosting: Bool, isFrenzy: Bool) {
-        if activeParticles.count > 44 { return }
+        if activeParticles.count > 42 { return }
         let ws = stats.worldScale
         let tailX = sharkX - cos(sharkAngle) * 40.0 * ws + Double.random(in: -6...6) * ws
         let tailY = sharkY - sin(sharkAngle) * 40.0 * ws + Double.random(in: -6...6) * ws
         let rad = isFrenzy ? Double.random(in: 3.2...6.4) : (isBoosting ? Double.random(in: 2.8...5.6) : Double.random(in: 2.0...4.0))
-        let bubble = SKShapeNode(circleOfRadius: CGFloat(rad))
-        if isFrenzy {
-            bubble.fillColor = UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 0.88)
-            bubble.strokeColor = UIColor(red: 255/255, green: 251/255, blue: 235/255, alpha: 0.95)
-            bubble.lineWidth = 1.4
-        } else {
-            bubble.fillColor = UIColor(red: 186/255, green: 230/255, blue: 253/255, alpha: 0.22)
-            bubble.strokeColor = UIColor(red: 224/255, green: 242/255, blue: 254/255, alpha: 0.78)
-            bubble.lineWidth = 1.15
-        }
-        bubble.zPosition = 18
-        fxContainer.addChild(bubble)
+        let color = isFrenzy
+            ? UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 0.90)
+            : UIColor(red: 186/255, green: 230/255, blue: 253/255, alpha: 0.62)
+        let bubble = acquireParticleNode(isRing: true, radius: rad, color: color, zPos: 18)
         let velScale = max(1.0, sqrt(ws))
         let backVx = (-cos(sharkAngle) * (isBoosting ? 42.0 : 16.0) + Double.random(in: -14...14)) * velScale
         let upVy = -Double.random(in: 22...52) * velScale
@@ -321,44 +449,38 @@ extension OceanGameScene {
                 y: tailY,
                 vx: backVx,
                 vy: upVy,
-                maxLife: isFrenzy ? 0.58 : 0.65,
+                maxLife: isFrenzy ? 0.55 : 0.62,
                 baseRadius: rad
             )
         )
     }
 
     func spawnDevourParticles(x: Double, y: Double, preyTier: Int, isGolden: Bool) {
-        let ringNode = SKShapeNode(circleOfRadius: 10)
-        ringNode.strokeColor = isGolden
-            ? UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 0.95)
-            : UIColor(red: 74/255, green: 222/255, blue: 128/255, alpha: 0.90)
-        ringNode.fillColor = .clear
-        ringNode.lineWidth = 2.6
-        ringNode.zPosition = 26
-        fxContainer.addChild(ringNode)
-        activeParticles.append(
-            ActiveParticle(node: ringNode, x: x, y: y, vx: 0, vy: 0, maxLife: 0.34, baseRadius: 10, isRing: true)
-        )
+        if activeParticles.count < 72 {
+            let ringColor = isGolden
+                ? UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 0.95)
+                : UIColor(red: 74/255, green: 222/255, blue: 128/255, alpha: 0.90)
+            let ringNode = acquireParticleNode(isRing: true, radius: 10.0, color: ringColor, zPos: 26)
+            activeParticles.append(
+                ActiveParticle(node: ringNode, x: x, y: y, vx: 0, vy: 0, maxLife: 0.32, baseRadius: 10, isRing: true)
+            )
+        }
 
-        let count = min(22, 10 + preyTier * 2)
+        let count = min(10, 5 + preyTier / 3)
         for i in 0..<count {
+            if activeParticles.count >= 72 { break }
             let ang = Double.random(in: 0...(Double.pi * 2))
-            let spd = Double.random(in: 65...255)
-            let rad = Double.random(in: 2.8...6.8)
-            let dot = SKShapeNode(circleOfRadius: CGFloat(rad))
+            let spd = Double.random(in: 65...245)
+            let rad = Double.random(in: 2.8...6.5)
+            let color: UIColor
             if isGolden || i % 3 == 0 {
-                dot.fillColor = UIColor(red: 250/255, green: 204/255, blue: 21/255, alpha: 1.0)
-                dot.strokeColor = UIColor.white.withAlphaComponent(0.7)
+                color = UIColor(red: 250/255, green: 204/255, blue: 21/255, alpha: 1.0)
             } else if i % 2 == 0 {
-                dot.fillColor = UIColor(red: 74/255, green: 222/255, blue: 128/255, alpha: 0.95)
-                dot.strokeColor = UIColor(red: 187/255, green: 247/255, blue: 208/255, alpha: 0.8)
+                color = UIColor(red: 74/255, green: 222/255, blue: 128/255, alpha: 0.95)
             } else {
-                dot.fillColor = UIColor(red: 45/255, green: 212/255, blue: 191/255, alpha: 0.95)
-                dot.strokeColor = UIColor(red: 153/255, green: 246/255, blue: 228/255, alpha: 0.8)
+                color = UIColor(red: 45/255, green: 212/255, blue: 191/255, alpha: 0.95)
             }
-            dot.lineWidth = 1.0
-            dot.zPosition = 25
-            fxContainer.addChild(dot)
+            let dot = acquireParticleNode(isRing: false, radius: rad, color: color, zPos: 25)
             activeParticles.append(
                 ActiveParticle(
                     node: dot,
@@ -366,7 +488,7 @@ extension OceanGameScene {
                     y: y,
                     vx: cos(ang) * spd,
                     vy: sin(ang) * spd - Double.random(in: 12...45),
-                    maxLife: Double.random(in: 0.36...0.68),
+                    maxLife: Double.random(in: 0.32...0.58),
                     baseRadius: rad
                 )
             )
@@ -383,13 +505,10 @@ extension OceanGameScene {
             for i in 0..<coinCount {
                 if activePickups.count >= pickupCfg.maxPooledPickups {
                     let evicted = activePickups.removeFirst()
-                    evicted.node.removeFromParent()
+                    recyclePickupNode(evicted.node)
                 }
                 let val = (i == coinCount - 1) ? max(1, coinGain - baseCoinVal * (coinCount - 1)) : baseCoinVal
-                let node = SKSpriteNode(texture: coinTex)
-                node.size = CGSize(width: 22, height: 22)
-                node.zPosition = 24
-                fxContainer.addChild(node)
+                let node = acquirePickupNode(texture: coinTex, size: CGSize(width: 22, height: 22))
                 let ang = Double.random(in: 0...(Double.pi * 2))
                 let spd = Double.random(in: 75...165)
                 activePickups.append(
@@ -409,13 +528,10 @@ extension OceanGameScene {
         if geneGain > 0 {
             if activePickups.count >= pickupCfg.maxPooledPickups {
                 let evicted = activePickups.removeFirst()
-                evicted.node.removeFromParent()
+                recyclePickupNode(evicted.node)
             }
             let geneTex = SpriteAtlasManager.shared.uiIconTexture(for: "UI_ICON_GENE")
-            let node = SKSpriteNode(texture: geneTex)
-            node.size = CGSize(width: 24, height: 24)
-            node.zPosition = 24
-            fxContainer.addChild(node)
+            let node = acquirePickupNode(texture: geneTex, size: CGSize(width: 24, height: 24))
             let ang = Double.random(in: 0...(Double.pi * 2))
             activePickups.append(
                 ActivePickup(
@@ -431,21 +547,82 @@ extension OceanGameScene {
         }
     }
 
-    func spawnFloatingText(x: Double, y: Double, text: String, color: UIColor, fontSize: CGFloat = 14) {
-        if activeFloatTexts.count > 16 {
-            let oldest = activeFloatTexts.removeFirst()
-            oldest.node.removeFromParent()
+    func spawnFloatingText(
+        x: Double,
+        y: Double,
+        text: String,
+        color: UIColor,
+        fontSize: CGFloat = 14,
+        iconKey: String? = nil,
+        mergeKey: String = "",
+        mergeAmount: Int = 0
+    ) {
+        let cleanedText = text
+            .replacingOccurrences(of: " 🪙", with: "")
+            .replacingOccurrences(of: "🪙", with: "")
+            .replacingOccurrences(of: " 🧬", with: "")
+            .replacingOccurrences(of: "🧬", with: "")
+        let resolvedIconKey: String? = iconKey ?? (
+            text.contains("🪙") ? "UI_ICON_COIN" : (text.contains("🧬") ? "UI_ICON_GENE" : nil)
+        )
+
+        // Coalesce rapid consecutive coin/gene pickup or score floating texts within 0.28s into a single pop-up!
+        if !mergeKey.isEmpty && mergeAmount > 0 {
+            for ft in activeFloatTexts.reversed() where ft.kindKey == mergeKey && ft.life > (ft.maxLife - 0.28) {
+                ft.mergedValue += mergeAmount
+                let mergedStr = "+\(ft.mergedValue)"
+                ft.node.text = mergedStr
+                ft.x = x
+                ft.y = y
+                ft.vy = -52.0
+                ft.life = ft.maxLife
+                if let iconChild = ft.node.childNode(withName: "float_icon") as? SKSpriteNode {
+                    let iconSz = fontSize * 1.15
+                    let textW = estimateFloatingTextWidth(mergedStr, fontSize: fontSize)
+                    iconChild.position = CGPoint(x: textW * 0.5 + iconSz * 0.58, y: 0)
+                }
+                return
+            }
         }
-        let lbl = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        lbl.text = text
+
+        if activeFloatTexts.count >= 14 {
+            let oldest = activeFloatTexts.removeFirst()
+            recycleFloatTextNode(oldest.node)
+        }
+
+        let lbl = acquireFloatTextNode()
+        lbl.text = cleanedText
         lbl.fontSize = fontSize
         lbl.fontColor = color
-        lbl.verticalAlignmentMode = .center
-        lbl.horizontalAlignmentMode = .center
-        lbl.zPosition = 30
-        fxContainer.addChild(lbl)
+        if let key = resolvedIconKey,
+           let tex = SpriteAtlasManager.shared.uiIconTexture(for: key) {
+            let iconSz = fontSize * 1.15
+            let iconNode: SKSpriteNode
+            if let existing = lbl.childNode(withName: "float_icon") as? SKSpriteNode {
+                iconNode = existing
+                iconNode.texture = tex
+                iconNode.isHidden = false
+            } else {
+                iconNode = SKSpriteNode(texture: tex)
+                iconNode.name = "float_icon"
+                lbl.addChild(iconNode)
+            }
+            iconNode.size = CGSize(width: iconSz, height: iconSz)
+            let textW = estimateFloatingTextWidth(cleanedText, fontSize: fontSize)
+            iconNode.position = CGPoint(x: textW * 0.5 + iconSz * 0.58, y: 0)
+        } else if let existing = lbl.childNode(withName: "float_icon") {
+            existing.isHidden = true
+        }
         activeFloatTexts.append(
-            ActiveFloatText(node: lbl, x: x, y: y, vy: -52.0, maxLife: 0.95)
+            ActiveFloatText(
+                node: lbl,
+                x: x,
+                y: y,
+                vy: -52.0,
+                maxLife: 0.90,
+                kindKey: mergeKey,
+                mergedValue: mergeAmount
+            )
         )
     }
 
@@ -459,7 +636,7 @@ extension OceanGameScene {
             let pt = activeParticles[pIdx]
             pt.life -= dt
             if pt.life <= 0 {
-                pt.node.removeFromParent()
+                recycleParticleNode(pt.node)
                 activeParticles.remove(at: pIdx)
                 pIdx -= 1
                 continue
@@ -511,8 +688,7 @@ extension OceanGameScene {
             if dist < collectRadius || pk.life <= 0 {
                 if dist < collectRadius, let collectedVal = pk.collectIfEligible() {
                     if pk.isGene {
-                        vm.save.bankedGenes += collectedVal
-                        vm.runGenesEarned += collectedVal
+                        vm.collectPickupCurrency(coins: 0, genes: collectedVal)
                         vm.score += collectedVal * pickupCfg.geneScorePerUnit
                         if vm.save.soundEnabled {
                             OceanAudioEngine.shared.playCoin(isGene: true)
@@ -520,13 +696,15 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: pk.x,
                             y: pk.y - 12.0 * invZoom,
-                            text: "+\(collectedVal) 🧬",
+                            text: "+\(collectedVal)",
                             color: UIColor(red: 110/255, green: 231/255, blue: 183/255, alpha: 1.0),
-                            fontSize: 13
+                            fontSize: 13,
+                            iconKey: "UI_ICON_GENE",
+                            mergeKey: "GENE",
+                            mergeAmount: collectedVal
                         )
                     } else {
-                        vm.save.bankedCoins += collectedVal
-                        vm.runCoinsEarned += collectedVal
+                        vm.collectPickupCurrency(coins: collectedVal, genes: 0)
                         vm.score += collectedVal * pickupCfg.coinScorePerUnit
                         if vm.save.soundEnabled {
                             OceanAudioEngine.shared.playCoin(isGene: false)
@@ -534,13 +712,16 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: pk.x,
                             y: pk.y - 10.0 * invZoom,
-                            text: "+\(collectedVal) 🪙",
+                            text: "+\(collectedVal)",
                             color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
-                            fontSize: 12
+                            fontSize: 12,
+                            iconKey: "UI_ICON_COIN",
+                            mergeKey: "COIN",
+                            mergeAmount: collectedVal
                         )
                     }
                 }
-                pk.node.removeFromParent()
+                recyclePickupNode(pk.node)
                 activePickups.remove(at: kIdx)
                 kIdx -= 1
                 continue
@@ -563,7 +744,7 @@ extension OceanGameScene {
             let ft = activeFloatTexts[fIdx]
             ft.life -= dt
             if ft.life <= 0 {
-                ft.node.removeFromParent()
+                recycleFloatTextNode(ft.node)
                 activeFloatTexts.remove(at: fIdx)
                 fIdx -= 1
                 continue

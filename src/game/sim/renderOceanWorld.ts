@@ -319,13 +319,44 @@ export function renderOceanWorld(params: RenderOceanWorldParams): void {
         ctx.translate(ft.x, ft.y);
         ctx.scale(ft.scale * invFloatZoom, ft.scale * invFloatZoom);
         ctx.font = '800 16px "Outfit", "Noto Sans SC", sans-serif';
-        ctx.textAlign = 'center';
         ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
         ctx.lineWidth = 4;
-        const label = `${translate(ft.textKey, lang)} ${ft.bonusText}`;
-        ctx.strokeText(label, 0, 0);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(label, 0, 0);
+        const rawLabel = `${translate(ft.textKey, lang)} ${ft.bonusText}`.trim();
+        if ((coinSprite || geneSprite) && (rawLabel.includes('🪙') || rawLabel.includes('🧬'))) {
+          // Tokenize around 🪙 and 🧬 so we draw the exact unified UI_ICON_COIN / UI_ICON_GENE sprite inline
+          const tokens = rawLabel.split(/(🪙|🧬)/g).filter(Boolean);
+          const iconDrawSz = 16;
+          let totalW = 0;
+          const widths = tokens.map((tk) => {
+            if (tk === '🪙' || tk === '🧬') {
+              totalW += iconDrawSz + 2;
+              return iconDrawSz + 2;
+            }
+            const w = ctx.measureText(tk).width;
+            totalW += w;
+            return w;
+          });
+          let curX = -totalW * 0.5;
+          ctx.textAlign = 'left';
+          for (let ti = 0; ti < tokens.length; ti++) {
+            const tk = tokens[ti];
+            if (tk === '🪙' && coinSprite) {
+              ctx.drawImage(coinSprite, curX + 1, -iconDrawSz + 2, iconDrawSz, iconDrawSz);
+            } else if (tk === '🧬' && geneSprite) {
+              ctx.drawImage(geneSprite, curX + 1, -iconDrawSz + 2, iconDrawSz, iconDrawSz);
+            } else {
+              ctx.strokeText(tk, curX, 0);
+              ctx.fillStyle = ft.color;
+              ctx.fillText(tk, curX, 0);
+            }
+            curX += widths[ti];
+          }
+        } else {
+          ctx.textAlign = 'center';
+          ctx.strokeText(rawLabel, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(rawLabel, 0, 0);
+        }
         ctx.restore();
       }
 

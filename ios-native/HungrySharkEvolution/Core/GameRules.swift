@@ -1330,11 +1330,16 @@ public enum GameRules {
     // MARK: - P2-1 Phase C: Daily Missions & Milestone Achievements Engine
 
     public static func getLocalDateKey(now: Date = Date()) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        return formatter.string(from: now)
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        let y = comps.year ?? 2026
+        let m = comps.month ?? 1
+        let d = comps.day ?? 1
+        return String(format: "%04d-%02d-%02d", y, m, d)
     }
+
+    private static let cachedValidDailyTemplateIds: Set<String> = {
+        Set(DomainConfigs.retentionMissionsAchievements.dailyMissions.templates.map { $0.id })
+    }()
 
     public static func getMaxUnlockedGenerationAndLength(save: SharkMetaSaveData) -> (generationIndex: Int, maxRow: Int, maxBodyLengthM: Double) {
         var maxRow = 0
@@ -1427,7 +1432,7 @@ public enum GameRules {
         if next.achievements == nil {
             next.achievements = AchievementSaveState(claimedTierByAchievementId: [:])
         }
-        let validIds = Set(DomainConfigs.retentionMissionsAchievements.dailyMissions.templates.map { $0.id })
+        let validIds = cachedValidDailyTemplateIds
         let hasInvalidTemplate = next.dailyMissions?.slots.contains(where: { !validIds.contains($0.templateId) }) ?? true
         if next.dailyMissions == nil || next.dailyMissions?.dateKey != todayKey || (next.dailyMissions?.slots.count ?? 0) != 3 || hasInvalidTemplate {
             next.dailyMissions = generateDailyMissions(forDate: todayKey, save: next)

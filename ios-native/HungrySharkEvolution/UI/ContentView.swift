@@ -62,12 +62,14 @@ public struct ContentView: View {
             if shown {
                 joystickResetToken &+= 1
                 vm.resetInputState()
+                vm.flushPendingSaveMutations(persistToDisk: true)
             }
         }
         .onChange(of: vm.showMissionsSheet) { shown in
             if shown {
                 joystickResetToken &+= 1
                 vm.resetInputState()
+                vm.flushPendingSaveMutations(persistToDisk: true)
                 vm.syncDailyMissionsIfDateChanged()
             }
         }
@@ -198,7 +200,7 @@ public struct ContentView: View {
                     HStack(alignment: .top, spacing: 8) {
                         UiAvatarDataBarView(vm: vm, height: isCompactH ? 56 : 64)
                         Spacer(minLength: 4)
-                        telemetryPill(isCompact: isCompactH)
+                        HudTopTelemetryPillView(vm: vm, telemetry: vm.telemetry, isCompact: isCompactH)
                         Spacer(minLength: 4)
                         HStack(spacing: 6) {
                             missionsMedallionButton
@@ -433,7 +435,8 @@ public struct ContentView: View {
                         subtitle: evoReady
                             ? vm.t("title_evolve_ready_sub")
                             : vm.t("title_evolve_atlas_sub"),
-                        badgeText: "\(vm.save.bankedCoins)C · \(vm.save.bankedGenes)G",
+                        badgeCoins: vm.save.bankedCoins,
+                        badgeGenes: vm.save.bankedGenes,
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -491,48 +494,7 @@ public struct ContentView: View {
         }
     }
 
-    // MARK: - Top-Center Unified Telemetry Pill & Pause Medallion
-    private func telemetryPill(isCompact: Bool) -> some View {
-        let iconSz: CGFloat = isCompact ? 15 : 18
-        let fontSz: CGFloat = isCompact ? 11 : 12.5
-
-        return HStack(spacing: isCompact ? 8 : 11) {
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: iconSz)
-                Text("\(vm.score)")
-                    .foregroundColor(.white)
-            }
-            Text("·").foregroundColor(.gray.opacity(0.6))
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)
-                Text("\(vm.save.bankedGenes)")
-                    .foregroundColor(Color(red: 110/255, green: 231/255, blue: 183/255))
-            }
-            Text("·").foregroundColor(.gray.opacity(0.6))
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: iconSz)
-                Text("\(vm.save.bankedCoins)")
-                    .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
-            }
-            Text("·").foregroundColor(.gray.opacity(0.6))
-            TelemetryDepthReadoutView(telemetry: vm.telemetry, iconSize: iconSz)
-            Text("·").foregroundColor(.gray.opacity(0.6))
-            // Golden Frenzy Charge (0/6 Golden Mutant Fish) - synced 1:1 with Web top telemetry pill
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_BTN_GOLD_FRENZY", size: iconSz)
-                Text("\(vm.goldenMutantCharge)/\(vm.goldenMutantNeed)")
-                    .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
-            }
-        }
-        .font(.system(size: fontSz, weight: .black, design: .monospaced))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(
-            Capsule()
-                .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.62))
-                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
-        )
-    }
+    // MARK: - Top-Right Missions & Pause Medallions
 
     private var missionsMedallionButton: some View {
         let readyCount = vm.unclaimedRetentionCount
@@ -639,6 +601,56 @@ public struct ContentView: View {
             Capsule()
                 .fill(Color(red: 2/255, green: 12/255, blue: 32/255).opacity(0.82))
                 .overlay(Capsule().stroke(Color.cyan.opacity(0.5), lineWidth: 1))
+        )
+    }
+}
+
+/// Dedicated ~18Hz leaf view for Top-Center Unified Telemetry Pill so high-frequency combat score/coin/gene/depth updates
+/// never trigger a root `ContentView` SwiftUI view-tree diff.
+private struct HudTopTelemetryPillView: View {
+    @ObservedObject var vm: GameViewModel
+    @ObservedObject var telemetry: HudTelemetryStore
+    let isCompact: Bool
+
+    var body: some View {
+        let iconSz: CGFloat = isCompact ? 15 : 18
+        let fontSz: CGFloat = isCompact ? 11 : 12.5
+
+        HStack(spacing: isCompact ? 8 : 11) {
+            HStack(spacing: 3) {
+                UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: iconSz)
+                Text("\(telemetry.score)")
+                    .foregroundColor(.white)
+            }
+            Text("·").foregroundColor(.gray.opacity(0.6))
+            HStack(spacing: 3) {
+                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)
+                Text("\(telemetry.bankedGenes)")
+                    .foregroundColor(Color(red: 110/255, green: 231/255, blue: 183/255))
+            }
+            Text("·").foregroundColor(.gray.opacity(0.6))
+            HStack(spacing: 3) {
+                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: iconSz)
+                Text("\(telemetry.bankedCoins)")
+                    .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
+            }
+            Text("·").foregroundColor(.gray.opacity(0.6))
+            TelemetryDepthReadoutView(telemetry: telemetry, iconSize: iconSz)
+            Text("·").foregroundColor(.gray.opacity(0.6))
+            // Golden Frenzy Charge (0/6 Golden Mutant Fish) - synced 1:1 with Web top telemetry pill
+            HStack(spacing: 3) {
+                UiAtlasIconView(iconKey: "UI_BTN_GOLD_FRENZY", size: iconSz)
+                Text("\(vm.goldenMutantCharge)/\(vm.goldenMutantNeed)")
+                    .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
+            }
+        }
+        .font(.system(size: fontSz, weight: .black, design: .monospaced))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(
+            Capsule()
+                .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.62))
+                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
         )
     }
 }

@@ -15,10 +15,7 @@ public enum OnboardingStep: String, Sendable {
 public final class GameViewModel: ObservableObject {
     @Published public var save: SharkMetaSaveData
     @Published public var gameState: String = "title" // "title", "playing", "paused", "gameover"
-    @Published public var score: Int = 0
     @Published public var inRunLevel: Int = 1
-    @Published public var xp: Int = 0
-    @Published public var xpRequired: Int = 140
     @Published public var biteTier: Int = 1
     @Published public var frenzyActive: Bool = false
     @Published public var showEvolutionAtlas: Bool = false
@@ -29,7 +26,10 @@ public final class GameViewModel: ObservableObject {
     // Isolated high-frequency HUD telemetry store (throttled ~18Hz, observed only by leaf HUD views — iOS-P1-1)
     public let telemetry = HudTelemetryStore()
 
-    // Simulation-rate backing fields (NON-@Published so 60Hz OceanGameScene ticks do ZERO root ContentView diffs!)
+    // Simulation-rate backing fields (NON-@Published so 60Hz OceanGameScene ticks & consecutive prey kills do ZERO root ContentView diffs!)
+    public var score: Int = 0
+    public var xp: Int = 0
+    public var xpRequired: Int = 140
     public var hp: Double = 100
     public var maxHp: Double = 100
     public var ghostHpPct: Double = 100
@@ -40,6 +40,28 @@ public final class GameViewModel: ObservableObject {
     public var comboCount: Int = 0
     public var comboTimer: Double = 0
     public var frenzyTimer: Double = 0
+
+    // Batched in-run currency, depth & retention delta buffers (prevents mutating @Published `save` & running JSONEncoder on every prey kill / coin pickup!)
+    private var pendingBankedCoinsDelta: Int = 0
+    private var pendingBankedGenesDelta: Int = 0
+    private var pendingDepthMetersForSave: Double = 0
+    private var pendingRetentionDelta = RunRetentionDelta()
+    private var hasPendingRetentionDelta: Bool = false
+    private var lastSaveMutationFlushTime: TimeInterval = 0
+    private var lastDiskPersistTime: TimeInterval = 0
+    private var isDiskPersistDirty: Bool = false
+
+    // Cached ComputedSharkStats (invalidated when level, shark, upgrade, frenzy, difficulty, or unlocked count changes)
+    private var cachedCurrentStats: ComputedSharkStats? = nil
+    private var cachedStatsKey: String = ""
+
+    public var liveBankedCoins: Int {
+        save.bankedCoins + pendingBankedCoinsDelta
+    }
+
+    public var liveBankedGenes: Int {
+        save.bankedGenes + pendingBankedGenesDelta
+    }
 
     // Golden Mutant Charge & Economy Runtime State
     @Published public var goldenMutantCharge: Int = 0
@@ -75,15 +97,15 @@ public final class GameViewModel: ObservableObject {
     @Published public var onboardingHandsOnUpgraded: Bool = false
     public var onboardingCelebrationTimer: Double = 0
 
-    // GameOver Revive & Settlement
+    // GameOver Revive & Settlement (run counters are non-@Published during combat and read when gameover/paused modals open)
     @Published public var reviveOffered: Bool = false
     private var reviveUsedInCurrentRun: Bool = false
     private var hasSettledCurrentRun: Bool = false
-    @Published public var runSurvivalSec: Int = 0
-    @Published public var runCoinsEarned: Int = 0
-    @Published public var runGenesEarned: Int = 0
-    @Published public var runPeakCombo: Int = 0
-    @Published public var runMaxDepth: Int = 22
+    public var runSurvivalSec: Int = 0
+    public var runCoinsEarned: Int = 0
+    public var runGenesEarned: Int = 0
+    public var runPeakCombo: Int = 0
+    public var runMaxDepth: Int = 22
     @Published public var settlementDoubled: Bool = false
     @Published public var lastMasterySettlement: MasterySettlementResult? = nil
     @Published public var trialSharkIdForRun: String? = nil
@@ -120,6 +142,11 @@ public final class GameViewModel: ObservableObject {
             frenzyActive: frenzyActive,
             frenzyTimer: frenzyTimer,
             onboardingBoostSeconds: onboardingBoostSeconds,
+            score: score,
+            xp: xp,
+            xpRequired: xpRequired,
+            bankedCoins: liveBankedCoins,
+            bankedGenes: liveBankedGenes,
             timestamp: timestamp
         )
     }
@@ -138,8 +165,105 @@ public final class GameViewModel: ObservableObject {
             frenzyActive: frenzyActive,
             frenzyTimer: frenzyTimer,
             onboardingBoostSeconds: onboardingBoostSeconds,
+            score: score,
+            xp: xp,
+            xpRequired: xpRequired,
+            bankedCoins: liveBankedCoins,
+            bankedGenes: liveBankedGenes,
             timestamp: timestamp
         )
+        // Batch-commit queued coin/gene pickups, depth & retention progress into `save` at most ~3.5Hz (every 0.28s)
+        // and persist JSON to UserDefaults at most every 3.0s during active hunting.
+        if timestamp - lastSaveMutationFlushTime >= 0.28 {
+            lastSaveMutationFlushTime = timestamp
+            let shouldWriteDisk = isDiskPersistDirty && (timestamp - lastDiskPersistTime >= 3.0)
+            flushPendingSaveMutations(persistToDisk: shouldWriteDisk)
+        }
+    }
+
+    /// O(1) in-run pickup currency accumulator (avoids mutating `@Published var save` on every single coin collected).
+    public func collectPickupCurrency(coins: Int, genes: Int) {
+        if coins > 0 {
+            pendingBankedCoinsDelta += coins
+            runCoinsEarned += coins
+            isDiskPersistDirty = true
+        }
+        if genes > 0 {
+            pendingBankedGenesDelta += genes
+            runGenesEarned += genes
+            isDiskPersistDirty = true
+        }
+    }
+
+    /// O(1) in-run depth accumulator (avoids mutating `@Published var save` on every meter of diving).
+    public func recordInRunDepthReached(_ newDepthMeters: Int) {
+        depthMeters = newDepthMeters
+        if newDepthMeters > runMaxDepth {
+            runMaxDepth = newDepthMeters
+            pendingDepthMetersForSave = max(pendingDepthMetersForSave, Double(newDepthMeters))
+        }
+    }
+
+    /// O(1) in-run retention delta accumulator (avoids running `recordRunRetentionProgress` & `JSONEncoder` on every prey kill).
+    public func queueRetentionDelta(_ delta: RunRetentionDelta) {
+        pendingRetentionDelta = RunRetentionDelta(
+            preyEatenDelta: pendingRetentionDelta.preyEatenDelta + delta.preyEatenDelta,
+            bountiesCompletedDelta: pendingRetentionDelta.bountiesCompletedDelta + delta.bountiesCompletedDelta,
+            goldenEatenDelta: pendingRetentionDelta.goldenEatenDelta + delta.goldenEatenDelta,
+            armorCrushedDelta: pendingRetentionDelta.armorCrushedDelta + delta.armorCrushedDelta,
+            behemothsEatenDelta: pendingRetentionDelta.behemothsEatenDelta + delta.behemothsEatenDelta,
+            frenziesTriggeredDelta: pendingRetentionDelta.frenziesTriggeredDelta + delta.frenziesTriggeredDelta,
+            terracesShatteredDelta: pendingRetentionDelta.terracesShatteredDelta + delta.terracesShatteredDelta,
+            currentRunDepthM: max(pendingRetentionDelta.currentRunDepthM, delta.currentRunDepthM),
+            currentRunLevel: max(pendingRetentionDelta.currentRunLevel, delta.currentRunLevel),
+            currentRunMaxCombo: max(pendingRetentionDelta.currentRunMaxCombo, delta.currentRunMaxCombo)
+        )
+        hasPendingRetentionDelta = true
+        isDiskPersistDirty = true
+    }
+
+    /// Commits any buffered coin/gene pickups, depth records, and retention deltas into `save` in a single struct assignment.
+    public func flushPendingSaveMutations(persistToDisk: Bool = true) {
+        let hasCurrency = pendingBankedCoinsDelta != 0 || pendingBankedGenesDelta != 0
+        let hasDepth = pendingDepthMetersForSave > 0
+        let hasRetention = hasPendingRetentionDelta
+
+        if hasCurrency || hasDepth || hasRetention {
+            var nextSave = save
+            if pendingBankedCoinsDelta != 0 {
+                nextSave.bankedCoins += pendingBankedCoinsDelta
+                pendingBankedCoinsDelta = 0
+            }
+            if pendingBankedGenesDelta != 0 {
+                nextSave.bankedGenes += pendingBankedGenesDelta
+                pendingBankedGenesDelta = 0
+            }
+            if hasDepth {
+                _ = GameRules.recordPermanentRunProgress(
+                    save: &nextSave,
+                    runContext: permanentProgressContext,
+                    inRunLevel: inRunLevel,
+                    maxDepthMeters: pendingDepthMetersForSave
+                )
+                pendingDepthMetersForSave = 0
+            }
+            if hasRetention {
+                let deltaToApply = pendingRetentionDelta
+                pendingRetentionDelta = RunRetentionDelta()
+                hasPendingRetentionDelta = false
+                nextSave = GameRules.recordRunRetentionProgress(
+                    save: nextSave,
+                    runContext: permanentProgressContext,
+                    delta: deltaToApply
+                )
+            }
+            save = nextSave
+            isDiskPersistDirty = true
+        }
+
+        if persistToDisk && isDiskPersistDirty {
+            persistSave()
+        }
     }
 
     private let userDefaults: UserDefaults
@@ -174,6 +298,39 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func persistSave() {
+        if pendingBankedCoinsDelta != 0 || pendingBankedGenesDelta != 0 || pendingDepthMetersForSave > 0 || hasPendingRetentionDelta {
+            var nextSave = save
+            if pendingBankedCoinsDelta != 0 {
+                nextSave.bankedCoins += pendingBankedCoinsDelta
+                pendingBankedCoinsDelta = 0
+            }
+            if pendingBankedGenesDelta != 0 {
+                nextSave.bankedGenes += pendingBankedGenesDelta
+                pendingBankedGenesDelta = 0
+            }
+            if pendingDepthMetersForSave > 0 {
+                _ = GameRules.recordPermanentRunProgress(
+                    save: &nextSave,
+                    runContext: permanentProgressContext,
+                    inRunLevel: inRunLevel,
+                    maxDepthMeters: pendingDepthMetersForSave
+                )
+                pendingDepthMetersForSave = 0
+            }
+            if hasPendingRetentionDelta {
+                let deltaToApply = pendingRetentionDelta
+                pendingRetentionDelta = RunRetentionDelta()
+                hasPendingRetentionDelta = false
+                nextSave = GameRules.recordRunRetentionProgress(
+                    save: nextSave,
+                    runContext: permanentProgressContext,
+                    delta: deltaToApply
+                )
+            }
+            save = nextSave
+        }
+        isDiskPersistDirty = false
+        lastDiskPersistTime = CACurrentMediaTime()
         if let data = try? JSONEncoder().encode(save) {
             userDefaults.set(data, forKey: saveKey)
         }
@@ -275,7 +432,11 @@ public final class GameViewModel: ObservableObject {
     }
 
     public var currentStats: ComputedSharkStats {
-        GameRules.computeEvolvedSharkStats(
+        let key = "\(inRunLevel)|\(activeSharkId)|\(activeUpgradeLevel)|\(frenzyActive)|\(Int((globalDifficultyMultiplier * 1000).rounded()))|\(save.unlockedSharkIds.count)|\(save.sharkMasteryTiers.count)"
+        if let cached = cachedCurrentStats, cachedStatsKey == key {
+            return cached
+        }
+        let computed = GameRules.computeEvolvedSharkStats(
             inRunLevel: inRunLevel,
             sharkFormId: activeSharkId,
             upgradeLevel: activeUpgradeLevel,
@@ -284,6 +445,9 @@ public final class GameViewModel: ObservableObject {
             unlockedCount: save.unlockedSharkIds.count,
             totalCrownCount: globalAtlasBonuses.totalMasteryCrowns
         )
+        cachedStatsKey = key
+        cachedCurrentStats = computed
+        return computed
     }
 
     public var huntingHeatBuff: HuntingHeatBuff {
@@ -291,6 +455,8 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func recomputeCurrentSharkStats() {
+        cachedCurrentStats = nil
+        cachedStatsKey = ""
         let st = currentStats
         maxHp = st.maxHp
         maxEnergy = st.maxEnergy
@@ -307,6 +473,7 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func startNewRun(trialSharkId: String? = nil) {
+        flushPendingSaveMutations(persistToDisk: false)
         resetInputState()
         trialSharkIdForRun = trialSharkId
         hasSettledCurrentRun = false
@@ -339,6 +506,8 @@ public final class GameViewModel: ObservableObject {
         lastMasterySettlement = nil
         deepDivePromptMeters = nil
 
+        cachedCurrentStats = nil
+        cachedStatsKey = ""
         let st = currentStats
         let initSpawnY = max(220.0, (22.0 * st.worldScale + 95.0).rounded())
         let initDepthM = Int(GameRules.worldYToMeterDepth(initSpawnY).rounded())
@@ -365,6 +534,8 @@ public final class GameViewModel: ObservableObject {
     public func pauseGame(silent: Bool = false) {
         guard gameState == "playing" else { return }
         resetInputState()
+        flushPendingSaveMutations(persistToDisk: true)
+        flushTelemetryImmediate()
         gameState = "paused"
         if !silent {
             playUiTick()
@@ -380,6 +551,7 @@ public final class GameViewModel: ObservableObject {
 
     public func returnToTitle() {
         resetInputState()
+        flushPendingSaveMutations(persistToDisk: false)
         trialSharkIdForRun = nil
         deepDivePromptMeters = nil
         gameState = "title"
@@ -393,6 +565,7 @@ public final class GameViewModel: ObservableObject {
         guard gameState != "gameover" else { return }
         resetInputState()
         deepDivePromptMeters = nil
+        flushPendingSaveMutations(persistToDisk: false)
         flushTelemetryImmediate()
         gameState = "gameover"
         if !reviveUsedInCurrentRun {
@@ -417,6 +590,7 @@ public final class GameViewModel: ObservableObject {
     public func finalizeRunSettlement() {
         guard !hasSettledCurrentRun else { return }
         hasSettledCurrentRun = true
+        flushPendingSaveMutations(persistToDisk: false)
 
         let activeId = activeSharkId
         let eligibility = permanentProgressEligibility
@@ -482,6 +656,7 @@ public final class GameViewModel: ObservableObject {
 
     // MARK: - In-Run Skills & Upgrades
     public func triggerGoldFrenzy() {
+        flushPendingSaveMutations(persistToDisk: false)
         let form = activeSharkForm
         let skillCfg = DomainConfigs.economyPredation.activeSkills.goldOverdrive
         let cost = GameRules.getGoldOverdriveCost(useCount: goldOverdriveUseCount, generationRow: form.row)
@@ -512,6 +687,7 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func triggerGeneSurge() {
+        flushPendingSaveMutations(persistToDisk: false)
         let form = activeSharkForm
         let skillCfg = DomainConfigs.economyPredation.activeSkills.geneSurge
         let cost = GameRules.getGeneSurgeCost(level: inRunLevel, useCount: geneSurgeUseCount, generationRow: form.row)
@@ -541,6 +717,7 @@ public final class GameViewModel: ObservableObject {
 
     @discardableResult
     public func upgradeSharkForm(_ form: SharkFormConfig) -> Bool {
+        flushPendingSaveMutations(persistToDisk: false)
         guard permanentProgressEligibility.allowSharkUnlockAndUpgrade else { return false }
         let curLv = save.sharkUpgradeLevels[form.id] ?? 1
         guard curLv < 10 else { return false }
@@ -563,6 +740,7 @@ public final class GameViewModel: ObservableObject {
 
     @discardableResult
     public func unlockSharkForm(_ form: SharkFormConfig) -> Bool {
+        flushPendingSaveMutations(persistToDisk: false)
         guard permanentProgressEligibility.allowSharkUnlockAndUpgrade else { return false }
         let check = GameRules.evaluateSharkUnlockForRun(
             form: form,
@@ -594,6 +772,7 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func selectSharkForm(_ form: SharkFormConfig) {
+        flushPendingSaveMutations(persistToDisk: false)
         guard permanentProgressEligibility.allowSharkUnlockAndUpgrade else { return }
         guard save.unlockedSharkIds.contains(form.id) else { return }
         save.selectedSharkId = form.id
@@ -605,6 +784,7 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func evolveToNextReadySharkInRun() {
+        flushPendingSaveMutations(persistToDisk: false)
         guard permanentProgressEligibility.allowSharkUnlockAndUpgrade else { return }
         guard let nextTarget = GameRules.getNextEvolutionTarget(save: save),
               nextTarget.check.canUnlockNow else { return }

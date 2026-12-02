@@ -95,7 +95,7 @@ public final class OceanGameScene: SKScene {
     }
 
     final class ActiveParticle {
-        let node: SKShapeNode
+        let node: SKSpriteNode
         var x: Double
         var y: Double
         var vx: Double
@@ -105,7 +105,7 @@ public final class OceanGameScene: SKScene {
         let baseRadius: Double
         let isRing: Bool
 
-        init(node: SKShapeNode, x: Double, y: Double, vx: Double, vy: Double, maxLife: Double, baseRadius: Double, isRing: Bool = false) {
+        init(node: SKSpriteNode, x: Double, y: Double, vx: Double, vy: Double, maxLife: Double, baseRadius: Double, isRing: Bool = false) {
             self.node = node
             self.x = x
             self.y = y
@@ -156,14 +156,18 @@ public final class OceanGameScene: SKScene {
         var vy: Double
         var life: Double
         let maxLife: Double
+        var kindKey: String
+        var mergedValue: Int
 
-        init(node: SKLabelNode, x: Double, y: Double, vy: Double, maxLife: Double) {
+        init(node: SKLabelNode, x: Double, y: Double, vy: Double, maxLife: Double, kindKey: String = "", mergedValue: Int = 0) {
             self.node = node
             self.x = x
             self.y = y
             self.vy = vy
             self.life = maxLife
             self.maxLife = maxLife
+            self.kindKey = kindKey
+            self.mergedValue = mergedValue
         }
     }
 
@@ -196,6 +200,10 @@ public final class OceanGameScene: SKScene {
     var activeSeabedArchFillCount: Int = 0
     var parallaxTilePool: [SKSpriteNode] = []
     var activeParallaxTileCount: Int = 0
+    var particleNodePool: [SKSpriteNode] = []
+    var pickupNodePool: [SKSpriteNode] = []
+    var floatTextNodePool: [SKLabelNode] = []
+    var preyNodePool: [SKSpriteNode] = []
     var ambientBubbles: [AmbientOceanBubble] = []
     var trailBubbleAccumulator: Double = 0.0
     var activePreys: [ActivePrey] = []
@@ -313,19 +321,19 @@ public final class OceanGameScene: SKScene {
         vm.runMaxDepth = initDepthM
 
         for prey in activePreys {
-            prey.node.removeFromParent()
+            recyclePreyNode(prey.node)
         }
         activePreys.removeAll()
         for pk in activePickups {
-            pk.node.removeFromParent()
+            recyclePickupNode(pk.node)
         }
         activePickups.removeAll()
         for pt in activeParticles {
-            pt.node.removeFromParent()
+            recycleParticleNode(pt.node)
         }
         activeParticles.removeAll()
         for ft in activeFloatTexts {
-            ft.node.removeFromParent()
+            recycleFloatTextNode(ft.node)
         }
         activeFloatTexts.removeAll()
 
@@ -506,16 +514,7 @@ public final class OceanGameScene: SKScene {
             // Convert world-pixel Y to true piecewise ocean meters (matches Web stepSimulation.ts & shark unlock reqMaxDepth)
             let curDepth = Int(GameRules.worldYToMeterDepth(max(0.0, sharkY)).rounded())
             if curDepth != vm.depthMeters {
-                vm.depthMeters = curDepth
-                if curDepth > vm.runMaxDepth {
-                    vm.runMaxDepth = curDepth
-                }
-                GameRules.recordPermanentRunProgress(
-                    save: &vm.save,
-                    runContext: vm.permanentProgressContext,
-                    inRunLevel: vm.inRunLevel,
-                    maxDepthMeters: Double(curDepth)
-                )
+                vm.recordInRunDepthReached(curDepth)
             }
 
             // Giant-shark shallow depletion guidance: when lingering > 1.5s in waters with no viable prey, prompt deep dive
@@ -714,8 +713,24 @@ public final class OceanGameScene: SKScene {
                     worldScale: stats.worldScale
                 )
                 HapticFeedbackManager.shared.playHeavy(minInterval: 0.12)
-                if viewModel?.save.soundEnabled == true {
-                    OceanAudioEngine.shared.playRockShatter()
+                if let vm = viewModel {
+                    if vm.save.soundEnabled {
+                        OceanAudioEngine.shared.playRockShatter()
+                    }
+                    vm.queueRetentionDelta(
+                        RunRetentionDelta(
+                            preyEatenDelta: 0,
+                            bountiesCompletedDelta: 0,
+                            goldenEatenDelta: 0,
+                            armorCrushedDelta: 0,
+                            behemothsEatenDelta: 0,
+                            frenziesTriggeredDelta: 0,
+                            terracesShatteredDelta: 1,
+                            currentRunDepthM: vm.runMaxDepth,
+                            currentRunLevel: vm.inRunLevel,
+                            currentRunMaxCombo: vm.runPeakCombo
+                        )
+                    )
                 }
             }
         }

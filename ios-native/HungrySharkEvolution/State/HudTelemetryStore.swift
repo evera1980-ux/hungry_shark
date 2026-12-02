@@ -18,6 +18,11 @@ public final class HudTelemetryStore: ObservableObject {
     @Published public var frenzyActive: Bool = false
     @Published public var frenzyTimer: Double = 0
     @Published public var onboardingBoostSeconds: Double = 0
+    @Published public var score: Int = 0
+    @Published public var xp: Int = 0
+    @Published public var xpRequired: Int = 140
+    @Published public var bankedCoins: Int = 120
+    @Published public var bankedGenes: Int = 20
 
     private var lastPushTimestamp: TimeInterval = 0
     private let minSyncInterval: TimeInterval = 1.0 / 18.0 // ~18Hz smooth HUD refresh ceiling
@@ -37,6 +42,11 @@ public final class HudTelemetryStore: ObservableObject {
         frenzyActive: Bool,
         frenzyTimer: Double,
         onboardingBoostSeconds: Double,
+        score: Int = 0,
+        xp: Int = 0,
+        xpRequired: Int = 140,
+        bankedCoins: Int = 0,
+        bankedGenes: Int = 0,
         timestamp: TimeInterval = CACurrentMediaTime()
     ) {
         lastPushTimestamp = timestamp
@@ -51,12 +61,17 @@ public final class HudTelemetryStore: ObservableObject {
             comboCount: comboCount,
             frenzyActive: frenzyActive,
             frenzyTimer: frenzyTimer,
-            onboardingBoostSeconds: onboardingBoostSeconds
+            onboardingBoostSeconds: onboardingBoostSeconds,
+            score: score,
+            xp: xp,
+            xpRequired: xpRequired,
+            bankedCoins: bankedCoins,
+            bankedGenes: bankedGenes
         )
     }
 
     /// Throttled telemetry push called from the SpriteKit simulation loop (`update(_:)`).
-    /// Bypasses throttle automatically when discrete visual states change (combo, frenzy, deep-dive prompt).
+    /// Bypasses throttle automatically when discrete visual states change (frenzy, deep-dive prompt).
     public func syncThrottled(
         hp: Double,
         maxHp: Double,
@@ -69,12 +84,18 @@ public final class HudTelemetryStore: ObservableObject {
         frenzyActive: Bool,
         frenzyTimer: Double,
         onboardingBoostSeconds: Double,
+        score: Int = 0,
+        xp: Int = 0,
+        xpRequired: Int = 140,
+        bankedCoins: Int = 0,
+        bankedGenes: Int = 0,
         timestamp: TimeInterval
     ) {
         let discreteChanged =
-            comboCount != self.comboCount ||
             frenzyActive != self.frenzyActive ||
-            deepDivePromptMeters != self.deepDivePromptMeters
+            deepDivePromptMeters != self.deepDivePromptMeters ||
+            (comboCount == 0 && self.comboCount > 0) ||
+            (comboCount == 2 && self.comboCount < 2)
 
         if !discreteChanged && (timestamp - lastPushTimestamp) < minSyncInterval {
             return
@@ -91,7 +112,12 @@ public final class HudTelemetryStore: ObservableObject {
             comboCount: comboCount,
             frenzyActive: frenzyActive,
             frenzyTimer: frenzyTimer,
-            onboardingBoostSeconds: onboardingBoostSeconds
+            onboardingBoostSeconds: onboardingBoostSeconds,
+            score: score,
+            xp: xp,
+            xpRequired: xpRequired,
+            bankedCoins: bankedCoins,
+            bankedGenes: bankedGenes
         )
     }
 
@@ -106,7 +132,12 @@ public final class HudTelemetryStore: ObservableObject {
         comboCount: Int,
         frenzyActive: Bool,
         frenzyTimer: Double,
-        onboardingBoostSeconds: Double
+        onboardingBoostSeconds: Double,
+        score: Int,
+        xp: Int,
+        xpRequired: Int,
+        bankedCoins: Int,
+        bankedGenes: Int
     ) {
         if abs(self.hp - hp) >= 0.45 || (hp <= 0 && self.hp > 0) || (hp >= maxHp && self.hp < maxHp) {
             self.hp = hp
@@ -140,6 +171,21 @@ public final class HudTelemetryStore: ObservableObject {
         }
         if abs(self.onboardingBoostSeconds - onboardingBoostSeconds) >= 0.08 {
             self.onboardingBoostSeconds = onboardingBoostSeconds
+        }
+        if self.score != score {
+            self.score = score
+        }
+        if self.xp != xp {
+            self.xp = xp
+        }
+        if self.xpRequired != xpRequired {
+            self.xpRequired = xpRequired
+        }
+        if self.bankedCoins != bankedCoins {
+            self.bankedCoins = bankedCoins
+        }
+        if self.bankedGenes != bankedGenes {
+            self.bankedGenes = bankedGenes
         }
     }
 }

@@ -90,6 +90,34 @@ extension OceanGameScene {
         node.warpGeometry = SKWarpGeometryGrid(columns: cols, rows: 1, sourcePositions: preyWarpSrc, destinationPositions: preyWarpDst)
     }
 
+    func acquirePreyNode(texture: SKTexture?) -> SKSpriteNode {
+        let node: SKSpriteNode
+        if let popped = preyNodePool.popLast() {
+            node = popped
+            node.texture = texture
+            node.warpGeometry = nil
+            node.colorBlendFactor = 0.0
+            node.isHidden = false
+        } else {
+            node = SKSpriteNode(texture: texture)
+            node.zPosition = 12
+        }
+        if node.parent == nil {
+            worldContainer.addChild(node)
+        }
+        return node
+    }
+
+    func recyclePreyNode(_ node: SKSpriteNode) {
+        node.isHidden = true
+        node.warpGeometry = nil
+        if preyNodePool.count < 64 {
+            preyNodePool.append(node)
+        } else {
+            node.removeFromParent()
+        }
+    }
+
     func syncPreyPopulationInitial() {
         var attempts = 0
         let maxAttempts = maxActivePreys * 2
@@ -106,7 +134,7 @@ extension OceanGameScene {
         // Periodic defensive orphan check: remove any prey whose sprite node was detached from worldContainer
         activePreys.removeAll { prey in
             if prey.isDevoured || prey.node.parent == nil {
-                prey.node.removeFromParent()
+                recyclePreyNode(prey.node)
                 return true
             }
             return false
@@ -297,12 +325,8 @@ extension OceanGameScene {
             mutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
         }
 
-        let node = SKSpriteNode()
-        if let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey) {
-            node.texture = tex
-        }
-        node.zPosition = 12
-        worldContainer.addChild(node)
+        let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey)
+        let node = acquirePreyNode(texture: tex)
         activePreys.append(
             ActivePrey(
                 config: chosen,
@@ -357,7 +381,7 @@ extension OceanGameScene {
             }
 
             if dist > cullDist || camDx > cullHalfW || camDy > cullHalfH || p.offScreenTimer > 10.5 {
-                p.node.removeFromParent()
+                recyclePreyNode(p.node)
                 activePreys.remove(at: idx)
                 spawnOnePrey()
                 idx -= 1
@@ -505,7 +529,7 @@ extension OceanGameScene {
                     biteAnim = 0.85
                     cameraShakeTrauma = min(1.0, cameraShakeTrauma + 0.42)
                     invulnTimer = max(invulnTimer, DomainConfigs.economyPredation.combat.invulnerableAfterHitSec)
-                    HapticFeedbackManager.shared.playHeavy()
+                    HapticFeedbackManager.shared.playHeavy(minInterval: 0.085)
                     if vm.save.soundEnabled {
                         OceanAudioEngine.shared.playArmorCrush(broken: p.armorHp <= 0)
                     }
@@ -649,7 +673,6 @@ extension OceanGameScene {
         cameraShakeTrauma = min(1.0, cameraShakeTrauma + (p.config.tier >= 4 || encounter == .ARMOR_CRUSH ? 0.36 : 0.16))
 
         let heatCfg = DomainConfigs.economyPredation.huntingHeatTiers
-        let bountyCfg = DomainConfigs.economyPredation.bounty
         let frenzyCfg = DomainConfigs.economyPredation.frenzy
         let crushCfg = DomainConfigs.economyPredation.armorCrush
 
@@ -745,7 +768,7 @@ extension OceanGameScene {
             }
         }
 
-        vm.recordRetentionDelta(
+        vm.queueRetentionDelta(
             RunRetentionDelta(
                 preyEatenDelta: 1,
                 bountiesCompletedDelta: 0,
@@ -778,8 +801,8 @@ extension OceanGameScene {
                 fontSize: 16
             )
         }
-        HapticFeedbackManager.shared.playLight()
-        p.node.removeFromParent()
+        HapticFeedbackManager.shared.playLight(minInterval: 0.085)
+        recyclePreyNode(p.node)
         activePreys.remove(at: idx)
         idx -= 1
     }
