@@ -455,12 +455,15 @@ extension OceanGameScene {
                 }
             }
 
-            let suctionRadius = (58.0 + stats.magnetRadius * 0.35) * stats.jawSuctionMultiplier * stats.worldScale
+            let renderedPreyRadius = p.config.radius * visualScale
+            let eatHitRadius = max(renderedPreyRadius, 18.0 * stats.worldScale)
+            let mouthRadius = 28.0 * stats.worldScale
+            let suctionRadius = mouthRadius * 1.55 * stats.jawSuctionMultiplier + eatHitRadius
             let mouthX = sharkX + cos(sharkAngle) * 28.0 * stats.worldScale
             let mouthY = sharkY + sin(sharkAngle) * 28.0 * stats.worldScale
             let mouthDist = hypot(mouthX - p.x, mouthY - p.y)
             if vm.gameState == "playing" && encounterPreview == .DEVOUR && mouthDist < suctionRadius && mouthDist > 1.0 {
-                let pullStrength = (1.0 - mouthDist / suctionRadius) * 540.0 * max(1.0, stats.worldScale * 0.65)
+                let pullStrength = (1.0 - mouthDist / suctionRadius) * 420.0 * max(1.0, stats.worldScale * 0.55)
                 p.x += ((mouthX - p.x) / mouthDist) * pullStrength * dt
                 p.y += ((mouthY - p.y) / mouthDist) * pullStrength * dt
                 if biteAnim < 0.35 {

@@ -16,6 +16,7 @@ import {
   getGoldOverdriveCost,
   getXpRequiredForLevel,
   setDebugPreySizeMultiplier,
+  WORLD_CONFIG,
 } from './game/rules';
 import {
   evaluateSharkUnlockForRun,
@@ -885,6 +886,8 @@ export default function App() {
       sim.shark.coins = nextSave.bankedCoins;
       sim.shark.genes = nextSave.bankedGenes;
       if (inRun && sim.shark.sharkFormId === sharkId && !sim.shark.trialActive) {
+        const prevMaxHp = Math.max(1, sim.shark.stats.maxHp);
+        const prevHpRatio = Math.min(1, Math.max(0, sim.shark.hp / prevMaxHp));
         sim.shark.stats = recomputeSharkStats(
           sim.shark.level,
           sim.shark.frenzyTimer > 0,
@@ -893,7 +896,9 @@ export default function App() {
         );
         sim.shark.hp = Math.min(
           sim.shark.stats.maxHp,
-          sim.shark.hp + Math.round(sim.shark.stats.maxHp * 0.25)
+          Math.round(
+            prevHpRatio * sim.shark.stats.maxHp + sim.shark.stats.maxHp * 0.08
+          )
         );
         sim.shark.morphFlashTimer = 0.65;
         spawnFloatText(
@@ -1053,19 +1058,36 @@ export default function App() {
       sim.shark.genes = nextSave.bankedGenes;
       sim.shark.sharkFormId = sharkId;
       if (inRun) {
+        const prevMaxHp = Math.max(1, sim.shark.stats.maxHp);
+        const prevHpRatio = Math.min(1, Math.max(0, sim.shark.hp / prevMaxHp));
+        const prevMaxEnergy = Math.max(1, sim.shark.stats.maxEnergy);
+        const prevEnergyRatio = Math.min(
+          1,
+          Math.max(0, sim.shark.energy / prevMaxEnergy)
+        );
         sim.shark.morphFlashTimer = 1.0;
-        sim.shark.frenzyTimer = Math.max(sim.shark.frenzyTimer, 3.2);
         sim.shark.invulnerableTimer = Math.max(sim.shark.invulnerableTimer, 1.5);
         sim.shark.cameraShakeTrauma = Math.max(sim.shark.cameraShakeTrauma, 0.55);
         sim.shark.stats = recomputeSharkStats(
           sim.shark.level,
-          true,
+          sim.shark.frenzyTimer > 0,
           sharkId,
           nextSave
         );
-        sim.shark.hp = sim.shark.stats.maxHp;
-        sim.shark.ghostHp = sim.shark.stats.maxHp;
-        sim.shark.energy = sim.shark.stats.maxEnergy;
+        sim.shark.hp = Math.min(
+          sim.shark.stats.maxHp,
+          Math.round(
+            prevHpRatio * sim.shark.stats.maxHp + sim.shark.stats.maxHp * 0.2
+          )
+        );
+        sim.shark.ghostHp = Math.max(sim.shark.ghostHp, sim.shark.hp);
+        sim.shark.energy = Math.min(
+          sim.shark.stats.maxEnergy,
+          Math.round(
+            prevEnergyRatio * sim.shark.stats.maxEnergy +
+              sim.shark.stats.maxEnergy * 0.25
+          )
+        );
 
         const lineageAccent = LINEAGE_META[form.lineage].badgeColor;
         for (let i = 0; i < 24; i++) {
@@ -1115,9 +1137,9 @@ export default function App() {
         ...prev,
         coins: nextSave.bankedCoins,
         genes: nextSave.bankedGenes,
-        hp: sim.shark.stats.maxHp,
+        hp: Math.ceil(sim.shark.hp),
         maxHp: sim.shark.stats.maxHp,
-        energy: sim.shark.stats.maxEnergy,
+        energy: Math.round(sim.shark.energy),
         maxEnergy: sim.shark.stats.maxEnergy,
         biteTier: sim.shark.stats.biteTier,
         activeSharkId: sharkId,
@@ -1403,6 +1425,7 @@ export default function App() {
       1.26
     );
     let xpReq = getXpRequiredForLevel(shark.level);
+    const lvlCfg = WORLD_CONFIG.inRunLevelProgression;
     while (shark.xp >= xpReq) {
       shark.xp -= xpReq;
       shark.level += 1;
@@ -1414,7 +1437,12 @@ export default function App() {
       );
       shark.hp = Math.min(
         shark.stats.maxHp,
-        shark.hp + Math.round(shark.stats.maxHp * 0.35)
+        shark.hp + Math.round(shark.stats.maxHp * lvlCfg.levelUpHealMaxHpPct)
+      );
+      shark.energy = Math.min(
+        shark.stats.maxEnergy,
+        shark.energy +
+          Math.round(shark.stats.maxEnergy * lvlCfg.levelUpEnergyRestorePct)
       );
       shark.morphFlashTimer = Math.max(shark.morphFlashTimer, 0.45);
       spawnFloatText(

@@ -632,22 +632,27 @@ export function computeEvolvedSharkStats(
   );
 
   const baseRewardMult =
-    collectionRewardMult * (1 + form.row * upgCfg.rowYieldCoinBaseStep);
+    1 +
+    extraUnlocked * atlasCfg.extraSharkRewardBonusPerShark +
+    cleanCrowns * atlasCfg.crownRewardBonusPerCrown +
+    form.row * upgCfg.rowYieldCoinBaseStep;
 
   const coinYieldMultiplier = Number(
-    (baseRewardMult * traits.coinYieldTraitMult).toFixed(2)
+    Math.min(2.4, baseRewardMult * traits.coinYieldTraitMult).toFixed(2)
   );
   const geneYieldMultiplier = Number(
-    (
+    Math.min(
+      2.4,
       baseRewardMult *
-      linPassive.geneYieldMult *
-      traits.geneYieldTraitMult
+        linPassive.geneYieldMult *
+        traits.geneYieldTraitMult
     ).toFixed(2)
   );
   const rewardMultiplier = Number(
-    (
+    Math.min(
+      2.4,
       baseRewardMult *
-      Math.max(traits.coinYieldTraitMult, traits.geneYieldTraitMult)
+        Math.max(traits.coinYieldTraitMult, traits.geneYieldTraitMult)
     ).toFixed(2)
   );
 

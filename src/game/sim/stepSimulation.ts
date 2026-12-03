@@ -730,7 +730,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           );
           const jawSuctionMult = shark.stats.jawSuctionMultiplier ?? 1.0;
           const suctionRadius =
-            mouthRadius * 2.15 * jawSuctionMult + eatHitRadius;
+            mouthRadius * 1.55 * jawSuctionMult + eatHitRadius;
           const distToMouthPre = Math.hypot(mouthX - prey.x, mouthY - prey.y);
           const inJawSuctionZone =
             canEatNow && !prey.config.isHazard && distToMouthPre < suctionRadius;
@@ -882,12 +882,12 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             shark.biteAnim = Math.max(shark.biteAnim, 0.35 * pullRatio);
           }
 
-          // Golden Frenzy Magnet gently pulls nearby small T1~T12 reef fish
+          // Golden Frenzy Magnet gently pulls nearby small T1~T12 reef fish (bounded screen-space radius)
           if (
             shark.frenzyTimer > 0 &&
             prey.config.tier <= 12 &&
             !prey.config.isHazard &&
-            distToShark < shark.stats.magnetRadius * invZoom * 0.72
+            distToShark < Math.min(260, shark.stats.magnetRadius * 0.55) * invZoom
           ) {
             const pullAngle = Math.atan2(mouthY - prey.y, mouthX - prey.x);
             prey.x += Math.cos(pullAngle) * (165 * invZoom) * simDt;
@@ -1166,13 +1166,22 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.level = prog.level;
               shark.xp = prog.xp;
               if (prog.leveledUpCount > 0) {
+                const lvlCfg = WORLD_CONFIG.inRunLevelProgression;
                 shark.stats = recomputeSharkStats(
                   shark.level,
                   shark.frenzyTimer > 0
                 );
                 shark.hp = Math.min(
                   shark.stats.maxHp,
-                  shark.hp + Math.round(shark.stats.maxHp * 0.35)
+                  shark.hp +
+                    Math.round(shark.stats.maxHp * lvlCfg.levelUpHealMaxHpPct)
+                );
+                shark.energy = Math.min(
+                  shark.stats.maxEnergy,
+                  shark.energy +
+                    Math.round(
+                      shark.stats.maxEnergy * lvlCfg.levelUpEnergyRestorePct
+                    )
                 );
                 shark.morphFlashTimer = Math.max(shark.morphFlashTimer, 0.45);
                 soundFX.playEvolution();

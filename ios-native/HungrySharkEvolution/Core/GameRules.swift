@@ -1006,9 +1006,9 @@ public enum GameRules {
 
         let frenzyDurationBonus = (linPassive?.frenzyDurationBonus ?? 0.0) + traits.frenzyDurationBonus
         let jawSuctionMultiplier = max(linPassive?.jawSuctionMult ?? 1.0, traits.jawSuctionMult)
-        let baseRewardMult = collectionRewardMult * (1.0 + Double(form.row) * upgCfg.rowYieldCoinBaseStep)
-        let coinYieldMultiplier = baseRewardMult * traits.coinYieldTraitMult
-        let geneYieldMultiplier = baseRewardMult * (linPassive?.geneYieldMult ?? 1.0) * traits.geneYieldTraitMult
+        let baseRewardMult = 1.0 + extraUnlocked * atlasCfg.extraSharkRewardBonusPerShark + cleanCrowns * atlasCfg.crownRewardBonusPerCrown + Double(form.row) * upgCfg.rowYieldCoinBaseStep
+        let coinYieldMultiplier = min(2.4, ((baseRewardMult * traits.coinYieldTraitMult) * 100.0).rounded() / 100.0)
+        let geneYieldMultiplier = min(2.4, ((baseRewardMult * (linPassive?.geneYieldMult ?? 1.0) * traits.geneYieldTraitMult) * 100.0).rounded() / 100.0)
         let scoreMultiplier = form.scoreMult * collectionScoreMult
 
         let cruiseSpeedMps = form.cruiseSpeedMps * (1.0 + totalSpeedBonus)

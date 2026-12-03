@@ -103,7 +103,7 @@
     ],
     "maxBiteTierBonusOverBase": 6,
     "maxBiteTier": 48,
-    "allowVerticalParentUnlock": true,
+    "allowVerticalParentUnlock": false,
     "maxParentReqCapByRow": [
       3,
       4,
@@ -120,8 +120,8 @@
       1.55,
       1.85
     ],
-    "rowYieldCoinBaseStep": 0.12,
-    "rowYieldGeneBaseStep": 0.12
+    "rowYieldCoinBaseStep": 0.06,
+    "rowYieldGeneBaseStep": 0.06
   },
   "inRunLevelProgression": {
     "xpCurve": {
@@ -153,16 +153,16 @@
     "speedPerLevel": 0.028,
     "magnetPerLevel": 10,
     "scalePerLevel": 0.028,
-    "hpDrainGrowthPerLevel": 0.65,
+    "hpDrainGrowthPerLevel": 0.85,
     "devourHealPerLevel": 0.02,
-    "levelUpHealMaxHpPct": 0.35,
-    "levelUpEnergyRestorePct": 0.5
+    "levelUpHealMaxHpPct": 0.18,
+    "levelUpEnergyRestorePct": 0.3
   },
   "atlasPassives": {
     "extraSharkHpBonusPerShark": 0.02,
     "extraSharkSpeedBonusPerShark": 0.008,
     "extraSharkScoreBonusPerShark": 0.025,
-    "extraSharkRewardBonusPerShark": 0.025,
+    "extraSharkRewardBonusPerShark": 0.01,
     "crownScoreBonusPerCrown": 0.0035,
     "crownHpBonusPerCrown": 0.002,
     "crownRewardBonusPerCrown": 0

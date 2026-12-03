@@ -734,8 +734,14 @@ public final class GameViewModel: ObservableObject {
         save.bankedCoins -= coinCost
         save.bankedGenes -= geneCost
         save.sharkUpgradeLevels[form.id] = curLv + 1
+        let prevMaxHp = max(1.0, maxHp)
+        let prevHpRatio = min(1.0, max(0.0, hp / prevMaxHp))
         recomputeCurrentSharkStats()
-        hp = min(maxHp, hp + maxHp * 0.25)
+        if gameState == "playing" || gameState == "paused" {
+            hp = min(maxHp, prevHpRatio * maxHp + maxHp * 0.08)
+        } else {
+            hp = maxHp
+        }
         flushTelemetryImmediate()
         persistSave()
         HapticFeedbackManager.shared.playNotification(.success, minInterval: 0.06)
@@ -765,9 +771,18 @@ public final class GameViewModel: ObservableObject {
         }
         save.selectedSharkId = form.id
         trialSharkIdForRun = nil
+        let prevMaxHp = max(1.0, maxHp)
+        let prevHpRatio = min(1.0, max(0.0, hp / prevMaxHp))
+        let prevMaxEnergy = max(1.0, maxEnergy)
+        let prevEnergyRatio = min(1.0, max(0.0, energy / prevMaxEnergy))
         recomputeCurrentSharkStats()
-        hp = maxHp
-        energy = maxEnergy
+        if gameState == "playing" || gameState == "paused" {
+            hp = min(maxHp, prevHpRatio * maxHp + maxHp * 0.20)
+            energy = min(maxEnergy, prevEnergyRatio * maxEnergy + maxEnergy * 0.25)
+        } else {
+            hp = maxHp
+            energy = maxEnergy
+        }
         flushTelemetryImmediate()
         SpriteAtlasManager.shared.prewarmSharkWindow(selectedSharkId: form.id)
         persistSave()

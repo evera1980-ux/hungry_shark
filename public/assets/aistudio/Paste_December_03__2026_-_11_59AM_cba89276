@@ -1,0 +1,581 @@
+[GoogleAdMob] Info.plist GADApplicationIdentifier verified.
+[ECON-AUDIT #1] INIT | Coins=120 Genes=20 | Shark=shark_00_clown_fry Lv.1 (1/48)
+           SessionCore.mm:631   This method can lead to UI unresponsiveness if called on the main thread while the audio session is active.
+    AVAudioSession_iOS.mm:978   This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+Cycle detected through attribute: 12856
+_TtC18_SpriteKit_SwiftUIP33_4A29C38A751B2448A1E2FA85CDDEAA5324SpriteKitViewCoordinator implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+fopen failed for data file: errno = 2 (No such file or directory)
+fopen failed for data file: errno = 2 (No such file or directory)
+Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+Reading from public effective user settings.
+Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+           SessionCore.mm:631   This method can lead to UI unresponsiveness if called on the main thread while the audio session is active.
+    AVAudioSession_iOS.mm:978   This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+autoVacuumModeStatus: Running PRAGMA auto_vacuum query to get vacuum mode
+non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+sandbox_extension_issue_file failed for /var/containers/Bundle/Application/07FB9EAF-A932-43A1-82F1-DD44F952321F/HungrySharkEvolution.app: 1 (Operation not permitted)
+Could not create a sandbox extension for '/var/containers/Bundle/Application/07FB9EAF-A932-43A1-82F1-DD44F952321F/HungrySharkEvolution.app'
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to Permission denied
+WebContent[68325] Couldn't open <private> due to Permission denied
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Couldn't open <private> due to No such file or directory
+WebContent[68325] Unable to hide query parameters from script (missing data)
+Unexpectedly missing certificate info from IPC
+Unexpectedly missing certificate info
+<Google> To get test ads on this device, set: 
+Objective-C
+	GADMobileAds.sharedInstance.requestConfiguration.testDeviceIdentifiers = @[ @"d694a387ecd2d1c61815afc8920cf511" ];
+Swift
+	GADMobileAds.sharedInstance().requestConfiguration.testDeviceIdentifiers = [ "d694a387ecd2d1c61815afc8920cf511" ]
+<Google> Note that test device identifiers may be reset when uninstalling and reinstalling the application.
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to Permission denied
+WebContent[68329] Couldn't open <private> due to Permission denied
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+WebContent[68329] Couldn't open <private> due to No such file or directory
+Unexpectedly missing certificate info from IPC
+Unexpectedly missing certificate info
+WebContent[68329] Couldn't open <private> due to No such file or directory
+<<<< FigApplicationStateMonitor >>>> signalled err=-19431 at <>:489
+<<<< FigApplicationStateMonitor >>>> signalled err=-19431 at <>:489
+{"msg":"#Warning Error reading file", "file":"\/\/private\/var\/Managed Preferences\/mobile\/com.apple.CoreMotion.plist", "error":"Error Domain=NSCocoaErrorDomain Code=257 \"未能打开文件“com.apple.CoreMotion.plist”，因为你没有查看它的权限。\" UserInfo={NSFilePath=\/\/private\/var\/Managed Preferences\/mobile\/com.apple.CoreMotion.plist, NSURL=file:\/\/\/\/private\/var\/Managed%20Preferences\/mobile\/com.apple.CoreMotion.plist, NSUnderlyingError=0x119d88810 {Error Domain=NSPOSIXErrorDomain Code=1 \"Operation not permitted\"}}"}
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to Permission denied
+WebContent[68333] Couldn't open <private> due to Permission denied
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+WebContent[68333] Couldn't open <private> due to No such file or directory
+[ECON-AUDIT #2] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7 (now 127) | 🧬 +3 (now 23) | shark_00_clown_fry UpgLv.1 RunLv.1 32m | trial=false bestDepth=200m
+[ECON-AUDIT #3] [GAIN] ONBOARDING_STARTER_GIFT | 🪙 +1 (now 128) | 🧬 +0 (now 23) | shark_00_clown_fry UpgLv.1 RunLv.1 32m | tutorial_boost_completed
+[ECON-AUDIT #4] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6 (now 134) | 🧬 +4 (now 27) | shark_00_clown_fry UpgLv.1 RunLv.1 34m | trial=false bestDepth=200m
+[ECON-AUDIT #5] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3 (now 137) | 🧬 +2 (now 29) | shark_00_clown_fry UpgLv.1 RunLv.1 32m | trial=false bestDepth=200m
+[ECON-AUDIT #6] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7 (now 144) | 🧬 +3 (now 32) | shark_00_clown_fry UpgLv.1 RunLv.1 34m | trial=false bestDepth=200m
+[ECON-AUDIT #7] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +10 (now 154) | 🧬 +4 (now 36) | shark_00_clown_fry UpgLv.1 RunLv.2 34m | trial=false bestDepth=200m
+[ECON-AUDIT #8] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +8 (now 162) | 🧬 +3 (now 39) | shark_00_clown_fry UpgLv.1 RunLv.2 35m | trial=false bestDepth=200m
+[ECON-AUDIT #9] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2 (now 164) | 🧬 +0 (now 39) | shark_00_clown_fry UpgLv.1 RunLv.2 26m | trial=false bestDepth=200m
+[ECON-AUDIT #10] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6 (now 170) | 🧬 +1 (now 40) | shark_00_clown_fry UpgLv.1 RunLv.2 48m | trial=false bestDepth=200m
+[ECON-AUDIT #11] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5 (now 175) | 🧬 +2 (now 42) | shark_00_clown_fry UpgLv.1 RunLv.2 54m | trial=false bestDepth=200m
+[ECON-AUDIT #12] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +17 (now 192) | 🧬 +2 (now 44) | shark_00_clown_fry UpgLv.1 RunLv.2 82m | trial=false bestDepth=200m
+[ECON-AUDIT #13] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +46 (now 238) | 🧬 +5 (now 49) | shark_00_clown_fry UpgLv.1 RunLv.2 79m | trial=false bestDepth=200m
+[ECON-AUDIT #14] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +33 (now 271) | 🧬 +7 (now 56) | shark_00_clown_fry UpgLv.1 RunLv.2 95m | trial=false bestDepth=200m
+[ECON-AUDIT #15] [MIXED] IN_RUN_PREDATION_OR_REWARD | 🪙 -30 (now 242) | 🧬 +2 (now 59) | shark_00_clown_fry UpgLv.1 RunLv.3 94m | trial=false bestDepth=200m
+[ECON-AUDIT #16] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +44 (now 286) | 🧬 +3 (now 62) | shark_00_clown_fry UpgLv.1 RunLv.3 101m | trial=false bestDepth=200m
+[ECON-AUDIT #17] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +85 (now 371) | 🧬 +7 (now 69) | shark_00_clown_fry UpgLv.1 RunLv.3 100m | trial=false bestDepth=200m
+[ECON-AUDIT #18] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5 (now 376) | 🧬 +2 (now 71) | shark_00_clown_fry UpgLv.1 RunLv.3 115m | trial=false bestDepth=200m
+[ECON-AUDIT #19] [SPEND] UPGRADE_SHARK_BODY | 🪙 -22 (now 354) | 🧬 +0 (now 71) | shark_00_clown_fry UpgLv.2 RunLv.3 118m | shark_00_clown_fry Lv.1->Lv.2
+[ECON-AUDIT #20] [SPEND] UNLOCK_SHARK | 🪙 -95 (now 259) | 🧬 -20 (now 51) | shark_01_lemon_pup UpgLv.1 RunLv.3 120m | unlocked=shark_01_lemon_pup (2/48)
+[ECON-AUDIT #21] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7 (now 266) | 🧬 +2 (now 53) | shark_01_lemon_pup UpgLv.1 RunLv.3 159m | trial=false bestDepth=200m
+[ECON-AUDIT #22] [SPEND] UPGRADE_SHARK_BODY | 🪙 -26 (now 240) | 🧬 +0 (now 53) | shark_01_lemon_pup UpgLv.2 RunLv.3 155m | shark_01_lemon_pup Lv.1->Lv.2
+[ECON-AUDIT #23] [SPEND] UNLOCK_SHARK | 🪙 -129 (now 111) | 🧬 -28 (now 25) | shark_02_neon_reef UpgLv.1 RunLv.3 157m | unlocked=shark_02_neon_reef (3/48)
+[ECON-AUDIT #24] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +8 (now 119) | 🧬 +3 (now 28) | shark_02_neon_reef UpgLv.1 RunLv.3 162m | trial=false bestDepth=200m
+[ECON-AUDIT #25] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1 (now 120) | 🧬 +0 (now 28) | shark_02_neon_reef UpgLv.1 RunLv.3 178m | trial=false bestDepth=200m
+[ECON-AUDIT #26] [SPEND] UPGRADE_SHARK_BODY | 🪙 -30 (now 90) | 🧬 +0 (now 28) | shark_02_neon_reef UpgLv.2 RunLv.3 180m | shark_02_neon_reef Lv.1->Lv.2
+[ECON-AUDIT #27] [SPEND] SKILL_GOLD_OVERDRIVE | 🪙 -72 (now 18) | 🧬 +0 (now 28) | shark_02_neon_reef UpgLv.2 RunLv.3 213m | shark=shark_02_neon_reef
+[ECON-AUDIT #28] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +284 (now 302) | 🧬 +18 (now 46) | shark_02_neon_reef UpgLv.2 RunLv.3 204m | trial=false bestDepth=215m
+[ECON-AUDIT #29] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +293 (now 595) | 🧬 +26 (now 72) | shark_02_neon_reef UpgLv.2 RunLv.4 234m | trial=false bestDepth=234m
+[ECON-AUDIT #30] [SPEND] UPGRADE_SHARK_BODY | 🪙 -20 (now 575) | 🧬 +0 (now 72) | shark_02_neon_reef UpgLv.3 RunLv.4 298m | shark_02_neon_reef Lv.2->Lv.3
+[ECON-AUDIT #31] [SPEND] UNLOCK_SHARK | 🪙 -165 (now 410) | 🧬 -36 (now 36) | shark_03_leopard_shark UpgLv.1 RunLv.4 291m | unlocked=shark_03_leopard_shark (4/48)
+[ECON-AUDIT #32] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +15 (now 425) | 🧬 +3 (now 39) | shark_03_leopard_shark UpgLv.1 RunLv.4 322m | trial=false bestDepth=338m
+[ECON-AUDIT #33] [SPEND] SKILL_GOLD_OVERDRIVE | 🪙 -132 (now 293) | 🧬 +0 (now 39) | shark_03_leopard_shark UpgLv.1 RunLv.4 347m | shark=shark_03_leopard_shark
+[ECON-AUDIT #34] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +357 (now 650) | 🧬 +48 (now 87) | shark_03_leopard_shark UpgLv.1 RunLv.4 336m | trial=false bestDepth=350m
+[ECON-AUDIT #35] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +180 (now 877) | 🧬 +12 (now 99) | shark_03_leopard_shark UpgLv.1 RunLv.5 380m | trial=false bestDepth=393m
+[ECON-AUDIT #36] [SPEND] UPGRADE_SHARK_BODY | 🪙 -34 (now 843) | 🧬 +0 (now 99) | shark_03_leopard_shark UpgLv.2 RunLv.5 380m | shark_03_leopard_shark Lv.1->Lv.2
+[ECON-AUDIT #37] [SPEND] UPGRADE_SHARK_BODY | 🪙 -44 (now 799) | 🧬 +0 (now 99) | shark_03_leopard_shark UpgLv.3 RunLv.5 393m | shark_03_leopard_shark Lv.2->Lv.3
+[ECON-AUDIT #38] [SPEND] UNLOCK_SHARK | 🪙 -200 (now 599) | 🧬 -44 (now 55) | shark_04_glow_spotted UpgLv.1 RunLv.5 408m | unlocked=shark_04_glow_spotted (5/48)
+[ECON-AUDIT #39] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +15 (now 614) | 🧬 +8 (now 63) | shark_04_glow_spotted UpgLv.1 RunLv.5 470m | trial=false bestDepth=476m
+[ECON-AUDIT #40] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +35 (now 649) | 🧬 +8 (now 71) | shark_04_glow_spotted UpgLv.1 RunLv.5 493m | trial=false bestDepth=493m
+[ECON-AUDIT #41] [SPEND] UPGRADE_SHARK_BODY | 🪙 -38 (now 611) | 🧬 +0 (now 71) | shark_04_glow_spotted UpgLv.2 RunLv.5 514m | shark_04_glow_spotted Lv.1->Lv.2
+[ECON-AUDIT #42] [SPEND] UPGRADE_SHARK_BODY | 🪙 -49 (now 562) | 🧬 +0 (now 71) | shark_04_glow_spotted UpgLv.3 RunLv.5 563m | shark_04_glow_spotted Lv.2->Lv.3
+[ECON-AUDIT #43] [SPEND] UNLOCK_SHARK | 🪙 -235 (now 327) | 🧬 -52 (now 19) | shark_05_rivet_proto UpgLv.1 RunLv.5 592m | unlocked=shark_05_rivet_proto (6/48)
+[ECON-AUDIT #44] [SPEND] SKILL_GOLD_OVERDRIVE | 🪙 -218 (now 109) | 🧬 +0 (now 19) | shark_05_rivet_proto UpgLv.1 RunLv.5 578m | shark=shark_05_rivet_proto
+[ECON-AUDIT #45] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +376 (now 485) | 🧬 +81 (now 100) | shark_05_rivet_proto UpgLv.1 RunLv.5 585m | trial=false bestDepth=618m
+[ECON-AUDIT #46] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +238 (now 723) | 🧬 +22 (now 122) | shark_05_rivet_proto UpgLv.1 RunLv.5 637m | trial=false bestDepth=658m
+[ECON-AUDIT #47] [MIXED] IN_RUN_PREDATION_OR_REWARD | 🪙 -320 (now 403) | 🧬 +2 (now 124) | shark_05_rivet_proto UpgLv.1 RunLv.5 670m | trial=false bestDepth=670m
+[ECON-AUDIT #48] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +332 (now 735) | 🧬 +29 (now 153) | shark_05_rivet_proto UpgLv.1 RunLv.5 606m | trial=false bestDepth=671m
+[ECON-AUDIT #49] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +287 (now 1022) | 🧬 +30 (now 183) | shark_05_rivet_proto UpgLv.1 RunLv.6 616m | trial=false bestDepth=671m
+[ECON-AUDIT #50] [SPEND] UPGRADE_SHARK_BODY | 🪙 -42 (now 980) | 🧬 +0 (now 183) | shark_05_rivet_proto UpgLv.2 RunLv.6 616m | shark_05_rivet_proto Lv.1->Lv.2
+[ECON-AUDIT #51] [SPEND] UPGRADE_SHARK_BODY | 🪙 -54 (now 926) | 🧬 +0 (now 183) | shark_05_rivet_proto UpgLv.3 RunLv.6 617m | shark_05_rivet_proto Lv.2->Lv.3
+[ECON-AUDIT #52] [SPEND] UNLOCK_SHARK | 🪙 -270 (now 656) | 🧬 -60 (now 123) | shark_06_hammerhead_pup UpgLv.1 RunLv.6 624m | unlocked=shark_06_hammerhead_pup (7/48)
+[ECON-AUDIT #53] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +13 (now 669) | 🧬 +0 (now 123) | shark_06_hammerhead_pup UpgLv.1 RunLv.6 659m | trial=false bestDepth=671m
+[ECON-AUDIT #54] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +19 (now 688) | 🧬 +9 (now 132) | shark_06_hammerhead_pup UpgLv.1 RunLv.6 587m | trial=false bestDepth=671m
+[ECON-AUDIT #55] [SPEND] UPGRADE_SHARK_BODY | 🪙 -46 (now 642) | 🧬 +0 (now 132) | shark_06_hammerhead_pup UpgLv.2 RunLv.6 658m | shark_06_hammerhead_pup Lv.1->Lv.2
+[ECON-AUDIT #56] [SPEND] UPGRADE_SHARK_BODY | 🪙 -59 (now 583) | 🧬 +0 (now 132) | shark_06_hammerhead_pup UpgLv.3 RunLv.6 681m | shark_06_hammerhead_pup Lv.2->Lv.3
+[ECON-AUDIT #57] [SPEND] UNLOCK_SHARK | 🪙 -305 (now 278) | 🧬 -68 (now 64) | shark_07_steel_patrol UpgLv.1 RunLv.6 699m | unlocked=shark_07_steel_patrol (8/48)
+[ECON-AUDIT #58] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +11 (now 289) | 🧬 +0 (now 64) | shark_07_steel_patrol UpgLv.1 RunLv.6 583m | trial=false bestDepth=776m
+[ECON-AUDIT #59] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +114 (now 403) | 🧬 +35 (now 99) | shark_07_steel_patrol UpgLv.1 RunLv.6 619m | trial=false bestDepth=776m
+[ECON-AUDIT #60] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2 (now 405) | 🧬 +0 (now 99) | shark_07_steel_patrol UpgLv.1 RunLv.6 570m | trial=false bestDepth=776m
+[ECON-AUDIT #61] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +52 (now 457) | 🧬 +5 (now 104) | shark_07_steel_patrol UpgLv.1 RunLv.6 574m | trial=false bestDepth=776m
+cannot add handler to 0 from 0 - dropping
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to Permission denied
+WebContent[68335] Couldn't open <private> due to Permission denied
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+WebContent[68335] Couldn't open <private> due to No such file or directory
+Unexpectedly missing certificate info from IPC
+Unexpectedly missing certificate info
+WebContent[68335] Couldn't open <private> due to No such file or directory
+First responder issue detected: non-key window attempting reload - allowing due to manual keyboard (first responder window is <UIWindow: 0x10f181800; frame = (0 0; 812 375); hidden = YES; autoresize = W+H; gestureRecognizers = <NSArray: 0x11aac4de0>; backgroundColor = <UIDynamicSystemColor: 0x11aa7f0c0; name = _windowBackgroundColor>; layer = <UIWindowLayer: 0x11aa7ee40>>, key window is <UIWindow: 0x105594df0; frame = (0 0; 812 375); gestureRecognizers = <NSArray: 0x140d6ccf0>; layer = <UIWindowLayer: 0x106ae3d40>>)
+           SessionCore.mm:631   This method can lead to UI unresponsiveness if called on the main thread while the audio session is active.
+    AVAudioSession_iOS.mm:978   This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+<<<< PlayerRemoteXPC >>>> signalled err=-12860 at <>:5971
+WebContent[68329] 0x10e060150 - [sessionID=1] WebProcess::markAllLayersVolatile: Failed to mark layers as volatile for webPageID=323
+[ECON-AUDIT #62] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +467 (now 940) | 🧬 +96 (now 206) | shark_07_steel_patrol UpgLv.1 RunLv.6 598m | trial=false bestDepth=776m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #63] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +158 (now 1098) | 🧬 +18 (now 224) | shark_07_steel_patrol UpgLv.1 RunLv.6 622m | trial=false bestDepth=776m
+[ECON-AUDIT #64] [MIXED] IN_RUN_PREDATION_OR_REWARD | 🪙 -430 (now 668) | 🧬 +18 (now 242) | shark_07_steel_patrol UpgLv.1 RunLv.6 643m | trial=false bestDepth=776m
+[ECON-AUDIT #65] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +256 (now 1157) | 🧬 +46 (now 314) | shark_07_steel_patrol UpgLv.1 RunLv.7 660m | trial=false bestDepth=776m
+[ECON-AUDIT #66] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +372 (now 1529) | 🧬 +52 (now 366) | shark_07_steel_patrol UpgLv.1 RunLv.7 741m | trial=false bestDepth=776m
+[ECON-AUDIT #67] [MIXED] UPGRADE_SHARK_BODY | 🪙 -34 (now 1495) | 🧬 +5 (now 371) | shark_07_steel_patrol UpgLv.2 RunLv.7 715m | shark_07_steel_patrol Lv.1->Lv.2
+[ECON-AUDIT #68] [SPEND] UPGRADE_SHARK_BODY | 🪙 -64 (now 1431) | 🧬 +0 (now 371) | shark_07_steel_patrol UpgLv.3 RunLv.7 702m | shark_07_steel_patrol Lv.2->Lv.3
+[ECON-AUDIT #69] [SPEND] UPGRADE_SHARK_BODY | 🪙 -82 (now 1349) | 🧬 +0 (now 371) | shark_07_steel_patrol UpgLv.4 RunLv.7 687m | shark_07_steel_patrol Lv.3->Lv.4
+[ECON-AUDIT #70] [SPEND] UNLOCK_SHARK | 🪙 -420 (now 929) | 🧬 -85 (now 286) | shark_08_blacktip_reef UpgLv.1 RunLv.7 679m | unlocked=shark_08_blacktip_reef (9/48)
+[ECON-AUDIT #71] [SPEND] UPGRADE_SHARK_BODY | 🪙 -68 (now 861) | 🧬 +0 (now 286) | shark_08_blacktip_reef UpgLv.2 RunLv.7 648m | shark_08_blacktip_reef Lv.1->Lv.2
+[ECON-AUDIT #72] [MIXED] UPGRADE_SHARK_BODY | 🪙 -11 (now 850) | 🧬 +9 (now 295) | shark_08_blacktip_reef UpgLv.3 RunLv.7 691m | shark_08_blacktip_reef Lv.2->Lv.3
+[ECON-AUDIT #73] [SPEND] UPGRADE_SHARK_BODY | 🪙 -111 (now 739) | 🧬 +0 (now 295) | shark_08_blacktip_reef UpgLv.4 RunLv.7 657m | shark_08_blacktip_reef Lv.3->Lv.4
+[ECON-AUDIT #74] [SPEND] UNLOCK_SHARK | 🪙 -515 (now 224) | 🧬 -105 (now 190) | shark_09_blue_mako UpgLv.1 RunLv.7 637m | unlocked=shark_09_blue_mako (10/48)
+Failed to terminate process: Error Domain=com.apple.extensionKit.errorDomain Code=18 "(null)" UserInfo={NSUnderlyingError=0x119d8b330 {Error Domain=RBSRequestErrorDomain Code=3 "No such process found" UserInfo={NSLocalizedFailureReason=No such process found}}}
+[ECON-AUDIT #75] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +133 (now 357) | 🧬 +32 (now 222) | shark_09_blue_mako UpgLv.1 RunLv.7 585m | trial=false bestDepth=776m
+[ECON-AUDIT #76] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +99 (now 456) | 🧬 +27 (now 249) | shark_09_blue_mako UpgLv.1 RunLv.7 598m | trial=false bestDepth=776m
+[ECON-AUDIT #77] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +146 (now 602) | 🧬 +44 (now 293) | shark_09_blue_mako UpgLv.1 RunLv.7 603m | trial=false bestDepth=776m
+[ECON-AUDIT #78] [GAIN] UPGRADE_SHARK_BODY | 🪙 +7 (now 609) | 🧬 +54 (now 347) | shark_09_blue_mako UpgLv.2 RunLv.7 570m | shark_09_blue_mako Lv.1->Lv.2
+[ECON-AUDIT #79] [SPEND] UPGRADE_SHARK_BODY | 🪙 -100 (now 509) | 🧬 +0 (now 347) | shark_09_blue_mako UpgLv.3 RunLv.7 572m | shark_09_blue_mako Lv.2->Lv.3
+[ECON-AUDIT #80] [SPEND] UPGRADE_SHARK_BODY | 🪙 -128 (now 381) | 🧬 +0 (now 347) | shark_09_blue_mako UpgLv.4 RunLv.7 589m | shark_09_blue_mako Lv.3->Lv.4
+[ECON-AUDIT #81] [SPEND] UPGRADE_SHARK_BODY | 🪙 -157 (now 224) | 🧬 -43 (now 304) | shark_09_blue_mako UpgLv.5 RunLv.7 585m | shark_09_blue_mako Lv.4->Lv.5
+[ECON-AUDIT #82] [MIXED] UPGRADE_SHARK_BODY | 🪙 -200 (now 24) | 🧬 +3 (now 307) | shark_09_blue_mako UpgLv.6 RunLv.7 580m | shark_09_blue_mako Lv.5->Lv.6
+[ECON-AUDIT #83] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +59 (now 83) | 🧬 +23 (now 330) | shark_09_blue_mako UpgLv.6 RunLv.8 576m | trial=false bestDepth=776m
+[ECON-AUDIT #84] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +182 (now 265) | 🧬 +44 (now 374) | shark_09_blue_mako UpgLv.6 RunLv.8 616m | trial=false bestDepth=776m
+[ECON-AUDIT #85] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +172 (now 437) | 🧬 +34 (now 408) | shark_09_blue_mako UpgLv.6 RunLv.8 647m | trial=false bestDepth=776m
+[ECON-AUDIT #86] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +94 (now 531) | 🧬 +34 (now 442) | shark_09_blue_mako UpgLv.6 RunLv.8 605m | trial=false bestDepth=776m
+[ECON-AUDIT #87] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +87 (now 618) | 🧬 +25 (now 467) | shark_09_blue_mako UpgLv.6 RunLv.8 580m | trial=false bestDepth=776m
+[ECON-AUDIT #88] [SPEND] UNLOCK_SHARK | 🪙 -585 (now 33) | 🧬 -117 (now 350) | shark_10_bull_shark UpgLv.1 RunLv.8 613m | unlocked=shark_10_bull_shark (11/48)
+[ECON-AUDIT #89] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +59 (now 92) | 🧬 +19 (now 369) | shark_10_bull_shark UpgLv.1 RunLv.8 589m | trial=false bestDepth=776m
+[ECON-AUDIT #90] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +191 (now 283) | 🧬 +49 (now 418) | shark_10_bull_shark UpgLv.1 RunLv.8 591m | trial=false bestDepth=776m
+[ECON-AUDIT #91] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +139 (now 422) | 🧬 +42 (now 460) | shark_10_bull_shark UpgLv.1 RunLv.8 623m | trial=false bestDepth=776m
+[ECON-AUDIT #92] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +81 (now 503) | 🧬 +17 (now 477) | shark_10_bull_shark UpgLv.1 RunLv.8 622m | trial=false bestDepth=776m
+[ECON-AUDIT #93] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +445 (now 988) | 🧬 +72 (now 549) | shark_10_bull_shark UpgLv.1 RunLv.9 571m | trial=false bestDepth=776m
+[ECON-AUDIT #94] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +360 (now 1348) | 🧬 +18 (now 567) | shark_10_bull_shark UpgLv.1 RunLv.9 593m | trial=false bestDepth=776m
+[ECON-AUDIT #95] [MIXED] UPGRADE_SHARK_BODY | 🪙 -88 (now 1260) | 🧬 +7 (now 574) | shark_10_bull_shark UpgLv.2 RunLv.9 598m | shark_10_bull_shark Lv.1->Lv.2
+[ECON-AUDIT #96] [MIXED] UPGRADE_SHARK_BODY | 🪙 -26 (now 1234) | 🧬 +25 (now 599) | shark_10_bull_shark UpgLv.3 RunLv.9 594m | shark_10_bull_shark Lv.2->Lv.3
+[ECON-AUDIT #97] [MIXED] UPGRADE_SHARK_BODY | 🪙 -62 (now 1172) | 🧬 +17 (now 616) | shark_10_bull_shark UpgLv.4 RunLv.9 604m | shark_10_bull_shark Lv.3->Lv.4
+[ECON-AUDIT #98] [SPEND] UNLOCK_SHARK | 🪙 -673 (now 499) | 🧬 -122 (now 494) | shark_11_tiger_shark UpgLv.1 RunLv.9 573m | unlocked=shark_11_tiger_shark (12/48)
+[ECON-AUDIT #99] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +255 (now 754) | 🧬 +44 (now 538) | shark_11_tiger_shark UpgLv.1 RunLv.9 598m | trial=false bestDepth=776m
+[ECON-AUDIT #100] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +306 (now 1060) | 🧬 +50 (now 588) | shark_11_tiger_shark UpgLv.1 RunLv.9 590m | trial=false bestDepth=776m
+[ECON-AUDIT #101] [SPEND] UPGRADE_SHARK_BODY | 🪙 -98 (now 962) | 🧬 +0 (now 588) | shark_11_tiger_shark UpgLv.2 RunLv.9 589m | shark_11_tiger_shark Lv.1->Lv.2
+[ECON-AUDIT #102] [GAIN] UPGRADE_SHARK_BODY | 🪙 +7 (now 969) | 🧬 +37 (now 625) | shark_11_tiger_shark UpgLv.3 RunLv.9 590m | shark_11_tiger_shark Lv.2->Lv.3
+[ECON-AUDIT #103] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +346 (now 1315) | 🧬 +48 (now 673) | shark_11_tiger_shark UpgLv.3 RunLv.9 595m | trial=false bestDepth=776m
+[ECON-AUDIT #104] [MIXED] UPGRADE_SHARK_BODY | 🪙 -107 (now 1208) | 🧬 +19 (now 692) | shark_11_tiger_shark UpgLv.4 RunLv.9 593m | shark_11_tiger_shark Lv.3->Lv.4
+[ECON-AUDIT #105] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +14 (now 1222) | 🧬 +4 (now 696) | shark_11_tiger_shark UpgLv.4 RunLv.10 587m | trial=false bestDepth=776m
+[ECON-AUDIT #106] [SPEND] UNLOCK_SHARK | 🪙 -752 (now 470) | 🧬 -161 (now 535) | shark_12_starry_whale UpgLv.1 RunLv.10 574m | unlocked=shark_12_starry_whale (13/48)
+[ECON-AUDIT #107] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +177 (now 647) | 🧬 +22 (now 557) | shark_12_starry_whale UpgLv.1 RunLv.10 608m | trial=false bestDepth=776m
+[ECON-AUDIT #108] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +271 (now 918) | 🧬 +86 (now 643) | shark_12_starry_whale UpgLv.1 RunLv.10 589m | trial=false bestDepth=776m
+[ECON-AUDIT #109] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +257 (now 1175) | 🧬 +58 (now 701) | shark_12_starry_whale UpgLv.1 RunLv.10 603m | trial=false bestDepth=776m
+[ECON-AUDIT #110] [MIXED] UPGRADE_SHARK_BODY | 🪙 -9 (now 1166) | 🧬 +22 (now 723) | shark_12_starry_whale UpgLv.2 RunLv.10 613m | shark_12_starry_whale Lv.1->Lv.2
+[ECON-AUDIT #111] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +199 (now 1365) | 🧬 +25 (now 748) | shark_12_starry_whale UpgLv.2 RunLv.10 618m | trial=false bestDepth=776m
+[ECON-AUDIT #112] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +206 (now 1571) | 🧬 +73 (now 821) | shark_12_starry_whale UpgLv.2 RunLv.10 605m | trial=false bestDepth=776m
+[ECON-AUDIT #113] [MIXED] UPGRADE_SHARK_BODY | 🪙 -62 (now 1509) | 🧬 +14 (now 835) | shark_12_starry_whale UpgLv.3 RunLv.10 623m | shark_12_starry_whale Lv.2->Lv.3
+[ECON-AUDIT #114] [MIXED] UPGRADE_SHARK_BODY | 🪙 -24 (now 1485) | 🧬 +35 (now 870) | shark_12_starry_whale UpgLv.4 RunLv.10 645m | shark_12_starry_whale Lv.3->Lv.4
+[ECON-AUDIT #115] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +309 (now 1794) | 🧬 +62 (now 932) | shark_12_starry_whale UpgLv.4 RunLv.10 658m | trial=false bestDepth=776m
+[ECON-AUDIT #116] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +461 (now 2289) | 🧬 +44 (now 992) | shark_12_starry_whale UpgLv.4 RunLv.11 617m | trial=false bestDepth=776m
+[ECON-AUDIT #117] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +255 (now 2544) | 🧬 +34 (now 1026) | shark_12_starry_whale UpgLv.4 RunLv.11 571m | trial=false bestDepth=776m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #118] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +376 (now 2920) | 🧬 +36 (now 1062) | shark_12_starry_whale UpgLv.4 RunLv.11 574m | trial=false bestDepth=776m
+[ECON-AUDIT #119] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +363 (now 3283) | 🧬 +57 (now 1119) | shark_12_starry_whale UpgLv.4 RunLv.11 636m | trial=false bestDepth=776m
+[ECON-AUDIT #120] [SPEND] UPGRADE_SHARK_BODY | 🪙 -67 (now 3216) | 🧬 -20 (now 1099) | shark_12_starry_whale UpgLv.5 RunLv.11 586m | shark_12_starry_whale Lv.4->Lv.5
+[ECON-AUDIT #121] [SPEND] UNLOCK_SHARK | 🪙 -771 (now 2445) | 🧬 -163 (now 936) | shark_13_steam_conduit UpgLv.1 RunLv.11 636m | unlocked=shark_13_steam_conduit (14/48)
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #122] [SPEND] UPGRADE_SHARK_BODY | 🪙 -100 (now 2345) | 🧬 +0 (now 936) | shark_13_steam_conduit UpgLv.2 RunLv.11 665m | shark_13_steam_conduit Lv.1->Lv.2
+[ECON-AUDIT #123] [SPEND] UPGRADE_SHARK_BODY | 🪙 -151 (now 2194) | 🧬 +0 (now 936) | shark_13_steam_conduit UpgLv.3 RunLv.11 667m | shark_13_steam_conduit Lv.2->Lv.3
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #124] [MIXED] UPGRADE_SHARK_BODY | 🪙 -29 (now 2165) | 🧬 +31 (now 967) | shark_13_steam_conduit UpgLv.4 RunLv.11 640m | shark_13_steam_conduit Lv.3->Lv.4
+[ECON-AUDIT #125] [SPEND] UNLOCK_SHARK | 🪙 -947 (now 1218) | 🧬 -190 (now 777) | shark_14_magma_ember UpgLv.1 RunLv.11 571m | unlocked=shark_14_magma_ember (15/48)
+[ECON-AUDIT #126] [SPEND] UNLOCK_SHARK | 🪙 -865 (now 353) | 🧬 -193 (now 584) | shark_15_abyss_tentacle UpgLv.1 RunLv.11 648m | unlocked=shark_15_abyss_tentacle (16/48)
+[ECON-AUDIT #127] [GAIN] UPGRADE_SHARK_BODY | 🪙 +8 (now 361) | 🧬 +27 (now 611) | shark_15_abyss_tentacle UpgLv.2 RunLv.11 639m | shark_15_abyss_tentacle Lv.1->Lv.2
+[ECON-AUDIT #128] [SPEND] UPGRADE_SHARK_BODY | 🪙 -172 (now 189) | 🧬 +0 (now 611) | shark_15_abyss_tentacle UpgLv.3 RunLv.11 672m | shark_15_abyss_tentacle Lv.2->Lv.3
+[ECON-AUDIT #129] [GAIN] UPGRADE_SHARK_BODY | 🪙 +42 (now 231) | 🧬 +72 (now 683) | shark_15_abyss_tentacle UpgLv.4 RunLv.11 666m | shark_15_abyss_tentacle Lv.3->Lv.4
+[ECON-AUDIT #130] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +144 (now 375) | 🧬 +35 (now 718) | shark_15_abyss_tentacle UpgLv.4 RunLv.12 703m | trial=false bestDepth=776m
+[ECON-AUDIT #131] [MIXED] UPGRADE_SHARK_BODY | 🪙 +64 (now 439) | 🧬 -5 (now 713) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 731m | shark_15_abyss_tentacle Lv.4->Lv.5
+[ECON-AUDIT #132] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +301 (now 740) | 🧬 +38 (now 751) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 687m | trial=false bestDepth=776m
+[ECON-AUDIT #133] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +406 (now 1146) | 🧬 +57 (now 808) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 748m | trial=false bestDepth=776m
+[ECON-AUDIT #134] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +393 (now 1539) | 🧬 +70 (now 878) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 756m | trial=false bestDepth=776m
+[ECON-AUDIT #135] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +569 (now 2108) | 🧬 +129 (now 1007) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 724m | trial=false bestDepth=776m
+[ECON-AUDIT #136] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +597 (now 2705) | 🧬 +52 (now 1059) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 695m | trial=false bestDepth=776m
+[ECON-AUDIT #137] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +257 (now 2962) | 🧬 +32 (now 1091) | shark_15_abyss_tentacle UpgLv.5 RunLv.12 656m | trial=false bestDepth=776m
+[ECON-AUDIT #138] [SPEND] UNLOCK_SHARK | 🪙 -1246 (now 1716) | 🧬 -242 (now 849) | shark_16_great_white UpgLv.1 RunLv.12 764m | unlocked=shark_16_great_white (17/48)
+[ECON-AUDIT #139] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +136 (now 1852) | 🧬 +25 (now 874) | shark_16_great_white UpgLv.1 RunLv.13 745m | trial=false bestDepth=783m
+[ECON-AUDIT #140] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +694 (now 2546) | 🧬 +107 (now 981) | shark_16_great_white UpgLv.1 RunLv.13 764m | trial=false bestDepth=783m
+[ECON-AUDIT #141] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +656 (now 3202) | 🧬 +77 (now 1058) | shark_16_great_white UpgLv.1 RunLv.13 757m | trial=false bestDepth=785m
+[ECON-AUDIT #142] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +641 (now 3843) | 🧬 +92 (now 1150) | shark_16_great_white UpgLv.1 RunLv.13 786m | trial=false bestDepth=789m
+[ECON-AUDIT #143] [SPEND] UNLOCK_SHARK | 🪙 -1443 (now 2400) | 🧬 -274 (now 876) | shark_17_sabre_tiger UpgLv.1 RunLv.13 779m | unlocked=shark_17_sabre_tiger (18/48)
+[ECON-AUDIT #144] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +578 (now 2978) | 🧬 +89 (now 965) | shark_17_sabre_tiger UpgLv.1 RunLv.13 750m | trial=false bestDepth=789m
+[ECON-AUDIT #145] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +642 (now 3620) | 🧬 +111 (now 1076) | shark_17_sabre_tiger UpgLv.1 RunLv.13 777m | trial=false bestDepth=812m
+[ECON-AUDIT #146] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +467 (now 4087) | 🧬 +84 (now 1160) | shark_17_sabre_tiger UpgLv.1 RunLv.14 759m | trial=false bestDepth=813m
+[ECON-AUDIT #147] [GAIN] UPGRADE_SHARK_BODY | 🪙 +191 (now 4278) | 🧬 +62 (now 1222) | shark_17_sabre_tiger UpgLv.2 RunLv.14 776m | shark_17_sabre_tiger Lv.1->Lv.2
+[ECON-AUDIT #148] [SPEND] UPGRADE_SHARK_BODY | 🪙 -269 (now 4009) | 🧬 +0 (now 1222) | shark_17_sabre_tiger UpgLv.3 RunLv.14 771m | shark_17_sabre_tiger Lv.2->Lv.3
+[ECON-AUDIT #149] [MIXED] UPGRADE_SHARK_BODY | 🪙 -91 (now 3918) | 🧬 +42 (now 1264) | shark_17_sabre_tiger UpgLv.4 RunLv.14 754m | shark_17_sabre_tiger Lv.3->Lv.4
+[ECON-AUDIT #150] [SPEND] UPGRADE_SHARK_BODY | 🪙 -158 (now 3760) | 🧬 -78 (now 1186) | shark_17_sabre_tiger UpgLv.5 RunLv.14 793m | shark_17_sabre_tiger Lv.4->Lv.5
+[ECON-AUDIT #151] [SPEND] UNLOCK_SHARK | 🪙 -1868 (now 1892) | 🧬 -356 (now 830) | shark_18_battle_scar UpgLv.1 RunLv.14 781m | unlocked=shark_18_battle_scar (19/48)
+[ECON-AUDIT #152] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +609 (now 2501) | 🧬 +93 (now 923) | shark_18_battle_scar UpgLv.1 RunLv.14 763m | trial=false bestDepth=813m
+[ECON-AUDIT #153] [GAIN] UPGRADE_SHARK_BODY | 🪙 +242 (now 2743) | 🧬 +40 (now 963) | shark_18_battle_scar UpgLv.2 RunLv.14 775m | shark_18_battle_scar Lv.1->Lv.2
+[ECON-AUDIT #154] [SPEND] UPGRADE_SHARK_BODY | 🪙 -274 (now 2469) | 🧬 +0 (now 963) | shark_18_battle_scar UpgLv.3 RunLv.14 757m | shark_18_battle_scar Lv.2->Lv.3
+[ECON-AUDIT #155] [GAIN] UPGRADE_SHARK_BODY | 🪙 +87 (now 2556) | 🧬 +61 (now 1024) | shark_18_battle_scar UpgLv.4 RunLv.14 770m | shark_18_battle_scar Lv.3->Lv.4
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #156] [SPEND] UPGRADE_SHARK_BODY | 🪙 -77 (now 2479) | 🧬 -98 (now 926) | shark_18_battle_scar UpgLv.5 RunLv.14 779m | shark_18_battle_scar Lv.4->Lv.5
+[ECON-AUDIT #157] [SPEND] UNLOCK_SHARK | 🪙 -2120 (now 359) | 🧬 -404 (now 522) | shark_19_thresher_shark UpgLv.1 RunLv.14 770m | unlocked=shark_19_thresher_shark (20/48)
+[ECON-AUDIT #158] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +248 (now 607) | 🧬 +46 (now 568) | shark_19_thresher_shark UpgLv.1 RunLv.15 771m | trial=false bestDepth=813m
+[ECON-AUDIT #159] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +372 (now 979) | 🧬 +43 (now 611) | shark_19_thresher_shark UpgLv.1 RunLv.15 734m | trial=false bestDepth=813m
+[ECON-AUDIT #160] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +585 (now 1564) | 🧬 +108 (now 719) | shark_19_thresher_shark UpgLv.1 RunLv.15 747m | trial=false bestDepth=813m
+[ECON-AUDIT #161] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +537 (now 2101) | 🧬 +65 (now 784) | shark_19_thresher_shark UpgLv.1 RunLv.15 759m | trial=false bestDepth=813m
+[ECON-AUDIT #162] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +445 (now 2546) | 🧬 +39 (now 823) | shark_19_thresher_shark UpgLv.1 RunLv.15 707m | trial=false bestDepth=813m
+[ECON-AUDIT #163] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +565 (now 3111) | 🧬 +63 (now 886) | shark_19_thresher_shark UpgLv.1 RunLv.15 723m | trial=false bestDepth=813m
+[ECON-AUDIT #164] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +947 (now 4058) | 🧬 +101 (now 987) | shark_19_thresher_shark UpgLv.1 RunLv.15 762m | trial=false bestDepth=813m
+[ECON-AUDIT #165] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +618 (now 4676) | 🧬 +77 (now 1064) | shark_19_thresher_shark UpgLv.1 RunLv.15 746m | trial=false bestDepth=813m
+[ECON-AUDIT #166] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +474 (now 5150) | 🧬 +93 (now 1157) | shark_19_thresher_shark UpgLv.1 RunLv.15 771m | trial=false bestDepth=813m
+[ECON-AUDIT #167] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +449 (now 5599) | 🧬 +34 (now 1191) | shark_19_thresher_shark UpgLv.1 RunLv.15 751m | trial=false bestDepth=813m
+[ECON-AUDIT #168] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +434 (now 6033) | 🧬 +40 (now 1231) | shark_19_thresher_shark UpgLv.1 RunLv.15 954m | trial=false bestDepth=954m
+[ECON-AUDIT #169] [SPEND] UNLOCK_SHARK | 🪙 -1843 (now 4318) | 🧬 -398 (now 842) | shark_20_goblin_jaw UpgLv.1 RunLv.16 957m | unlocked=shark_20_goblin_jaw (21/48)
+[ECON-AUDIT #170] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +435 (now 4753) | 🧬 +72 (now 914) | shark_20_goblin_jaw UpgLv.1 RunLv.16 979m | trial=false bestDepth=992m
+[ECON-AUDIT #171] [GAIN] UPGRADE_SHARK_BODY | 🪙 +45 (now 4798) | 🧬 +18 (now 932) | shark_20_goblin_jaw UpgLv.2 RunLv.16 963m | shark_20_goblin_jaw Lv.1->Lv.2
+[ECON-AUDIT #172] [SPEND] UPGRADE_SHARK_BODY | 🪙 -365 (now 4433) | 🧬 +0 (now 932) | shark_20_goblin_jaw UpgLv.3 RunLv.16 965m | shark_20_goblin_jaw Lv.2->Lv.3
+[ECON-AUDIT #173] [SPEND] UPGRADE_SHARK_BODY | 🪙 -467 (now 3966) | 🧬 +0 (now 932) | shark_20_goblin_jaw UpgLv.4 RunLv.16 965m | shark_20_goblin_jaw Lv.3->Lv.4
+[ECON-AUDIT #174] [SPEND] UPGRADE_SHARK_BODY | 🪙 -464 (now 3502) | 🧬 -144 (now 788) | shark_20_goblin_jaw UpgLv.5 RunLv.16 956m | shark_20_goblin_jaw Lv.4->Lv.5
+[ECON-AUDIT #175] [SPEND] UNLOCK_SHARK | 🪙 -2439 (now 1063) | 🧬 -480 (now 308) | shark_21_cyber_alloy UpgLv.1 RunLv.16 1030m | unlocked=shark_21_cyber_alloy (22/48)
+[ECON-AUDIT #176] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +900 (now 1963) | 🧬 +81 (now 389) | shark_21_cyber_alloy UpgLv.1 RunLv.16 1020m | trial=false bestDepth=1059m
+[ECON-AUDIT #177] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +470 (now 2433) | 🧬 +62 (now 451) | shark_21_cyber_alloy UpgLv.1 RunLv.16 988m | trial=false bestDepth=1059m
+[ECON-AUDIT #178] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +472 (now 2905) | 🧬 +55 (now 506) | shark_21_cyber_alloy UpgLv.1 RunLv.16 981m | trial=false bestDepth=1092m
+[ECON-AUDIT #179] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +752 (now 3657) | 🧬 +96 (now 602) | shark_21_cyber_alloy UpgLv.1 RunLv.16 1251m | trial=false bestDepth=1251m
+[ECON-AUDIT #180] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1046 (now 4703) | 🧬 +96 (now 698) | shark_21_cyber_alloy UpgLv.1 RunLv.16 1087m | trial=false bestDepth=1413m
+[ECON-AUDIT #181] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +433 (now 5136) | 🧬 +59 (now 757) | shark_21_cyber_alloy UpgLv.1 RunLv.16 976m | trial=false bestDepth=1413m
+[ECON-AUDIT #182] [GAIN] UPGRADE_SHARK_BODY | 🪙 +72 (now 5208) | 🧬 +56 (now 813) | shark_21_cyber_alloy UpgLv.2 RunLv.16 946m | shark_21_cyber_alloy Lv.1->Lv.2
+[ECON-AUDIT #183] [MIXED] UPGRADE_SHARK_BODY | 🪙 -171 (now 5037) | 🧬 +39 (now 852) | shark_21_cyber_alloy UpgLv.3 RunLv.17 971m | shark_21_cyber_alloy Lv.2->Lv.3
+[ECON-AUDIT #184] [MIXED] UPGRADE_SHARK_BODY | 🪙 -394 (now 4643) | 🧬 +9 (now 861) | shark_21_cyber_alloy UpgLv.4 RunLv.17 982m | shark_21_cyber_alloy Lv.3->Lv.4
+[ECON-AUDIT #185] [SPEND] UPGRADE_SHARK_BODY | 🪙 -149 (now 4494) | 🧬 -130 (now 731) | shark_21_cyber_alloy UpgLv.5 RunLv.17 943m | shark_21_cyber_alloy Lv.4->Lv.5
+[ECON-AUDIT #186] [SPEND] UNLOCK_SHARK | 🪙 -2686 (now 1808) | 🧬 -506 (now 225) | shark_22_obsidian_lava UpgLv.1 RunLv.17 985m | unlocked=shark_22_obsidian_lava (23/48)
+[ECON-AUDIT #187] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +776 (now 2584) | 🧬 +105 (now 330) | shark_22_obsidian_lava UpgLv.1 RunLv.17 970m | trial=false bestDepth=1413m
+[ECON-AUDIT #188] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +479 (now 3063) | 🧬 +36 (now 366) | shark_22_obsidian_lava UpgLv.1 RunLv.17 2211m | trial=false bestDepth=2259m
+[ECON-AUDIT #189] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1018 (now 4081) | 🧬 +174 (now 540) | shark_22_obsidian_lava UpgLv.1 RunLv.17 2234m | trial=false bestDepth=2557m
+[ECON-AUDIT #190] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +570 (now 4651) | 🧬 +96 (now 636) | shark_22_obsidian_lava UpgLv.1 RunLv.17 2057m | trial=false bestDepth=2557m
+[ECON-AUDIT #191] [SPEND] UNLOCK_SHARK | 🪙 -3080 (now 1571) | 🧬 -596 (now 40) | shark_23_mindflayer_shark UpgLv.1 RunLv.17 2078m | unlocked=shark_23_mindflayer_shark (24/48)
+[ECON-AUDIT #192] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1497 (now 3068) | 🧬 +134 (now 174) | shark_23_mindflayer_shark UpgLv.1 RunLv.17 2267m | trial=false bestDepth=2557m
+[ECON-AUDIT #193] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2646 (now 6776) | 🧬 +166 (now 462) | shark_23_mindflayer_shark UpgLv.1 RunLv.18 2655m | trial=false bestDepth=2655m
+[ECON-AUDIT #194] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1447 (now 8223) | 🧬 +147 (now 609) | shark_23_mindflayer_shark UpgLv.1 RunLv.18 2510m | trial=false bestDepth=2655m
+[ECON-AUDIT #195] [GAIN] UPGRADE_SHARK_BODY | 🪙 +1657 (now 9880) | 🧬 +178 (now 787) | shark_23_mindflayer_shark UpgLv.2 RunLv.18 2363m | shark_23_mindflayer_shark Lv.1->Lv.2
+[ECON-AUDIT #196] [SPEND] UPGRADE_SHARK_BODY | 🪙 -425 (now 9455) | 🧬 +0 (now 787) | shark_23_mindflayer_shark UpgLv.3 RunLv.18 2503m | shark_23_mindflayer_shark Lv.2->Lv.3
+[ECON-AUDIT #197] [MIXED] UPGRADE_SHARK_BODY | 🪙 -524 (now 8931) | 🧬 +13 (now 800) | shark_23_mindflayer_shark UpgLv.4 RunLv.18 2475m | shark_23_mindflayer_shark Lv.3->Lv.4
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #198] [SPEND] UPGRADE_SHARK_BODY | 🪙 -589 (now 8342) | 🧬 -202 (now 598) | shark_23_mindflayer_shark UpgLv.5 RunLv.18 2128m | shark_23_mindflayer_shark Lv.4->Lv.5
+[ECON-AUDIT #199] [GAIN] UPGRADE_SHARK_BODY | 🪙 +112 (now 8454) | 🧬 +120 (now 718) | shark_23_mindflayer_shark UpgLv.6 RunLv.18 2363m | shark_23_mindflayer_shark Lv.5->Lv.6
+[ECON-AUDIT #200] [SPEND] UNLOCK_SHARK | 🪙 -4159 (now 4295) | 🧬 -595 (now 123) | shark_24_megalodon UpgLv.1 RunLv.18 2324m | unlocked=shark_24_megalodon (25/48)
+[ECON-AUDIT #201] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1509 (now 5804) | 🧬 +209 (now 332) | shark_24_megalodon UpgLv.1 RunLv.18 2516m | trial=false bestDepth=2655m
+[ECON-AUDIT #202] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1360 (now 7164) | 🧬 +134 (now 466) | shark_24_megalodon UpgLv.1 RunLv.18 2550m | trial=false bestDepth=2655m
+[ECON-AUDIT #203] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1226 (now 8429) | 🧬 +158 (now 633) | shark_24_megalodon UpgLv.1 RunLv.19 2654m | trial=false bestDepth=2655m
+[ECON-AUDIT #204] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2344 (now 10773) | 🧬 +249 (now 882) | shark_24_megalodon UpgLv.1 RunLv.19 2620m | trial=false bestDepth=2682m
+[ECON-AUDIT #205] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1205 (now 11978) | 🧬 +195 (now 1077) | shark_24_megalodon UpgLv.1 RunLv.19 2749m | trial=false bestDepth=2941m
+[ECON-AUDIT #206] [SPEND] UNLOCK_SHARK | 🪙 -4887 (now 7091) | 🧬 -758 (now 319) | shark_25_bio_venom UpgLv.1 RunLv.19 2669m | unlocked=shark_25_bio_venom (26/48)
+[ECON-AUDIT #207] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +862 (now 7953) | 🧬 +151 (now 470) | shark_25_bio_venom UpgLv.1 RunLv.19 2839m | trial=false bestDepth=2941m
+[ECON-AUDIT #208] [MIXED] UPGRADE_SHARK_BODY | 🪙 -191 (now 9056) | 🧬 +57 (now 760) | shark_25_bio_venom UpgLv.2 RunLv.20 2493m | shark_25_bio_venom Lv.1->Lv.2
+[ECON-AUDIT #209] [MIXED] UPGRADE_SHARK_BODY | 🪙 -130 (now 8926) | 🧬 +104 (now 864) | shark_25_bio_venom UpgLv.3 RunLv.20 2598m | shark_25_bio_venom Lv.2->Lv.3
+[ECON-AUDIT #210] [MIXED] UPGRADE_SHARK_BODY | 🪙 -668 (now 8258) | 🧬 +21 (now 885) | shark_25_bio_venom UpgLv.4 RunLv.20 2690m | shark_25_bio_venom Lv.3->Lv.4
+[ECON-AUDIT #211] [SPEND] UPGRADE_SHARK_BODY | 🪙 -448 (now 7810) | 🧬 -216 (now 669) | shark_25_bio_venom UpgLv.5 RunLv.20 2832m | shark_25_bio_venom Lv.4->Lv.5
+[ECON-AUDIT #212] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1024 (now 8834) | 🧬 +102 (now 771) | shark_25_bio_venom UpgLv.5 RunLv.20 2431m | trial=false bestDepth=3004m
+onChange(of: Date) action tried to update multiple times per frame.
+[ECON-AUDIT #213] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2194 (now 11514) | 🧬 +208 (now 1047) | shark_25_bio_venom UpgLv.5 RunLv.20 3159m | trial=false bestDepth=3384m
+[ECON-AUDIT #214] [SPEND] UNLOCK_SHARK | 🪙 -4931 (now 6583) | 🧬 -782 (now 265) | shark_26_twin_rocket UpgLv.1 RunLv.20 3265m | unlocked=shark_26_twin_rocket (27/48)
+[ECON-AUDIT #215] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1016 (now 7599) | 🧬 +79 (now 344) | shark_26_twin_rocket UpgLv.1 RunLv.20 3556m | trial=false bestDepth=3572m
+[ECON-AUDIT #216] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2285 (now 9884) | 🧬 +298 (now 642) | shark_26_twin_rocket UpgLv.1 RunLv.20 3511m | trial=false bestDepth=3596m
+[ECON-AUDIT #217] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1100 (now 10984) | 🧬 +133 (now 775) | shark_26_twin_rocket UpgLv.1 RunLv.20 3460m | trial=false bestDepth=3709m
+[ECON-AUDIT #218] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +549 (now 11533) | 🧬 +53 (now 828) | shark_26_twin_rocket UpgLv.1 RunLv.20 3942m | trial=false bestDepth=4297m
+[ECON-AUDIT #219] [GAIN] UPGRADE_SHARK_BODY | 🪙 +1735 (now 13295) | 🧬 +169 (now 1006) | shark_26_twin_rocket UpgLv.2 RunLv.21 3289m | shark_26_twin_rocket Lv.1->Lv.2
+[ECON-AUDIT #220] [SPEND] UPGRADE_SHARK_BODY | 🪙 -658 (now 12637) | 🧬 +0 (now 1006) | shark_26_twin_rocket UpgLv.3 RunLv.21 3277m | shark_26_twin_rocket Lv.2->Lv.3
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #221] [SPEND] UPGRADE_SHARK_BODY | 🪙 -863 (now 11774) | 🧬 +0 (now 1006) | shark_26_twin_rocket UpgLv.4 RunLv.21 3267m | shark_26_twin_rocket Lv.3->Lv.4
+[ECON-AUDIT #222] [SPEND] UPGRADE_SHARK_BODY | 🪙 -999 (now 10775) | 🧬 -277 (now 729) | shark_26_twin_rocket UpgLv.5 RunLv.21 3198m | shark_26_twin_rocket Lv.4->Lv.5
+[ECON-AUDIT #223] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1166 (now 9609) | 🧬 +70 (now 799) | shark_26_twin_rocket UpgLv.6 RunLv.21 3431m | shark_26_twin_rocket Lv.5->Lv.6
+[ECON-AUDIT #224] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1421 (now 8188) | 🧬 +65 (now 864) | shark_26_twin_rocket UpgLv.7 RunLv.21 3397m | shark_26_twin_rocket Lv.6->Lv.7
+[ECON-AUDIT #225] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1715 (now 6473) | 🧬 +137 (now 1001) | shark_26_twin_rocket UpgLv.8 RunLv.21 3333m | shark_26_twin_rocket Lv.7->Lv.8
+[ECON-AUDIT #226] [MIXED] UPGRADE_SHARK_BODY | 🪙 -2668 (now 3805) | 🧬 +77 (now 1078) | shark_26_twin_rocket UpgLv.9 RunLv.21 3210m | shark_26_twin_rocket Lv.8->Lv.9
+[ECON-AUDIT #227] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1105 (now 4910) | 🧬 +170 (now 1248) | shark_26_twin_rocket UpgLv.9 RunLv.21 3100m | trial=false bestDepth=4297m
+[ECON-AUDIT #228] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +108 (now 5018) | 🧬 +16 (now 1264) | shark_26_twin_rocket UpgLv.9 RunLv.21 3100m | trial=false bestDepth=4297m
+[ECON-AUDIT #229] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +963 (now 5981) | 🧬 +159 (now 1423) | shark_26_twin_rocket UpgLv.9 RunLv.21 2161m | trial=false bestDepth=4297m
+[ECON-AUDIT #230] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1853 (now 7834) | 🧬 +165 (now 1588) | shark_26_twin_rocket UpgLv.9 RunLv.21 2563m | trial=false bestDepth=4297m
+[ECON-AUDIT #231] [SPEND] UNLOCK_SHARK | 🪙 -6742 (now 1344) | 🧬 -1034 (now 586) | shark_27_glacial_crystal UpgLv.1 RunLv.22 3633m | unlocked=shark_27_glacial_crystal (28/48)
+[ECON-AUDIT #232] [MIXED] IN_RUN_PREDATION_OR_REWARD | 🪙 -674 (now 670) | 🧬 +75 (now 661) | shark_27_glacial_crystal UpgLv.1 RunLv.22 4208m | trial=false bestDepth=4311m
+[ECON-AUDIT #233] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2611 (now 3281) | 🧬 +137 (now 798) | shark_27_glacial_crystal UpgLv.1 RunLv.22 3973m | trial=false bestDepth=4323m
+[ECON-AUDIT #234] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3428 (now 6709) | 🧬 +199 (now 997) | shark_27_glacial_crystal UpgLv.1 RunLv.22 4246m | trial=false bestDepth=4323m
+[ECON-AUDIT #235] [GAIN] UPGRADE_SHARK_BODY | 🪙 +290 (now 6999) | 🧬 +71 (now 1068) | shark_27_glacial_crystal UpgLv.2 RunLv.22 4132m | shark_27_glacial_crystal Lv.1->Lv.2
+[ECON-AUDIT #236] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +851 (now 7850) | 🧬 +57 (now 1125) | shark_27_glacial_crystal UpgLv.2 RunLv.22 3297m | trial=false bestDepth=4323m
+[ECON-AUDIT #237] [SPEND] UNLOCK_SHARK | 🪙 -6011 (now 1839) | 🧬 -1003 (now 122) | shark_28_void_lightning UpgLv.1 RunLv.22 3487m | unlocked=shark_28_void_lightning (29/48)
+[ECON-AUDIT #238] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1115 (now 2954) | 🧬 +159 (now 281) | shark_28_void_lightning UpgLv.1 RunLv.22 3044m | trial=false bestDepth=4323m
+[ECON-AUDIT #239] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +618 (now 3572) | 🧬 +115 (now 396) | shark_28_void_lightning UpgLv.1 RunLv.22 2796m | trial=false bestDepth=4323m
+[ECON-AUDIT #240] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2110 (now 5682) | 🧬 +319 (now 715) | shark_28_void_lightning UpgLv.1 RunLv.22 3175m | trial=false bestDepth=4323m
+[ECON-AUDIT #241] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2628 (now 9794) | 🧬 +239 (now 1093) | shark_28_void_lightning UpgLv.1 RunLv.23 3128m | trial=false bestDepth=4323m
+[ECON-AUDIT #242] [GAIN] UPGRADE_SHARK_BODY | 🪙 +661 (now 10455) | 🧬 +180 (now 1273) | shark_28_void_lightning UpgLv.2 RunLv.23 3249m | shark_28_void_lightning Lv.1->Lv.2
+[ECON-AUDIT #243] [SPEND] UNLOCK_SHARK | 🪙 -8031 (now 2424) | 🧬 -1216 (now 57) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 3244m | unlocked=shark_29_crimson_cyborg (30/48)
+[ECON-AUDIT #244] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1302 (now 3726) | 🧬 +273 (now 330) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 3135m | trial=false bestDepth=4323m
+[ECON-AUDIT #245] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +799 (now 4525) | 🧬 +152 (now 482) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 3603m | trial=false bestDepth=4323m
+[ECON-AUDIT #246] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1713 (now 6238) | 🧬 +263 (now 745) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 2626m | trial=false bestDepth=4323m
+[ECON-AUDIT #247] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1597 (now 7835) | 🧬 +202 (now 947) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 2624m | trial=false bestDepth=4323m
+[ECON-AUDIT #248] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1032 (now 8867) | 🧬 +203 (now 1150) | shark_29_crimson_cyborg UpgLv.1 RunLv.23 2848m | trial=false bestDepth=4323m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #249] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1271 (now 11355) | 🧬 +174 (now 1453) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 3311m | trial=false bestDepth=4323m
+[ECON-AUDIT #250] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1372 (now 12727) | 🧬 +238 (now 1691) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2968m | trial=false bestDepth=4323m
+[ECON-AUDIT #251] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1825 (now 14552) | 🧬 +254 (now 1945) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2448m | trial=false bestDepth=4323m
+[ECON-AUDIT #252] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1742 (now 16294) | 🧬 +175 (now 2120) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2990m | trial=false bestDepth=4323m
+[ECON-AUDIT #253] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1570 (now 17864) | 🧬 +174 (now 2294) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2404m | trial=false bestDepth=4323m
+[ECON-AUDIT #254] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1662 (now 19526) | 🧬 +173 (now 2467) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2597m | trial=false bestDepth=4323m
+[ECON-AUDIT #255] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1347 (now 20873) | 🧬 +100 (now 2567) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 3264m | trial=false bestDepth=4323m
+[ECON-AUDIT #256] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1435 (now 22308) | 🧬 +157 (now 2724) | shark_29_crimson_cyborg UpgLv.1 RunLv.24 2970m | trial=false bestDepth=4323m
+[ECON-AUDIT #257] [MIXED] UPGRADE_SHARK_BODY | 🪙 -31 (now 22277) | 🧬 +48 (now 2772) | shark_29_crimson_cyborg UpgLv.2 RunLv.24 3680m | shark_29_crimson_cyborg Lv.1->Lv.2
+[ECON-AUDIT #258] [MIXED] UPGRADE_SHARK_BODY | 🪙 -802 (now 21475) | 🧬 +16 (now 2788) | shark_29_crimson_cyborg UpgLv.3 RunLv.24 3573m | shark_29_crimson_cyborg Lv.2->Lv.3
+[ECON-AUDIT #259] [MIXED] UPGRADE_SHARK_BODY | 🪙 -953 (now 20522) | 🧬 +49 (now 2837) | shark_29_crimson_cyborg UpgLv.4 RunLv.24 3483m | shark_29_crimson_cyborg Lv.3->Lv.4
+[ECON-AUDIT #260] [SPEND] UPGRADE_SHARK_BODY | 🪙 -1364 (now 19158) | 🧬 -418 (now 2419) | shark_29_crimson_cyborg UpgLv.5 RunLv.24 3415m | shark_29_crimson_cyborg Lv.4->Lv.5
+[ECON-AUDIT #261] [SPEND] UNLOCK_SHARK | 🪙 -9004 (now 10154) | 🧬 -1380 (now 1039) | shark_30_earth_golem UpgLv.1 RunLv.24 3255m | unlocked=shark_30_earth_golem (31/48)
+[ECON-AUDIT #262] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1196 (now 11350) | 🧬 +182 (now 1221) | shark_30_earth_golem UpgLv.1 RunLv.25 3168m | trial=false bestDepth=4323m
+[ECON-AUDIT #263] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +996 (now 12346) | 🧬 +152 (now 1373) | shark_30_earth_golem UpgLv.1 RunLv.25 4203m | trial=false bestDepth=4323m
+[ECON-AUDIT #264] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2691 (now 15037) | 🧬 +317 (now 1690) | shark_30_earth_golem UpgLv.1 RunLv.25 4144m | trial=false bestDepth=4323m
+[ECON-AUDIT #265] [SPEND] UNLOCK_SHARK | 🪙 -8589 (now 6448) | 🧬 -1287 (now 403) | shark_31_multi_eyed_fiend UpgLv.1 RunLv.25 4319m | unlocked=shark_31_multi_eyed_fiend (32/48)
+[ECON-AUDIT #266] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2149 (now 8597) | 🧬 +426 (now 829) | shark_31_multi_eyed_fiend UpgLv.1 RunLv.25 4427m | trial=false bestDepth=4536m
+[ECON-AUDIT #267] [MIXED] UPGRADE_SHARK_BODY | 🪙 -245 (now 8352) | 🧬 +109 (now 938) | shark_31_multi_eyed_fiend UpgLv.2 RunLv.25 4307m | shark_31_multi_eyed_fiend Lv.1->Lv.2
+[ECON-AUDIT #268] [SPEND] UPGRADE_SHARK_BODY | 🪙 -1056 (now 7296) | 🧬 +0 (now 938) | shark_31_multi_eyed_fiend UpgLv.3 RunLv.25 4294m | shark_31_multi_eyed_fiend Lv.2->Lv.3
+[ECON-AUDIT #269] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3928 (now 11224) | 🧬 +707 (now 1645) | shark_31_multi_eyed_fiend UpgLv.3 RunLv.25 4176m | trial=false bestDepth=4536m
+[ECON-AUDIT #270] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2990 (now 16525) | 🧬 +419 (now 2392) | shark_31_multi_eyed_fiend UpgLv.3 RunLv.26 4454m | trial=false bestDepth=4536m
+[ECON-AUDIT #271] [SPEND] UPGRADE_SHARK_BODY | 🪙 -1352 (now 15173) | 🧬 +0 (now 2392) | shark_31_multi_eyed_fiend UpgLv.4 RunLv.26 4484m | shark_31_multi_eyed_fiend Lv.3->Lv.4
+[ECON-AUDIT #272] [SPEND] UPGRADE_SHARK_BODY | 🪙 -607 (now 14566) | 🧬 -304 (now 2088) | shark_31_multi_eyed_fiend UpgLv.5 RunLv.26 4637m | shark_31_multi_eyed_fiend Lv.4->Lv.5
+[ECON-AUDIT #273] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2022 (now 12544) | 🧬 +0 (now 2088) | shark_31_multi_eyed_fiend UpgLv.6 RunLv.26 4561m | shark_31_multi_eyed_fiend Lv.5->Lv.6
+[ECON-AUDIT #274] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1373 (now 11171) | 🧬 +228 (now 2316) | shark_31_multi_eyed_fiend UpgLv.7 RunLv.26 4256m | shark_31_multi_eyed_fiend Lv.6->Lv.7
+[ECON-AUDIT #275] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2361 (now 13532) | 🧬 +345 (now 2661) | shark_31_multi_eyed_fiend UpgLv.7 RunLv.26 4504m | trial=false bestDepth=4639m
+[ECON-AUDIT #276] [SPEND] UNLOCK_SHARK | 🪙 -12740 (now 792) | 🧬 -1502 (now 1159) | shark_32_chrono_mecha UpgLv.1 RunLv.26 4296m | unlocked=shark_32_chrono_mecha (33/48)
+[ECON-AUDIT #277] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2752 (now 3544) | 🧬 +364 (now 1523) | shark_32_chrono_mecha UpgLv.1 RunLv.26 4382m | trial=false bestDepth=4639m
+[ECON-AUDIT #278] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1625 (now 5169) | 🧬 +228 (now 1751) | shark_32_chrono_mecha UpgLv.1 RunLv.26 4176m | trial=false bestDepth=4639m
+[ECON-AUDIT #279] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2679 (now 7848) | 🧬 +269 (now 2020) | shark_32_chrono_mecha UpgLv.1 RunLv.26 4073m | trial=false bestDepth=4639m
+[ECON-AUDIT #280] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2451 (now 11187) | 🧬 +174 (now 2231) | shark_32_chrono_mecha UpgLv.1 RunLv.27 4389m | trial=false bestDepth=4639m
+[ECON-AUDIT #281] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3682 (now 14869) | 🧬 +254 (now 2485) | shark_32_chrono_mecha UpgLv.1 RunLv.27 4336m | trial=false bestDepth=4639m
+[ECON-AUDIT #282] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2832 (now 17701) | 🧬 +272 (now 2757) | shark_32_chrono_mecha UpgLv.1 RunLv.27 4352m | trial=false bestDepth=4639m
+[ECON-AUDIT #283] [SPEND] UNLOCK_SHARK | 🪙 -15938 (now 1763) | 🧬 -1971 (now 786) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4361m | unlocked=shark_33_hellfire_behemoth (34/48)
+[ECON-AUDIT #284] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1260 (now 3023) | 🧬 +72 (now 858) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4094m | trial=false bestDepth=4639m
+[ECON-AUDIT #285] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2115 (now 5138) | 🧬 +282 (now 1140) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4367m | trial=false bestDepth=4639m
+[ECON-AUDIT #286] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2269 (now 7407) | 🧬 +183 (now 1323) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4207m | trial=false bestDepth=4639m
+[ECON-AUDIT #287] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1263 (now 8670) | 🧬 +130 (now 1453) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4309m | trial=false bestDepth=4639m
+[ECON-AUDIT #288] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1629 (now 10299) | 🧬 +140 (now 1593) | shark_33_hellfire_behemoth UpgLv.1 RunLv.27 4672m | trial=false bestDepth=4794m
+[ECON-AUDIT #289] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2750 (now 14566) | 🧬 +313 (now 2093) | shark_33_hellfire_behemoth UpgLv.1 RunLv.28 5408m | trial=false bestDepth=5551m
+[ECON-AUDIT #290] [GAIN] UPGRADE_SHARK_BODY | 🪙 +792 (now 15358) | 🧬 +300 (now 2393) | shark_33_hellfire_behemoth UpgLv.2 RunLv.28 5765m | shark_33_hellfire_behemoth Lv.1->Lv.2
+[ECON-AUDIT #291] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2706 (now 18064) | 🧬 +283 (now 2676) | shark_33_hellfire_behemoth UpgLv.2 RunLv.28 5559m | trial=false bestDepth=5795m
+[ECON-AUDIT #292] [SPEND] UNLOCK_SHARK | 🪙 -16340 (now 1724) | 🧬 -2104 (now 572) | shark_34_dark_matter UpgLv.1 RunLv.28 5423m | unlocked=shark_34_dark_matter (35/48)
+[ECON-AUDIT #293] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3048 (now 4772) | 🧬 +189 (now 761) | shark_34_dark_matter UpgLv.1 RunLv.28 5467m | trial=false bestDepth=5795m
+[ECON-AUDIT #294] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3351 (now 8123) | 🧬 +283 (now 1044) | shark_34_dark_matter UpgLv.1 RunLv.28 5592m | trial=false bestDepth=5795m
+[ECON-AUDIT #295] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1553 (now 9676) | 🧬 +224 (now 1268) | shark_34_dark_matter UpgLv.1 RunLv.28 5799m | trial=false bestDepth=5924m
+[ECON-AUDIT #296] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4104 (now 14068) | 🧬 +437 (now 1750) | shark_34_dark_matter UpgLv.1 RunLv.29 6289m | trial=false bestDepth=6304m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #297] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2106 (now 16174) | 🧬 +390 (now 2140) | shark_34_dark_matter UpgLv.1 RunLv.29 5833m | trial=false bestDepth=6304m
+[ECON-AUDIT #298] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3507 (now 19681) | 🧬 +455 (now 2595) | shark_34_dark_matter UpgLv.1 RunLv.29 5926m | trial=false bestDepth=6304m
+[ECON-AUDIT #299] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2639 (now 22320) | 🧬 +454 (now 3049) | shark_34_dark_matter UpgLv.1 RunLv.29 5718m | trial=false bestDepth=6304m
+[ECON-AUDIT #300] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3504 (now 25824) | 🧬 +441 (now 3490) | shark_34_dark_matter UpgLv.1 RunLv.29 5539m | trial=false bestDepth=6304m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #301] [MIXED] UPGRADE_SHARK_BODY | 🪙 -829 (now 27155) | 🧬 +68 (now 3959) | shark_34_dark_matter UpgLv.2 RunLv.30 6151m | shark_34_dark_matter Lv.1->Lv.2
+[ECON-AUDIT #302] [MIXED] UPGRADE_SHARK_BODY | 🪙 -488 (now 26667) | 🧬 +176 (now 4135) | shark_34_dark_matter UpgLv.3 RunLv.30 6390m | shark_34_dark_matter Lv.2->Lv.3
+[ECON-AUDIT #303] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1792 (now 28459) | 🧬 +296 (now 4431) | shark_34_dark_matter UpgLv.3 RunLv.30 5942m | trial=false bestDepth=6391m
+[ECON-AUDIT #304] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1126 (now 27333) | 🧬 +156 (now 4587) | shark_34_dark_matter UpgLv.4 RunLv.30 6263m | shark_34_dark_matter Lv.3->Lv.4
+[ECON-AUDIT #305] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4579 (now 31912) | 🧬 +448 (now 5035) | shark_34_dark_matter UpgLv.4 RunLv.30 5494m | trial=false bestDepth=6391m
+[ECON-AUDIT #306] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1801 (now 33713) | 🧬 +239 (now 5274) | shark_34_dark_matter UpgLv.4 RunLv.30 5540m | trial=false bestDepth=6391m
+[ECON-AUDIT #307] [MIXED] UPGRADE_SHARK_BODY | 🪙 +411 (now 34124) | 🧬 -467 (now 4807) | shark_34_dark_matter UpgLv.5 RunLv.30 5994m | shark_34_dark_matter Lv.4->Lv.5
+[ECON-AUDIT #308] [SPEND] UNLOCK_SHARK | 🪙 -20365 (now 13759) | 🧬 -2523 (now 2284) | shark_35_golden_dragon UpgLv.1 RunLv.30 6221m | unlocked=shark_35_golden_dragon (36/48)
+[ECON-AUDIT #309] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2611 (now 16370) | 🧬 +278 (now 2562) | shark_35_golden_dragon UpgLv.1 RunLv.30 5987m | trial=false bestDepth=6545m
+[ECON-AUDIT #310] [MIXED] UPGRADE_SHARK_BODY | 🪙 -408 (now 19243) | 🧬 +108 (now 3029) | shark_35_golden_dragon UpgLv.2 RunLv.31 6286m | shark_35_golden_dragon Lv.1->Lv.2
+[ECON-AUDIT #311] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4382 (now 23625) | 🧬 +665 (now 3694) | shark_35_golden_dragon UpgLv.2 RunLv.31 5548m | trial=false bestDepth=6929m
+[ECON-AUDIT #312] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2727 (now 26352) | 🧬 +327 (now 4021) | shark_35_golden_dragon UpgLv.2 RunLv.31 5335m | trial=false bestDepth=6929m
+[ECON-AUDIT #313] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3520 (now 29872) | 🧬 +204 (now 4225) | shark_35_golden_dragon UpgLv.2 RunLv.31 5836m | trial=false bestDepth=6929m
+[ECON-AUDIT #314] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5377 (now 35249) | 🧬 +267 (now 4492) | shark_35_golden_dragon UpgLv.2 RunLv.31 6372m | trial=false bestDepth=6929m
+[ECON-AUDIT #315] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6295 (now 41544) | 🧬 +561 (now 5053) | shark_35_golden_dragon UpgLv.2 RunLv.31 5338m | trial=false bestDepth=6929m
+[ECON-AUDIT #316] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2534 (now 44078) | 🧬 +211 (now 5264) | shark_35_golden_dragon UpgLv.2 RunLv.31 5300m | trial=false bestDepth=6929m
+[ECON-AUDIT #317] [MIXED] UPGRADE_SHARK_BODY | 🪙 -404 (now 43674) | 🧬 +122 (now 5386) | shark_35_golden_dragon UpgLv.3 RunLv.31 5421m | shark_35_golden_dragon Lv.2->Lv.3
+[ECON-AUDIT #318] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2286 (now 41388) | 🧬 +0 (now 5386) | shark_35_golden_dragon UpgLv.4 RunLv.31 5429m | shark_35_golden_dragon Lv.3->Lv.4
+[ECON-AUDIT #319] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2926 (now 38462) | 🧬 -909 (now 4477) | shark_35_golden_dragon UpgLv.5 RunLv.31 5436m | shark_35_golden_dragon Lv.4->Lv.5
+[ECON-AUDIT #320] [SPEND] UNLOCK_SHARK | 🪙 -22593 (now 15869) | 🧬 -2768 (now 1709) | shark_36_dreadnought_cannon UpgLv.1 RunLv.31 5482m | unlocked=shark_36_dreadnought_cannon (37/48)
+[ECON-AUDIT #321] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3912 (now 19781) | 🧬 +206 (now 1915) | shark_36_dreadnought_cannon UpgLv.1 RunLv.31 5675m | trial=false bestDepth=6929m
+[ECON-AUDIT #322] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1494 (now 21275) | 🧬 +118 (now 2033) | shark_36_dreadnought_cannon UpgLv.1 RunLv.31 5678m | trial=false bestDepth=6929m
+[ECON-AUDIT #323] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2836 (now 24510) | 🧬 +280 (now 2369) | shark_36_dreadnought_cannon UpgLv.1 RunLv.32 5208m | trial=false bestDepth=6929m
+[ECON-AUDIT #324] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2779 (now 27289) | 🧬 +272 (now 2641) | shark_36_dreadnought_cannon UpgLv.1 RunLv.32 5505m | trial=false bestDepth=6929m
+[ECON-AUDIT #325] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2785 (now 30074) | 🧬 +395 (now 3036) | shark_36_dreadnought_cannon UpgLv.1 RunLv.32 5881m | trial=false bestDepth=6929m
+[ECON-AUDIT #326] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1025 (now 29049) | 🧬 +62 (now 3098) | shark_36_dreadnought_cannon UpgLv.2 RunLv.32 5807m | shark_36_dreadnought_cannon Lv.1->Lv.2
+[ECON-AUDIT #327] [SPEND] UPGRADE_SHARK_BODY | 🪙 -1787 (now 27262) | 🧬 +0 (now 3098) | shark_36_dreadnought_cannon UpgLv.3 RunLv.32 5809m | shark_36_dreadnought_cannon Lv.2->Lv.3
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #328] [SPEND] UNLOCK_SHARK | 🪙 -24639 (now 2623) | 🧬 -3047 (now 51) | shark_37_matrix_phantom UpgLv.1 RunLv.32 5878m | unlocked=shark_37_matrix_phantom (38/48)
+[ECON-AUDIT #329] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2738 (now 5361) | 🧬 +265 (now 316) | shark_37_matrix_phantom UpgLv.1 RunLv.32 5887m | trial=false bestDepth=6929m
+[ECON-AUDIT #330] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1932 (now 7293) | 🧬 +216 (now 532) | shark_37_matrix_phantom UpgLv.1 RunLv.32 5188m | trial=false bestDepth=6929m
+[ECON-AUDIT #331] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1647 (now 8940) | 🧬 +156 (now 688) | shark_37_matrix_phantom UpgLv.1 RunLv.32 6262m | trial=false bestDepth=6929m
+[ECON-AUDIT #332] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3410 (now 12350) | 🧬 +508 (now 1196) | shark_37_matrix_phantom UpgLv.1 RunLv.32 7948m | trial=false bestDepth=7992m
+[ECON-AUDIT #333] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1455 (now 13805) | 🧬 +158 (now 1354) | shark_37_matrix_phantom UpgLv.1 RunLv.32 7245m | trial=false bestDepth=8214m
+[ECON-AUDIT #334] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4209 (now 18181) | 🧬 +352 (now 1706) | shark_37_matrix_phantom UpgLv.1 RunLv.33 8174m | trial=false bestDepth=8489m
+[ECON-AUDIT #335] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2594 (now 20775) | 🧬 +249 (now 1955) | shark_37_matrix_phantom UpgLv.1 RunLv.33 7995m | trial=false bestDepth=8492m
+[ECON-AUDIT #336] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7405 (now 28180) | 🧬 +503 (now 2458) | shark_37_matrix_phantom UpgLv.1 RunLv.33 8027m | trial=false bestDepth=8492m
+[ECON-AUDIT #337] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4798 (now 32978) | 🧬 +323 (now 2781) | shark_37_matrix_phantom UpgLv.1 RunLv.33 7680m | trial=false bestDepth=8492m
+[ECON-AUDIT #338] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3302 (now 36280) | 🧬 +372 (now 3153) | shark_37_matrix_phantom UpgLv.1 RunLv.33 7945m | trial=false bestDepth=8492m
+[ECON-AUDIT #339] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1998 (now 38278) | 🧬 +189 (now 3342) | shark_37_matrix_phantom UpgLv.1 RunLv.33 7946m | trial=false bestDepth=8492m
+[ECON-AUDIT #340] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1310 (now 36968) | 🧬 +46 (now 3388) | shark_37_matrix_phantom UpgLv.2 RunLv.33 7963m | shark_37_matrix_phantom Lv.1->Lv.2
+[ECON-AUDIT #341] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1135 (now 35833) | 🧬 +135 (now 3523) | shark_37_matrix_phantom UpgLv.3 RunLv.33 7963m | shark_37_matrix_phantom Lv.2->Lv.3
+[ECON-AUDIT #342] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2481 (now 33352) | 🧬 +0 (now 3523) | shark_37_matrix_phantom UpgLv.4 RunLv.33 7963m | shark_37_matrix_phantom Lv.3->Lv.4
+[ECON-AUDIT #343] [SPEND] UPGRADE_SHARK_BODY | 🪙 -3138 (now 30214) | 🧬 -1049 (now 2474) | shark_37_matrix_phantom UpgLv.5 RunLv.33 7963m | shark_37_matrix_phantom Lv.4->Lv.5
+[ECON-AUDIT #344] [MIXED] UPGRADE_SHARK_BODY | 🪙 -3873 (now 26341) | 🧬 +46 (now 2520) | shark_37_matrix_phantom UpgLv.6 RunLv.33 7963m | shark_37_matrix_phantom Lv.5->Lv.6
+[ECON-AUDIT #345] [MIXED] UPGRADE_SHARK_BODY | 🪙 -5317 (now 21024) | 🧬 +46 (now 2566) | shark_37_matrix_phantom UpgLv.7 RunLv.33 7963m | shark_37_matrix_phantom Lv.6->Lv.7
+[ECON-AUDIT #346] [SPEND] UPGRADE_SHARK_BODY | 🪙 -7235 (now 13789) | 🧬 +0 (now 2566) | shark_37_matrix_phantom UpgLv.8 RunLv.33 7963m | shark_37_matrix_phantom Lv.7->Lv.8
+[ECON-AUDIT #347] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3006 (now 16795) | 🧬 +150 (now 2716) | shark_37_matrix_phantom UpgLv.8 RunLv.34 7918m | trial=false bestDepth=8492m
+[ECON-AUDIT #348] [MIXED] UPGRADE_SHARK_BODY | 🪙 -4834 (now 11961) | 🧬 +690 (now 3406) | shark_37_matrix_phantom UpgLv.9 RunLv.34 7932m | shark_37_matrix_phantom Lv.8->Lv.9
+[ECON-AUDIT #349] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3427 (now 15388) | 🧬 +283 (now 3689) | shark_37_matrix_phantom UpgLv.9 RunLv.34 8667m | trial=false bestDepth=8937m
+Reporter disconnected or already stopped. { func=stop, reporterID=293402100891650 }
+[ECON-AUDIT #350] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2142 (now 17530) | 🧬 +292 (now 3981) | shark_37_matrix_phantom UpgLv.9 RunLv.34 8337m | trial=false bestDepth=8937m
+[ECON-AUDIT #351] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4259 (now 21789) | 🧬 +574 (now 4555) | shark_37_matrix_phantom UpgLv.9 RunLv.34 7940m | trial=false bestDepth=8937m
+[ECON-AUDIT #352] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2660 (now 24449) | 🧬 +154 (now 4709) | shark_37_matrix_phantom UpgLv.9 RunLv.34 7945m | trial=false bestDepth=8937m
+[ECON-AUDIT #353] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1620 (now 26069) | 🧬 +176 (now 4885) | shark_37_matrix_phantom UpgLv.9 RunLv.34 8604m | trial=false bestDepth=8937m
+[ECON-AUDIT #354] [SPEND] UNLOCK_SHARK | 🪙 -24357 (now 1712) | 🧬 -3076 (now 1809) | shark_38_poseidon_king UpgLv.1 RunLv.34 8240m | unlocked=shark_38_poseidon_king (39/48)
+[ECON-AUDIT #355] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1120 (now 2832) | 🧬 +151 (now 1960) | shark_38_poseidon_king UpgLv.1 RunLv.35 8066m | trial=false bestDepth=8937m
+[ECON-AUDIT #356] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2806 (now 5638) | 🧬 +289 (now 2249) | shark_38_poseidon_king UpgLv.1 RunLv.35 8890m | trial=false bestDepth=8937m
+[ECON-AUDIT #357] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5751 (now 11389) | 🧬 +444 (now 2693) | shark_38_poseidon_king UpgLv.1 RunLv.35 8196m | trial=false bestDepth=8938m
+[ECON-AUDIT #358] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5923 (now 17312) | 🧬 +451 (now 3144) | shark_38_poseidon_king UpgLv.1 RunLv.35 7922m | trial=false bestDepth=8938m
+[ECON-AUDIT #359] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3625 (now 20937) | 🧬 +233 (now 3377) | shark_38_poseidon_king UpgLv.1 RunLv.35 8365m | trial=false bestDepth=9055m
+[ECON-AUDIT #360] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2802 (now 23739) | 🧬 +212 (now 3589) | shark_38_poseidon_king UpgLv.1 RunLv.35 7940m | trial=false bestDepth=9055m
+[ECON-AUDIT #361] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3073 (now 26812) | 🧬 +358 (now 3947) | shark_38_poseidon_king UpgLv.1 RunLv.35 7941m | trial=false bestDepth=9055m
+[ECON-AUDIT #362] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2024 (now 28836) | 🧬 +183 (now 4130) | shark_38_poseidon_king UpgLv.1 RunLv.35 5947m | trial=false bestDepth=9055m
+[ECON-AUDIT #363] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3449 (now 32285) | 🧬 +358 (now 4488) | shark_38_poseidon_king UpgLv.1 RunLv.35 5493m | trial=false bestDepth=9055m
+[ECON-AUDIT #364] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2905 (now 35190) | 🧬 +290 (now 4778) | shark_38_poseidon_king UpgLv.1 RunLv.35 5468m | trial=false bestDepth=9055m
+[ECON-AUDIT #365] [SPEND] UNLOCK_SHARK | 🪙 -28706 (now 6484) | 🧬 -3467 (now 1311) | shark_39_kraken_hydra UpgLv.1 RunLv.35 6168m | unlocked=shark_39_kraken_hydra (40/48)
+[ECON-AUDIT #366] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4715 (now 11199) | 🧬 +271 (now 1582) | shark_39_kraken_hydra UpgLv.1 RunLv.36 6940m | trial=false bestDepth=9055m
+[ECON-AUDIT #367] [MIXED] UPGRADE_SHARK_BODY | 🪙 -711 (now 10488) | 🧬 +199 (now 1781) | shark_39_kraken_hydra UpgLv.2 RunLv.36 6885m | shark_39_kraken_hydra Lv.1->Lv.2
+[ECON-AUDIT #368] [MIXED] UPGRADE_SHARK_BODY | 🪙 -2230 (now 8258) | 🧬 +29 (now 1810) | shark_39_kraken_hydra UpgLv.3 RunLv.36 6910m | shark_39_kraken_hydra Lv.2->Lv.3
+[ECON-AUDIT #369] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2794 (now 11052) | 🧬 +227 (now 2037) | shark_39_kraken_hydra UpgLv.3 RunLv.36 6209m | trial=false bestDepth=9055m
+[ECON-AUDIT #370] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3384 (now 14436) | 🧬 +228 (now 2265) | shark_39_kraken_hydra UpgLv.3 RunLv.36 5173m | trial=false bestDepth=9055m
+[ECON-AUDIT #371] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2557 (now 16993) | 🧬 +218 (now 2483) | shark_39_kraken_hydra UpgLv.3 RunLv.36 5851m | trial=false bestDepth=9055m
+[ECON-AUDIT #372] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2037 (now 19030) | 🧬 +321 (now 2804) | shark_39_kraken_hydra UpgLv.3 RunLv.36 8243m | trial=false bestDepth=9055m
+[ECON-AUDIT #373] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6240 (now 25270) | 🧬 +726 (now 3530) | shark_39_kraken_hydra UpgLv.3 RunLv.36 8199m | trial=false bestDepth=9055m
+[ECON-AUDIT #374] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6351 (now 31621) | 🧬 +464 (now 3994) | shark_39_kraken_hydra UpgLv.3 RunLv.36 8050m | trial=false bestDepth=9055m
+[ECON-AUDIT #375] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5333 (now 36954) | 🧬 +331 (now 4325) | shark_39_kraken_hydra UpgLv.3 RunLv.36 7929m | trial=false bestDepth=9055m
+[ECON-AUDIT #376] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4195 (now 44871) | 🧬 +449 (now 5137) | shark_39_kraken_hydra UpgLv.3 RunLv.37 7932m | trial=false bestDepth=9055m
+[ECON-AUDIT #377] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2426 (now 47297) | 🧬 +401 (now 5538) | shark_39_kraken_hydra UpgLv.3 RunLv.37 8209m | trial=false bestDepth=9055m
+[ECON-AUDIT #378] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4486 (now 51783) | 🧬 +635 (now 6173) | shark_39_kraken_hydra UpgLv.3 RunLv.37 7949m | trial=false bestDepth=9055m
+[ECON-AUDIT #379] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3234 (now 55017) | 🧬 +443 (now 6616) | shark_39_kraken_hydra UpgLv.3 RunLv.37 8406m | trial=false bestDepth=9055m
+[ECON-AUDIT #380] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3498 (now 58515) | 🧬 +472 (now 7088) | shark_39_kraken_hydra UpgLv.3 RunLv.37 8225m | trial=false bestDepth=9055m
+[ECON-AUDIT #381] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3312 (now 61827) | 🧬 +420 (now 7508) | shark_39_kraken_hydra UpgLv.3 RunLv.37 7933m | trial=false bestDepth=9055m
+[ECON-AUDIT #382] [MIXED] UPGRADE_SHARK_BODY | 🪙 -2631 (now 59196) | 🧬 +70 (now 7578) | shark_39_kraken_hydra UpgLv.4 RunLv.37 7853m | shark_39_kraken_hydra Lv.3->Lv.4
+[ECON-AUDIT #383] [SPEND] UPGRADE_SHARK_BODY | 🪙 -3974 (now 55222) | 🧬 -1273 (now 6305) | shark_39_kraken_hydra UpgLv.5 RunLv.37 7786m | shark_39_kraken_hydra Lv.4->Lv.5
+[ECON-AUDIT #384] [SPEND] UPGRADE_SHARK_BODY | 🪙 -5087 (now 50135) | 🧬 +0 (now 6305) | shark_39_kraken_hydra UpgLv.6 RunLv.37 7932m | shark_39_kraken_hydra Lv.5->Lv.6
+[ECON-AUDIT #385] [SPEND] UNLOCK_SHARK | 🪙 -39964 (now 10171) | 🧬 -4161 (now 2144) | shark_40_nebula_galaxy UpgLv.1 RunLv.37 8023m | unlocked=shark_40_nebula_galaxy (41/48)
+[ECON-AUDIT #386] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4259 (now 14430) | 🧬 +523 (now 2667) | shark_40_nebula_galaxy UpgLv.1 RunLv.37 8084m | trial=false bestDepth=9055m
+[ECON-AUDIT #387] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4166 (now 20439) | 🧬 +507 (now 3380) | shark_40_nebula_galaxy UpgLv.1 RunLv.38 7940m | trial=false bestDepth=9055m
+[ECON-AUDIT #388] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3784 (now 24223) | 🧬 +578 (now 3958) | shark_40_nebula_galaxy UpgLv.1 RunLv.38 8361m | trial=false bestDepth=9055m
+[ECON-AUDIT #389] [GAIN] UPGRADE_SHARK_BODY | 🪙 +234 (now 24457) | 🧬 +239 (now 4197) | shark_40_nebula_galaxy UpgLv.2 RunLv.38 7823m | shark_40_nebula_galaxy Lv.1->Lv.2
+[ECON-AUDIT #390] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2816 (now 21641) | 🧬 +0 (now 4197) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8011m | shark_40_nebula_galaxy Lv.2->Lv.3
+[ECON-AUDIT #391] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4360 (now 26001) | 🧬 +846 (now 5043) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8331m | trial=false bestDepth=9055m
+[ECON-AUDIT #392] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7898 (now 33899) | 🧬 +1088 (now 6131) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8042m | trial=false bestDepth=9055m
+[ECON-AUDIT #393] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3251 (now 37150) | 🧬 +515 (now 6646) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8318m | trial=false bestDepth=9055m
+[ECON-AUDIT #394] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3321 (now 40471) | 🧬 +384 (now 7030) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 7943m | trial=false bestDepth=9055m
+[ECON-AUDIT #395] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5346 (now 45817) | 🧬 +731 (now 7761) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8892m | trial=false bestDepth=9055m
+[ECON-AUDIT #396] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3720 (now 49537) | 🧬 +439 (now 8200) | shark_40_nebula_galaxy UpgLv.3 RunLv.38 8336m | trial=false bestDepth=9055m
+[ECON-AUDIT #397] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5885 (now 57430) | 🧬 +630 (now 9198) | shark_40_nebula_galaxy UpgLv.3 RunLv.39 8226m | trial=false bestDepth=9055m
+[ECON-AUDIT #398] [MIXED] UPGRADE_SHARK_BODY | 🪙 -2382 (now 55048) | 🧬 +153 (now 9351) | shark_40_nebula_galaxy UpgLv.4 RunLv.39 8854m | shark_40_nebula_galaxy Lv.3->Lv.4
+[ECON-AUDIT #399] [SPEND] UPGRADE_SHARK_BODY | 🪙 -3934 (now 51114) | 🧬 -1298 (now 8053) | shark_40_nebula_galaxy UpgLv.5 RunLv.39 7727m | shark_40_nebula_galaxy Lv.4->Lv.5
+[ECON-AUDIT #400] [MIXED] UPGRADE_SHARK_BODY | 🪙 -5009 (now 46105) | 🧬 +129 (now 8182) | shark_40_nebula_galaxy UpgLv.6 RunLv.39 8640m | shark_40_nebula_galaxy Lv.5->Lv.6
+[ECON-AUDIT #401] [SPEND] UNLOCK_SHARK | 🪙 -43185 (now 2920) | 🧬 -4171 (now 4011) | shark_41_star_destroyer UpgLv.1 RunLv.39 8643m | unlocked=shark_41_star_destroyer (42/48)
+[ECON-AUDIT #402] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5086 (now 8006) | 🧬 +456 (now 4467) | shark_41_star_destroyer UpgLv.1 RunLv.39 8015m | trial=false bestDepth=9055m
+[ECON-AUDIT #403] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4338 (now 12344) | 🧬 +353 (now 4820) | shark_41_star_destroyer UpgLv.1 RunLv.39 8369m | trial=false bestDepth=9055m
+[ECON-AUDIT #404] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6427 (now 18771) | 🧬 +444 (now 5264) | shark_41_star_destroyer UpgLv.1 RunLv.39 8543m | trial=false bestDepth=9055m
+[ECON-AUDIT #405] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5344 (now 24115) | 🧬 +228 (now 5492) | shark_41_star_destroyer UpgLv.1 RunLv.39 8236m | trial=false bestDepth=9055m
+[ECON-AUDIT #406] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4226 (now 28341) | 🧬 +277 (now 5769) | shark_41_star_destroyer UpgLv.1 RunLv.39 8301m | trial=false bestDepth=9055m
+[ECON-AUDIT #407] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3967 (now 32308) | 🧬 +441 (now 6210) | shark_41_star_destroyer UpgLv.1 RunLv.39 8274m | trial=false bestDepth=9055m
+[ECON-AUDIT #408] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4212 (now 39841) | 🧬 +553 (now 7070) | shark_41_star_destroyer UpgLv.1 RunLv.40 8006m | trial=false bestDepth=9096m
+[ECON-AUDIT #409] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3109 (now 42950) | 🧬 +353 (now 7423) | shark_41_star_destroyer UpgLv.1 RunLv.40 7941m | trial=false bestDepth=9096m
+[ECON-AUDIT #410] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3569 (now 46519) | 🧬 +336 (now 7759) | shark_41_star_destroyer UpgLv.1 RunLv.40 8819m | trial=false bestDepth=9096m
+[ECON-AUDIT #411] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2892 (now 49411) | 🧬 +219 (now 7978) | shark_41_star_destroyer UpgLv.1 RunLv.40 7934m | trial=false bestDepth=9096m
+[ECON-AUDIT #412] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4063 (now 53474) | 🧬 +497 (now 8475) | shark_41_star_destroyer UpgLv.1 RunLv.40 7964m | trial=false bestDepth=9096m
+[ECON-AUDIT #413] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4062 (now 57536) | 🧬 +431 (now 8906) | shark_41_star_destroyer UpgLv.1 RunLv.40 8676m | trial=false bestDepth=9096m
+[ECON-AUDIT #414] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1378 (now 56158) | 🧬 +68 (now 8974) | shark_41_star_destroyer UpgLv.2 RunLv.40 8888m | shark_41_star_destroyer Lv.1->Lv.2
+[ECON-AUDIT #415] [MIXED] UPGRADE_SHARK_BODY | 🪙 -1170 (now 54988) | 🧬 +109 (now 9083) | shark_41_star_destroyer UpgLv.3 RunLv.40 7745m | shark_41_star_destroyer Lv.2->Lv.3
+[ECON-AUDIT #416] [GAIN] UPGRADE_SHARK_BODY | 🪙 +59 (now 55047) | 🧬 +504 (now 9587) | shark_41_star_destroyer UpgLv.4 RunLv.40 8091m | shark_41_star_destroyer Lv.3->Lv.4
+[ECON-AUDIT #417] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +7546 (now 62593) | 🧬 +648 (now 10235) | shark_41_star_destroyer UpgLv.4 RunLv.40 7976m | trial=false bestDepth=9096m
+[ECON-AUDIT #418] [SPEND] UPGRADE_SHARK_BODY | 🪙 -3289 (now 59304) | 🧬 -1557 (now 8678) | shark_41_star_destroyer UpgLv.5 RunLv.40 8127m | shark_41_star_destroyer Lv.4->Lv.5
+[ECON-AUDIT #419] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3919 (now 63223) | 🧬 +217 (now 8895) | shark_41_star_destroyer UpgLv.5 RunLv.40 7929m | trial=false bestDepth=9096m
+[ECON-AUDIT #420] [MIXED] UPGRADE_SHARK_BODY | 🪙 -5517 (now 57706) | 🧬 +140 (now 9035) | shark_41_star_destroyer UpgLv.6 RunLv.40 8141m | shark_41_star_destroyer Lv.5->Lv.6
+[ECON-AUDIT #421] [SPEND] UNLOCK_SHARK | 🪙 -52540 (now 5166) | 🧬 -5440 (now 3595) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.40 7941m | unlocked=shark_42_sea_dragon_leviathan (43/48)
+[ECON-AUDIT #422] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +266 (now 5432) | 🧬 +36 (now 3631) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7976m | trial=false bestDepth=9096m
+[ECON-AUDIT #423] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5318 (now 10750) | 🧬 +507 (now 4138) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7858m | trial=false bestDepth=9096m
+[ECON-AUDIT #424] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2931 (now 13681) | 🧬 +169 (now 4307) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8276m | trial=false bestDepth=9096m
+[ECON-AUDIT #425] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3000 (now 16681) | 🧬 +325 (now 4632) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7951m | trial=false bestDepth=9096m
+[ECON-AUDIT #426] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3217 (now 19898) | 🧬 +220 (now 4852) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8936m | trial=false bestDepth=9096m
+[ECON-AUDIT #427] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4311 (now 24209) | 🧬 +344 (now 5196) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8059m | trial=false bestDepth=9096m
+[ECON-AUDIT #428] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3084 (now 27293) | 🧬 +183 (now 5379) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7932m | trial=false bestDepth=9096m
+[ECON-AUDIT #429] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3717 (now 31010) | 🧬 +280 (now 5659) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8899m | trial=false bestDepth=9096m
+[ECON-AUDIT #430] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3749 (now 34759) | 🧬 +441 (now 6100) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8035m | trial=false bestDepth=9096m
+[ECON-AUDIT #431] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4109 (now 38868) | 🧬 +222 (now 6322) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7931m | trial=false bestDepth=9096m
+[ECON-AUDIT #432] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6610 (now 45478) | 🧬 +443 (now 6765) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 8006m | trial=false bestDepth=9096m
+[ECON-AUDIT #433] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5345 (now 50823) | 🧬 +446 (now 7211) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.41 7964m | trial=false bestDepth=9096m
+[ECON-AUDIT #434] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2566 (now 56926) | 🧬 +262 (now 7844) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.42 7825m | trial=false bestDepth=9096m
+[ECON-AUDIT #435] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3871 (now 60797) | 🧬 +359 (now 8203) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.42 7992m | trial=false bestDepth=9096m
+[ECON-AUDIT #436] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3700 (now 64497) | 🧬 +475 (now 8678) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.42 7977m | trial=false bestDepth=9096m
+[ECON-AUDIT #437] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1818 (now 66315) | 🧬 +186 (now 8864) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.42 8391m | trial=false bestDepth=9096m
+[ECON-AUDIT #438] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4264 (now 70579) | 🧬 +380 (now 9244) | shark_42_sea_dragon_leviathan UpgLv.1 RunLv.42 7873m | trial=false bestDepth=9096m
+[ECON-AUDIT #439] [SPEND] UPGRADE_SHARK_BODY | 🪙 -2445 (now 68134) | 🧬 +0 (now 9244) | shark_42_sea_dragon_leviathan UpgLv.2 RunLv.42 7894m | shark_42_sea_dragon_leviathan Lv.1->Lv.2
+[ECON-AUDIT #440] [GAIN] UPGRADE_SHARK_BODY | 🪙 +456 (now 68590) | 🧬 +279 (now 9523) | shark_42_sea_dragon_leviathan UpgLv.3 RunLv.42 7927m | shark_42_sea_dragon_leviathan Lv.2->Lv.3
+[ECON-AUDIT #441] [MIXED] UPGRADE_SHARK_BODY | 🪙 -859 (now 67731) | 🧬 +423 (now 9946) | shark_42_sea_dragon_leviathan UpgLv.4 RunLv.42 8023m | shark_42_sea_dragon_leviathan Lv.3->Lv.4
+[ECON-AUDIT #442] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2969 (now 70700) | 🧬 +350 (now 10296) | shark_42_sea_dragon_leviathan UpgLv.4 RunLv.42 7823m | trial=false bestDepth=9096m
+[ECON-AUDIT #443] [SPEND] UPGRADE_SHARK_BODY | 🪙 -4595 (now 66105) | 🧬 -1871 (now 8425) | shark_42_sea_dragon_leviathan UpgLv.5 RunLv.42 7927m | shark_42_sea_dragon_leviathan Lv.4->Lv.5
+[ECON-AUDIT #444] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5641 (now 71746) | 🧬 +553 (now 8978) | shark_42_sea_dragon_leviathan UpgLv.5 RunLv.42 7945m | trial=false bestDepth=9096m
+[ECON-AUDIT #445] [MIXED] UPGRADE_SHARK_BODY | 🪙 -6499 (now 65247) | 🧬 +39 (now 9017) | shark_42_sea_dragon_leviathan UpgLv.6 RunLv.42 7956m | shark_42_sea_dragon_leviathan Lv.5->Lv.6
+[ECON-AUDIT #446] [SPEND] UNLOCK_SHARK | 🪙 -57191 (now 8056) | 🧬 -6021 (now 2996) | shark_43_solar_supernova UpgLv.1 RunLv.42 8362m | unlocked=shark_43_solar_supernova (44/48)
+[ECON-AUDIT #447] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6347 (now 14403) | 🧬 +394 (now 3390) | shark_43_solar_supernova UpgLv.1 RunLv.42 8181m | trial=false bestDepth=9096m
+[ECON-AUDIT #448] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4468 (now 24973) | 🧬 +266 (now 4349) | shark_43_solar_supernova UpgLv.1 RunLv.43 8469m | trial=false bestDepth=9096m
+[ECON-AUDIT #449] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3641 (now 28614) | 🧬 +409 (now 4758) | shark_43_solar_supernova UpgLv.1 RunLv.43 7936m | trial=false bestDepth=9096m
+[ECON-AUDIT #450] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3335 (now 31949) | 🧬 +237 (now 4995) | shark_43_solar_supernova UpgLv.1 RunLv.43 8683m | trial=false bestDepth=9096m
+[ECON-AUDIT #451] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2277 (now 34226) | 🧬 +117 (now 5112) | shark_43_solar_supernova UpgLv.1 RunLv.43 8435m | trial=false bestDepth=9199m
+[ECON-AUDIT #452] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4189 (now 38415) | 🧬 +425 (now 5537) | shark_43_solar_supernova UpgLv.1 RunLv.43 7939m | trial=false bestDepth=9199m
+[ECON-AUDIT #453] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4712 (now 43127) | 🧬 +421 (now 5958) | shark_43_solar_supernova UpgLv.1 RunLv.43 7918m | trial=false bestDepth=9199m
+[ECON-AUDIT #454] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2608 (now 45735) | 🧬 +274 (now 6232) | shark_43_solar_supernova UpgLv.1 RunLv.43 8083m | trial=false bestDepth=9199m
+[ECON-AUDIT #455] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5032 (now 50767) | 🧬 +553 (now 6785) | shark_43_solar_supernova UpgLv.1 RunLv.43 7989m | trial=false bestDepth=9199m
+[ECON-AUDIT #456] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3062 (now 53829) | 🧬 +330 (now 7115) | shark_43_solar_supernova UpgLv.1 RunLv.43 8994m | trial=false bestDepth=9199m
+[ECON-AUDIT #457] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2503 (now 56332) | 🧬 +258 (now 7373) | shark_43_solar_supernova UpgLv.1 RunLv.43 7925m | trial=false bestDepth=9199m
+[ECON-AUDIT #458] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4566 (now 60898) | 🧬 +419 (now 7792) | shark_43_solar_supernova UpgLv.1 RunLv.43 7934m | trial=false bestDepth=9199m
+[ECON-AUDIT #459] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4696 (now 67157) | 🧬 +230 (now 8222) | shark_43_solar_supernova UpgLv.1 RunLv.44 7888m | trial=false bestDepth=9199m
+[ECON-AUDIT #460] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6174 (now 73331) | 🧬 +650 (now 8872) | shark_43_solar_supernova UpgLv.1 RunLv.44 8012m | trial=false bestDepth=9199m
+[ECON-AUDIT #461] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4339 (now 77670) | 🧬 +311 (now 9183) | shark_43_solar_supernova UpgLv.1 RunLv.44 7938m | trial=false bestDepth=9199m
+[ECON-AUDIT #462] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3604 (now 81274) | 🧬 +227 (now 9410) | shark_43_solar_supernova UpgLv.1 RunLv.44 7919m | trial=false bestDepth=9199m
+[ECON-AUDIT #463] [GAIN] UPGRADE_SHARK_BODY | 🪙 +2017 (now 83291) | 🧬 +314 (now 9724) | shark_43_solar_supernova UpgLv.2 RunLv.44 7987m | shark_43_solar_supernova Lv.1->Lv.2
+[ECON-AUDIT #464] [MIXED] UPGRADE_SHARK_BODY | 🪙 -3128 (now 80163) | 🧬 +110 (now 9834) | shark_43_solar_supernova UpgLv.3 RunLv.44 8033m | shark_43_solar_supernova Lv.2->Lv.3
+[ECON-AUDIT #465] [MIXED] UPGRADE_SHARK_BODY | 🪙 -4108 (now 76055) | 🧬 +80 (now 9914) | shark_43_solar_supernova UpgLv.4 RunLv.44 8160m | shark_43_solar_supernova Lv.3->Lv.4
+[ECON-AUDIT #466] [SPEND] UPGRADE_SHARK_BODY | 🪙 -5912 (now 70143) | 🧬 -2054 (now 7860) | shark_43_solar_supernova UpgLv.5 RunLv.44 8301m | shark_43_solar_supernova Lv.4->Lv.5
+[ECON-AUDIT #467] [MIXED] UPGRADE_SHARK_BODY | 🪙 -7636 (now 62507) | 🧬 +40 (now 7900) | shark_43_solar_supernova UpgLv.6 RunLv.44 8466m | shark_43_solar_supernova Lv.5->Lv.6
+[ECON-AUDIT #468] [MIXED] UPGRADE_SHARK_BODY | 🪙 -8629 (now 53878) | 🧬 +80 (now 7980) | shark_43_solar_supernova UpgLv.7 RunLv.44 8995m | shark_43_solar_supernova Lv.6->Lv.7
+[ECON-AUDIT #469] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3096 (now 56974) | 🧬 +449 (now 8429) | shark_43_solar_supernova UpgLv.7 RunLv.44 8572m | trial=false bestDepth=9199m
+[ECON-AUDIT #470] [MIXED] UPGRADE_SHARK_BODY | 🪙 -7927 (now 49047) | 🧬 +447 (now 8876) | shark_43_solar_supernova UpgLv.8 RunLv.44 8036m | shark_43_solar_supernova Lv.7->Lv.8
+[ECON-AUDIT #471] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3375 (now 52422) | 🧬 +224 (now 9100) | shark_43_solar_supernova UpgLv.8 RunLv.44 7945m | trial=false bestDepth=9199m
+[ECON-AUDIT #472] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3033 (now 55455) | 🧬 +373 (now 9473) | shark_43_solar_supernova UpgLv.8 RunLv.44 7711m | trial=false bestDepth=9199m
+[ECON-AUDIT #473] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +5689 (now 61144) | 🧬 +577 (now 10050) | shark_43_solar_supernova UpgLv.8 RunLv.44 7962m | trial=false bestDepth=9199m
+[ECON-AUDIT #474] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3576 (now 64720) | 🧬 +277 (now 10327) | shark_43_solar_supernova UpgLv.8 RunLv.44 8195m | trial=false bestDepth=9199m
+[ECON-AUDIT #475] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3546 (now 69083) | 🧬 +453 (now 10894) | shark_43_solar_supernova UpgLv.8 RunLv.45 7945m | trial=false bestDepth=9199m
+[ECON-AUDIT #476] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3450 (now 72533) | 🧬 +227 (now 11121) | shark_43_solar_supernova UpgLv.8 RunLv.45 7936m | trial=false bestDepth=9199m
+[ECON-AUDIT #477] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3405 (now 75938) | 🧬 +226 (now 11347) | shark_43_solar_supernova UpgLv.8 RunLv.45 7690m | trial=false bestDepth=9199m
+[ECON-AUDIT #478] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4337 (now 80275) | 🧬 +466 (now 11813) | shark_43_solar_supernova UpgLv.8 RunLv.45 8193m | trial=false bestDepth=9199m
+[ECON-AUDIT #479] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3942 (now 84217) | 🧬 +368 (now 12181) | shark_43_solar_supernova UpgLv.8 RunLv.45 7937m | trial=false bestDepth=9199m
+[ECON-AUDIT #480] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3995 (now 88212) | 🧬 +291 (now 12472) | shark_43_solar_supernova UpgLv.8 RunLv.45 7693m | trial=false bestDepth=9199m
+[ECON-AUDIT #481] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +2766 (now 90978) | 🧬 +200 (now 12672) | shark_43_solar_supernova UpgLv.8 RunLv.45 5794m | trial=false bestDepth=9199m
+[ECON-AUDIT #482] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +6644 (now 97622) | 🧬 +260 (now 12932) | shark_43_solar_supernova UpgLv.8 RunLv.45 5512m | trial=false bestDepth=9199m
+[ECON-AUDIT #483] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +3712 (now 101334) | 🧬 +353 (now 13285) | shark_43_solar_supernova UpgLv.8 RunLv.45 5439m | trial=false bestDepth=9199m
+[ECON-AUDIT #484] [SPEND] UNLOCK_SHARK | 🪙 -82140 (now 19273) | 🧬 -8540 (now 4745) | shark_47_omega_devourer UpgLv.1 RunLv.45 5439m | unlocked=shark_47_omega_devourer (45/48)
+[ECON-AUDIT #485] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +1074 (now 20347) | 🧬 +110 (now 4855) | shark_47_omega_devourer UpgLv.1 RunLv.45 5609m | trial=false bestDepth=9199m
+[ECON-AUDIT #486] [GAIN] IN_RUN_PREDATION_OR_REWARD | 🪙 +4004 (now 24351) | 🧬 +371 (now 5226) | shark_47_omega_devourer UpgLv.1 RunLv.45 5296m | trial=false bestDepth=9199m
+Debug session ended with code 9: killed

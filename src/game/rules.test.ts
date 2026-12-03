@@ -519,24 +519,24 @@ test('48-Shark Body Evolution System: 6x8 matrix, triple-gate unlock, body upgra
   assert.equal(initialEval.levelMet, false);
   assert.equal(initialEval.canUnlockNow, false);
 
-  // Verify that for row=0 shark #7 Steel Patrol, its prerequisite parent is #6 Reef Runner, while row=1 #8 Blacktip prioritizes unlocked vertical parent #0 Clown Fry
+  // Verify strict linear (index - 1) prerequisite parent across row wraps (allowVerticalParentUnlock: false blocks vertical column-jump skips)
   const steelPatrol = getSharkFormById('shark_07_steel_patrol');
   const steelEval = evaluateSharkUnlock(steelPatrol, save, 0, 0, 1, 150);
   assert.equal(steelEval.bestParentId, 'shark_06_hammerhead_pup');
   assert.equal(steelEval.bestParentIndex, 6);
   const blacktipForm = getSharkFormById('shark_08_blacktip_reef');
   const blacktipEval = evaluateSharkUnlock(blacktipForm, save, 0, 0, 1, 150);
-  assert.equal(blacktipEval.bestParentId, 'shark_00_clown_fry');
-  assert.equal(blacktipEval.bestParentIndex, 0);
+  assert.equal(blacktipEval.bestParentId, 'shark_07_steel_patrol');
+  assert.equal(blacktipEval.bestParentIndex, 7);
 
-  // Verify Prehistoric Megalodon (#25 shark_24_megalodon, row=3, col=0) exact gates, dual-parent unlock paths, and row-wrap next target
+  // Verify Prehistoric Megalodon (#25 shark_24_megalodon, row=3, col=0) exact gates, strict linear parent path, and row-wrap next target
   const megalodonForm = getSharkFormById('shark_24_megalodon');
   assert.equal(megalodonForm.index, 24);
   assert.equal(megalodonForm.row, 3);
   assert.equal(megalodonForm.col, 0);
   assert.equal(megalodonForm.reqParentUpgradeLevel, 5);
-  assert.equal(megalodonForm.reqMaxInRunLevel, 9);
-  assert.equal(megalodonForm.reqMaxDepth, 850);
+  assert.equal(megalodonForm.reqMaxInRunLevel, 14);
+  assert.equal(megalodonForm.reqMaxDepth, 1650);
   assert.equal(megalodonForm.unlockCoins, 4750);
   assert.equal(megalodonForm.unlockGenes, 720);
 
@@ -544,19 +544,33 @@ test('48-Shark Body Evolution System: 6x8 matrix, triple-gate unlock, body upgra
   const nextFromCthulhu = getNextEvolutionTarget('shark_23_mindflayer_shark', save);
   assert.equal(nextFromCthulhu?.id, 'shark_24_megalodon');
 
-  // Dual-parent path: default displayed parent is #24 Cthulhu Mindflayer Shark (index 23), while either #24 at Lv.5 OR #17 Great White (row=2, col=0) at Lv.5 satisfies the parent gate
+  // Strict linear parent path: vertical parent #17 Great White (row=2, col=0) CANNOT bypass #24 Cthulhu Mindflayer Shark (index 23)
   const megaSave = createDefaultMetaSave();
-  const megaInitialEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 9, 850);
+  const megaInitialEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
   assert.equal(megaInitialEval.bestParentId, 'shark_23_mindflayer_shark');
   assert.equal(megaInitialEval.bestParentNameZh, '克苏鲁夺心章鱼鲨');
   assert.equal(megaInitialEval.parentMet, false);
 
   megaSave.unlockedSharkIds.push('shark_16_great_white');
-  megaSave.sharkUpgradeLevels['shark_16_great_white'] = 5;
-  const megaReadyEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 9, 850);
+  megaSave.sharkUpgradeLevels['shark_16_great_white'] = 10;
+  const megaVerticalBlockedEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
+  assert.equal(megaVerticalBlockedEval.parentMet, false, 'Vertical parent #17 Great White must not bypass linear parent #24');
+
+  megaSave.unlockedSharkIds.push('shark_23_mindflayer_shark');
+  megaSave.sharkUpgradeLevels['shark_23_mindflayer_shark'] = 5;
+  const megaReadyEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
   assert.equal(megaReadyEval.parentMet, true);
-  assert.equal(megaReadyEval.bestParentId, 'shark_16_great_white');
+  assert.equal(megaReadyEval.bestParentId, 'shark_23_mindflayer_shark');
   assert.equal(megaReadyEval.canUnlockNow, true);
+
+  // Verify #39 Kraken Hydra (row=4, col=7) at Lv.10 CANNOT column-jump to unlock #47 Omega Devourer (row=5, col=7) without #46 Aurora Valkyrie
+  const omegaForm = getSharkFormById('shark_47_omega_devourer');
+  const omegaJumpSave = createDefaultMetaSave();
+  omegaJumpSave.unlockedSharkIds.push('shark_39_kraken_hydra');
+  omegaJumpSave.sharkUpgradeLevels['shark_39_kraken_hydra'] = 10;
+  const omegaBlockedEval = evaluateSharkUnlock(omegaForm, omegaJumpSave, 200000, 20000, 35, 9000);
+  assert.equal(omegaBlockedEval.parentMet, false, '#39 Kraken Hydra must not vertically unlock #47 Omega Devourer');
+  assert.equal(omegaBlockedEval.bestParentId, 'shark_46_aurora_valkyrie');
 
   // Upgrade parent (#0 Clown Fry) to Lv.2, reach In-Run Lv.2, Depth 180m, and bank 100 Coins + 25 Genes
   save.sharkUpgradeLevels['shark_00_clown_fry'] = 2;
@@ -868,7 +882,7 @@ test('Senior QA Audit: 48-Shark Panel Stats, Trait Descriptions, and Gameplay Ca
   assert.equal(paladinShark.damageTakenMultiplier, 0.5, '#44 Celestial Paladin reduces all damage by 50%');
   assert.equal(
     paladinShark.coinYieldMultiplier,
-    Number((1.6 * getSharkFormById('shark_44_celestial_paladin').traits.coinYieldTraitMult).toFixed(2)),
+    Number(((1 + 5 * WORLD_CONFIG.upgradeProgression.rowYieldCoinBaseStep) * getSharkFormById('shark_44_celestial_paladin').traits.coinYieldTraitMult).toFixed(2)),
     '#44 Celestial Paladin applies converged coin yield trait on top of Gen VI bonus'
   );
 
@@ -4779,9 +4793,15 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
     assert.ok(cur.baseHp >= prev.baseHp, `${cur.id} baseHp must be >= ${prev.id}`);
   }
   assert.equal(negTransitions, 0, 'D7-1 U-B must eliminate all negative Bite Tier transitions');
-  assert.ok(
-    SHARK_EVOLUTION_FORMS[47].reqMaxInRunLevel <= 15,
-    'D7-2 Lv.15 cap keeps #47 unlock level <= 15'
+  assert.equal(
+    SHARK_EVOLUTION_FORMS[47].reqMaxInRunLevel,
+    32,
+    'Stretched mid/late-game level gate scales monotonically to Lv.32 at #47'
+  );
+  assert.equal(
+    SHARK_EVOLUTION_FORMS[47].reqMaxDepth,
+    8500,
+    'Stretched mid/late-game depth gate scales monotonically to 8500m at #47'
   );
 
   // 3. D3-A Crowns Total (44,940C / 9,619G; G1~G3 11,238C / 2,659G)

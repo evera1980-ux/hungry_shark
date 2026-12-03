@@ -106,3 +106,5 @@
   3. `npx tsx --test src/game/rules.test.ts`：**53 / 53** 全部通过（含新增 `Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification`）。
   4. `npx tsx --test scripts/economy-simulator/simulator.test.ts`：**4 / 4** 全部通过（校验后 Task 05 `753,560C / 1,059,849C / 87,428G / 44,940C / 0` 负跃迁与 `200m` Trial 隔离）。
   5. `xcodebuild test ... -only-testing:HungrySharkEvolutionTests/GameRulesTests`（iPhone 17 Simulator）：**11 / 11** 全部通过（含新增 `testTask05DomainConfigsAndCrossPlatformParity`）。
+  6. **2026-12-03 `[ECON-AUDIT]` 实战审计补丁**：关闭纵向父级跨列跳阶（`allowVerticalParentUnlock: false`），移除 iOS `suctionRadius` 中的 `magnetRadius * 0.35` 全屏吸鱼项并统一双端嘴部吸附锥区，将图鉴/代际产出加成改为加法合并且封顶 `<= 2.40x`（`extraSharkRewardBonusPerShark = 0.01`, `rowYield = 0.06`），将 48 阶 `reqMaxInRunLevel` / `reqMaxDepth` 单调拉伸至 `Lv.32 / 8500m`，并收敛局内升级/强化/解锁新鲨鱼的回血比例。
+
