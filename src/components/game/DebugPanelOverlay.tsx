@@ -1,7 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lang } from '../../game/i18n';
 import { BindMultiTouchFn } from '../../game/sim/types';
+import {
+  clearEconomyAuditLogs,
+  DEV_ECONOMY_AUDIT_LOG_ENABLED,
+  downloadEconomyAuditFile,
+  getEconomyAuditSummaryReport,
+} from '../../game/devEconomyAuditLogger';
 
 export interface DebugPanelOverlayProps {
   lang: Lang;
@@ -20,6 +26,7 @@ export interface DebugPanelOverlayProps {
 }
 
 export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
+  lang,
   t,
   showDebugPanel,
   setShowDebugPanel,
@@ -33,6 +40,12 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
   handleToggleWorldDebugGrid,
   handleResetDebugParams,
 }) => {
+  const [, setAuditRefreshTick] = useState(0);
+  const auditSummary =
+    showDebugPanel && DEV_ECONOMY_AUDIT_LOG_ENABLED
+      ? getEconomyAuditSummaryReport()
+      : null;
+
   return (
     <AnimatePresence>
       {showDebugPanel && (
@@ -188,6 +201,57 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
               {t(debugWorldGrid ? 'debug_grid_on' : 'debug_grid_off')}
             </button>
           </div>
+
+          {/* Regulator 4 (Dev-Only Side Branch): Economy Audit Log Exporter */}
+          {DEV_ECONOMY_AUDIT_LOG_ENABLED && auditSummary && (
+            <div className="mt-3 pt-2.5 border-t border-white/10">
+              <div className="flex items-center justify-between text-[11px] font-display font-bold mb-1.5">
+                <span className="text-amber-300">
+                  {lang === 'zh' ? '📊 经济流水日志' : '📊 Economy Audit Log'}
+                </span>
+                <span className="font-mono-num text-[10px] text-slate-300">
+                  {auditSummary.totalEntries} {lang === 'zh' ? '条' : 'rows'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1 text-[10px] font-mono-num bg-slate-900/80 rounded-lg px-2 py-1.5 mb-2 border border-white/5">
+                <div className="text-amber-200">
+                  🪙 +{auditSummary.totalCoinGained} / -{auditSummary.totalCoinSpent}
+                </div>
+                <div className="text-emerald-300 text-right">
+                  🧬 +{auditSummary.totalGeneGained} / -{auditSummary.totalGeneSpent}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="debug-audit-csv-btn"
+                  {...bindMultiTouchButton(() => downloadEconomyAuditFile('csv'))}
+                  className="flex-1 px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 font-display font-bold text-[10px] text-cyan-200 cursor-pointer"
+                >
+                  {lang === 'zh' ? '导出 CSV' : 'CSV'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="debug-audit-json-btn"
+                  {...bindMultiTouchButton(() => downloadEconomyAuditFile('json'))}
+                  className="flex-1 px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 font-display font-bold text-[10px] text-emerald-200 cursor-pointer"
+                >
+                  {lang === 'zh' ? '导出 JSON' : 'JSON'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="debug-audit-clear-btn"
+                  {...bindMultiTouchButton(() => {
+                    clearEconomyAuditLogs();
+                    setAuditRefreshTick((v) => v + 1);
+                  })}
+                  className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 font-display font-bold text-[10px] text-rose-200 cursor-pointer"
+                >
+                  {lang === 'zh' ? '清空' : 'Clear'}
+                </button>
+              </div>
+            </div>
+          )}
         </motion.aside>
       )}
     </AnimatePresence>

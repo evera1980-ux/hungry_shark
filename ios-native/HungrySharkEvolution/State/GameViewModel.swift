@@ -334,6 +334,13 @@ public final class GameViewModel: ObservableObject {
         if let data = try? JSONEncoder().encode(save) {
             userDefaults.set(data, forKey: saveKey)
         }
+        DevEconomyAuditLogger.shared.auditSaveSnapshot(
+            save,
+            activeSharkId: activeSharkId,
+            inRunLevel: inRunLevel,
+            depthMeters: depthMeters,
+            isTrial: isActiveTrialInRun
+        )
     }
 
     // MARK: - Bilingual I18N (en / zh, default: en)

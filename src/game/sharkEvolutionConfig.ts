@@ -1,6 +1,7 @@
 import worldAndProgressionJson from '../../shared/configs/world_and_progression_config.json';
 import sharkEvolutionJson from '../../shared/configs/shark_evolution_config.json';
 import crownMasteryJson from '../../shared/configs/crown_mastery_config.json';
+import { auditEconomySaveSnapshot } from './devEconomyAuditLogger';
 
 export type SharkLineageId =
   | 'APEX_BIO'
@@ -683,6 +684,7 @@ export function claimOnboardingStarterGift(
 }
 
 export function saveSharkMetaSave(data: SharkMetaSaveData): void {
+  auditEconomySaveSnapshot(data);
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(META_SAVE_STORAGE_KEY, JSON.stringify(data));

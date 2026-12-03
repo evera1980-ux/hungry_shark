@@ -101,6 +101,15 @@ import {
   refreshDailyMissionSlot,
   RETENTION_CONFIG,
 } from './retentionSystem';
+import {
+  auditEconomySaveSnapshot,
+  clearEconomyAuditLogs,
+  exportEconomyAuditCsv,
+  getEconomyAuditLogEntries,
+  getEconomyAuditSummaryReport,
+  isEconomyAuditLoggerEnabled,
+  setEconomyAuditLoggerEnabled,
+} from './devEconomyAuditLogger';
 
 test('I18N dictionary has complete and matching keys in both zh and en', () => {
   const zhKeys = Object.keys(I18N.zh).sort();
@@ -5127,13 +5136,76 @@ test('4-Theme Adaptive Deep-Sea Sci-Fi BGM Engine: deterministic theme routing &
   );
 });
 
+test('Dev Economy Audit Logger: non-blocking side-branch snapshot diffing, predation coalescing, CSV export, and zero-overhead disable toggle', () => {
+  const prevEnabled = isEconomyAuditLoggerEnabled();
+  try {
+    setEconomyAuditLoggerEnabled(true);
+    clearEconomyAuditLogs();
 
+    const baseSave = ensureRetentionStateInitialized(createDefaultMetaSave(), '2026-12-01');
+    // 1. Initial snapshot logs SESSION_INIT
+    auditEconomySaveSnapshot(baseSave);
+    let entries = getEconomyAuditLogEntries();
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].action, 'SESSION_INIT');
+    assert.equal(entries[0].coinsAfter, baseSave.bankedCoins);
+    assert.equal(entries[0].genesAfter, baseSave.bankedGenes);
 
+    // 2. Consecutive in-run predation gains within 3s coalesce into a single IN_RUN_PREDATION_OR_REWARD entry
+    const hunt1 = { ...baseSave, bankedCoins: baseSave.bankedCoins + 35, bankedGenes: baseSave.bankedGenes + 4 };
+    auditEconomySaveSnapshot(hunt1);
+    const hunt2 = { ...hunt1, bankedCoins: hunt1.bankedCoins + 45, bankedGenes: hunt1.bankedGenes + 6 };
+    auditEconomySaveSnapshot(hunt2);
+    entries = getEconomyAuditLogEntries();
+    assert.equal(entries.length, 2, 'Rapid in-run predation ticks within 3s must coalesce');
+    assert.equal(entries[1].action, 'IN_RUN_PREDATION_OR_REWARD');
+    assert.equal(entries[1].coinDelta, 80);
+    assert.equal(entries[1].geneDelta, 10);
 
+    // 3. Upgrading shark body logs UPGRADE_SHARK_BODY spend
+    const upgraded = {
+      ...hunt2,
+      bankedCoins: hunt2.bankedCoins - 22,
+      sharkUpgradeLevels: { ...hunt2.sharkUpgradeLevels, shark_00_clown_fry: 2 },
+    };
+    auditEconomySaveSnapshot(upgraded);
+    entries = getEconomyAuditLogEntries();
+    assert.equal(entries.length, 3);
+    assert.equal(entries[2].action, 'UPGRADE_SHARK_BODY');
+    assert.equal(entries[2].direction, 'SPEND');
+    assert.equal(entries[2].coinDelta, -22);
 
+    // 4. Unlocking a new shark logs UNLOCK_SHARK spend
+    const unlocked = {
+      ...upgraded,
+      bankedCoins: upgraded.bankedCoins - 38,
+      bankedGenes: upgraded.bankedGenes - 5,
+      selectedSharkId: 'shark_01_lemon_pup',
+      unlockedSharkIds: [...upgraded.unlockedSharkIds, 'shark_01_lemon_pup'],
+    };
+    auditEconomySaveSnapshot(unlocked);
+    entries = getEconomyAuditLogEntries();
+    assert.equal(entries.length, 4);
+    assert.equal(entries[3].action, 'UNLOCK_SHARK');
+    assert.equal(entries[3].coinDelta, -38);
+    assert.equal(entries[3].geneDelta, -5);
 
+    // 5. Summary & CSV export accuracy
+    const summary = getEconomyAuditSummaryReport();
+    assert.equal(summary.totalCoinGained, 80);
+    assert.equal(summary.totalCoinSpent, 60);
+    assert.equal(summary.totalGeneGained, 10);
+    assert.equal(summary.totalGeneSpent, 5);
+    const csv = exportEconomyAuditCsv();
+    assert.ok(csv.includes('UNLOCK_SHARK'));
+    assert.ok(csv.includes('UPGRADE_SHARK_BODY'));
 
-
-
-
-
+    // 6. One-switch disable stops all logging immediately
+    setEconomyAuditLoggerEnabled(false);
+    auditEconomySaveSnapshot({ ...unlocked, bankedCoins: unlocked.bankedCoins + 9999 });
+    assert.equal(getEconomyAuditLogEntries().length, 4, 'Disabled logger must record zero entries');
+  } finally {
+    clearEconomyAuditLogs();
+    setEconomyAuditLoggerEnabled(prevEnabled);
+  }
+});

@@ -15,24 +15,25 @@
 		A10000062B00000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000062B00000000000001 /* ContentView.swift */; };
 		A10001012B00000000000001 /* HapticFeedbackManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001012B00000000000001 /* HapticFeedbackManager.swift */; };
 		A10001022B00000000000001 /* OceanAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001022B00000000000001 /* OceanAudioEngine.swift */; };
-		A10001032B00000000000001 /* DomainConfigs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001032B00000000000001 /* DomainConfigs.swift */; };
-		A10001042B00000000000001 /* SeabedTerraceSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001042B00000000000001 /* SeabedTerraceSystem.swift */; };
-		A10001052B00000000000001 /* TerrainSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001052B00000000000001 /* TerrainSystem.swift */; };
-		A10001062B00000000000001 /* GoogleAdMobManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001062B00000000000001 /* GoogleAdMobManager.swift */; };
-		A10001072B00000000000001 /* AtlasEnvironmentProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001072B00000000000001 /* AtlasEnvironmentProcessor.swift */; };
-		A10001082B00000000000001 /* AtlasUiSlicer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001082B00000000000001 /* AtlasUiSlicer.swift */; };
-		A10001092B00000000000001 /* OceanFXSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001092B00000000000001 /* OceanFXSystem.swift */; };
-		A10001102B00000000000001 /* PreySimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001102B00000000000001 /* PreySimulation.swift */; };
-		A10001112B00000000000001 /* SeabedRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001112B00000000000001 /* SeabedRenderer.swift */; };
-		A10001122B00000000000001 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001122B00000000000001 /* GameViewModel.swift */; };
-		A10001132B00000000000001 /* HudTelemetryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001132B00000000000001 /* HudTelemetryStore.swift */; };
-		A10001142B00000000000001 /* AtlasUiKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001142B00000000000001 /* AtlasUiKitViews.swift */; };
-		A10001152B00000000000001 /* HudLeafViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001152B00000000000001 /* HudLeafViews.swift */; };
-		A10001162B00000000000001 /* MultiTouchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001162B00000000000001 /* MultiTouchControls.swift */; };
-		A10001172B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */; };
-		A10001182B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */; };
-		A10001192B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */; };
-		A10001202B00000000000001 /* StartupLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001202B00000000000001 /* StartupLoadingView.swift */; };
+		A10001032B00000000000001 /* DevEconomyAuditLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001032B00000000000001 /* DevEconomyAuditLogger.swift */; };
+		A10001042B00000000000001 /* DomainConfigs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001042B00000000000001 /* DomainConfigs.swift */; };
+		A10001052B00000000000001 /* SeabedTerraceSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001052B00000000000001 /* SeabedTerraceSystem.swift */; };
+		A10001062B00000000000001 /* TerrainSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001062B00000000000001 /* TerrainSystem.swift */; };
+		A10001072B00000000000001 /* GoogleAdMobManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001072B00000000000001 /* GoogleAdMobManager.swift */; };
+		A10001082B00000000000001 /* AtlasEnvironmentProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001082B00000000000001 /* AtlasEnvironmentProcessor.swift */; };
+		A10001092B00000000000001 /* AtlasUiSlicer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001092B00000000000001 /* AtlasUiSlicer.swift */; };
+		A10001102B00000000000001 /* OceanFXSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001102B00000000000001 /* OceanFXSystem.swift */; };
+		A10001112B00000000000001 /* PreySimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001112B00000000000001 /* PreySimulation.swift */; };
+		A10001122B00000000000001 /* SeabedRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001122B00000000000001 /* SeabedRenderer.swift */; };
+		A10001132B00000000000001 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001132B00000000000001 /* GameViewModel.swift */; };
+		A10001142B00000000000001 /* HudTelemetryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001142B00000000000001 /* HudTelemetryStore.swift */; };
+		A10001152B00000000000001 /* AtlasUiKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001152B00000000000001 /* AtlasUiKitViews.swift */; };
+		A10001162B00000000000001 /* HudLeafViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001162B00000000000001 /* HudLeafViews.swift */; };
+		A10001172B00000000000001 /* MultiTouchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001172B00000000000001 /* MultiTouchControls.swift */; };
+		A10001182B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001182B00000000000001 /* EvolutionAtlasSheetView.swift */; };
+		A10001192B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001192B00000000000001 /* MissionsAndAchievementsSheetView.swift */; };
+		A10001202B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001202B00000000000001 /* ModalsAndSkillFanViews.swift */; };
+		A10001212B00000000000001 /* StartupLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001212B00000000000001 /* StartupLoadingView.swift */; };
 		A10000072B00000000000001 /* Assets in Resources */ = {isa = PBXBuildFile; fileRef = A20000072B00000000000001 /* Assets */; };
 		A10000082B00000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000102B00000000000001 /* Assets.xcassets */; };
 		A10000092B00000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A99000022B00000000000001 /* GoogleMobileAds */; };
@@ -399,24 +400,25 @@
 		A20000062B00000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/ContentView.swift"; sourceTree = "<group>"; };
 		A20001012B00000000000001 /* HapticFeedbackManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Audio/HapticFeedbackManager.swift"; sourceTree = "<group>"; };
 		A20001022B00000000000001 /* OceanAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Audio/OceanAudioEngine.swift"; sourceTree = "<group>"; };
-		A20001032B00000000000001 /* DomainConfigs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/DomainConfigs.swift"; sourceTree = "<group>"; };
-		A20001042B00000000000001 /* SeabedTerraceSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/SeabedTerraceSystem.swift"; sourceTree = "<group>"; };
-		A20001052B00000000000001 /* TerrainSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/TerrainSystem.swift"; sourceTree = "<group>"; };
-		A20001062B00000000000001 /* GoogleAdMobManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Monetization/GoogleAdMobManager.swift"; sourceTree = "<group>"; };
-		A20001072B00000000000001 /* AtlasEnvironmentProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/AtlasEnvironmentProcessor.swift"; sourceTree = "<group>"; };
-		A20001082B00000000000001 /* AtlasUiSlicer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/AtlasUiSlicer.swift"; sourceTree = "<group>"; };
-		A20001092B00000000000001 /* OceanFXSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/OceanFXSystem.swift"; sourceTree = "<group>"; };
-		A20001102B00000000000001 /* PreySimulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/PreySimulation.swift"; sourceTree = "<group>"; };
-		A20001112B00000000000001 /* SeabedRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/SeabedRenderer.swift"; sourceTree = "<group>"; };
-		A20001122B00000000000001 /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "State/GameViewModel.swift"; sourceTree = "<group>"; };
-		A20001132B00000000000001 /* HudTelemetryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "State/HudTelemetryStore.swift"; sourceTree = "<group>"; };
-		A20001142B00000000000001 /* AtlasUiKitViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/AtlasUiKitViews.swift"; sourceTree = "<group>"; };
-		A20001152B00000000000001 /* HudLeafViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/HudLeafViews.swift"; sourceTree = "<group>"; };
-		A20001162B00000000000001 /* MultiTouchControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/MultiTouchControls.swift"; sourceTree = "<group>"; };
-		A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/EvolutionAtlasSheetView.swift"; sourceTree = "<group>"; };
-		A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/MissionsAndAchievementsSheetView.swift"; sourceTree = "<group>"; };
-		A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/ModalsAndSkillFanViews.swift"; sourceTree = "<group>"; };
-		A20001202B00000000000001 /* StartupLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/StartupLoadingView.swift"; sourceTree = "<group>"; };
+		A20001032B00000000000001 /* DevEconomyAuditLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/DevEconomyAuditLogger.swift"; sourceTree = "<group>"; };
+		A20001042B00000000000001 /* DomainConfigs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/DomainConfigs.swift"; sourceTree = "<group>"; };
+		A20001052B00000000000001 /* SeabedTerraceSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/SeabedTerraceSystem.swift"; sourceTree = "<group>"; };
+		A20001062B00000000000001 /* TerrainSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/TerrainSystem.swift"; sourceTree = "<group>"; };
+		A20001072B00000000000001 /* GoogleAdMobManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Monetization/GoogleAdMobManager.swift"; sourceTree = "<group>"; };
+		A20001082B00000000000001 /* AtlasEnvironmentProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/AtlasEnvironmentProcessor.swift"; sourceTree = "<group>"; };
+		A20001092B00000000000001 /* AtlasUiSlicer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/AtlasUiSlicer.swift"; sourceTree = "<group>"; };
+		A20001102B00000000000001 /* OceanFXSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/OceanFXSystem.swift"; sourceTree = "<group>"; };
+		A20001112B00000000000001 /* PreySimulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/PreySimulation.swift"; sourceTree = "<group>"; };
+		A20001122B00000000000001 /* SeabedRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Rendering/SeabedRenderer.swift"; sourceTree = "<group>"; };
+		A20001132B00000000000001 /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "State/GameViewModel.swift"; sourceTree = "<group>"; };
+		A20001142B00000000000001 /* HudTelemetryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "State/HudTelemetryStore.swift"; sourceTree = "<group>"; };
+		A20001152B00000000000001 /* AtlasUiKitViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/AtlasUiKitViews.swift"; sourceTree = "<group>"; };
+		A20001162B00000000000001 /* HudLeafViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/HudLeafViews.swift"; sourceTree = "<group>"; };
+		A20001172B00000000000001 /* MultiTouchControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/Components/MultiTouchControls.swift"; sourceTree = "<group>"; };
+		A20001182B00000000000001 /* EvolutionAtlasSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/EvolutionAtlasSheetView.swift"; sourceTree = "<group>"; };
+		A20001192B00000000000001 /* MissionsAndAchievementsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/MissionsAndAchievementsSheetView.swift"; sourceTree = "<group>"; };
+		A20001202B00000000000001 /* ModalsAndSkillFanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/ModalsAndSkillFanViews.swift"; sourceTree = "<group>"; };
+		A20001212B00000000000001 /* StartupLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UI/StartupLoadingView.swift"; sourceTree = "<group>"; };
 		T20000012B00000000000001 /* GameRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameRulesTests.swift; sourceTree = "<group>"; };
 		A20000072B00000000000001 /* Assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Assets"; sourceTree = "<group>"; };
 		A20000082B00000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -802,24 +804,25 @@
 				A20000062B00000000000001 /* ContentView.swift */,
 				A20001012B00000000000001 /* HapticFeedbackManager.swift */,
 				A20001022B00000000000001 /* OceanAudioEngine.swift */,
-				A20001032B00000000000001 /* DomainConfigs.swift */,
-				A20001042B00000000000001 /* SeabedTerraceSystem.swift */,
-				A20001052B00000000000001 /* TerrainSystem.swift */,
-				A20001062B00000000000001 /* GoogleAdMobManager.swift */,
-				A20001072B00000000000001 /* AtlasEnvironmentProcessor.swift */,
-				A20001082B00000000000001 /* AtlasUiSlicer.swift */,
-				A20001092B00000000000001 /* OceanFXSystem.swift */,
-				A20001102B00000000000001 /* PreySimulation.swift */,
-				A20001112B00000000000001 /* SeabedRenderer.swift */,
-				A20001122B00000000000001 /* GameViewModel.swift */,
-				A20001132B00000000000001 /* HudTelemetryStore.swift */,
-				A20001142B00000000000001 /* AtlasUiKitViews.swift */,
-				A20001152B00000000000001 /* HudLeafViews.swift */,
-				A20001162B00000000000001 /* MultiTouchControls.swift */,
-				A20001172B00000000000001 /* EvolutionAtlasSheetView.swift */,
-				A20001182B00000000000001 /* MissionsAndAchievementsSheetView.swift */,
-				A20001192B00000000000001 /* ModalsAndSkillFanViews.swift */,
-				A20001202B00000000000001 /* StartupLoadingView.swift */,
+				A20001032B00000000000001 /* DevEconomyAuditLogger.swift */,
+				A20001042B00000000000001 /* DomainConfigs.swift */,
+				A20001052B00000000000001 /* SeabedTerraceSystem.swift */,
+				A20001062B00000000000001 /* TerrainSystem.swift */,
+				A20001072B00000000000001 /* GoogleAdMobManager.swift */,
+				A20001082B00000000000001 /* AtlasEnvironmentProcessor.swift */,
+				A20001092B00000000000001 /* AtlasUiSlicer.swift */,
+				A20001102B00000000000001 /* OceanFXSystem.swift */,
+				A20001112B00000000000001 /* PreySimulation.swift */,
+				A20001122B00000000000001 /* SeabedRenderer.swift */,
+				A20001132B00000000000001 /* GameViewModel.swift */,
+				A20001142B00000000000001 /* HudTelemetryStore.swift */,
+				A20001152B00000000000001 /* AtlasUiKitViews.swift */,
+				A20001162B00000000000001 /* HudLeafViews.swift */,
+				A20001172B00000000000001 /* MultiTouchControls.swift */,
+				A20001182B00000000000001 /* EvolutionAtlasSheetView.swift */,
+				A20001192B00000000000001 /* MissionsAndAchievementsSheetView.swift */,
+				A20001202B00000000000001 /* ModalsAndSkillFanViews.swift */,
+				A20001212B00000000000001 /* StartupLoadingView.swift */,
 				A20000102B00000000000001 /* Assets.xcassets */,
 				A20000072B00000000000001 /* Assets */,
 				A40000042B00000000000001 /* BundledAssets */,
@@ -1642,24 +1645,25 @@
 				A10000062B00000000000001 /* ContentView.swift in Sources */,
 				A10001012B00000000000001 /* HapticFeedbackManager.swift in Sources */,
 				A10001022B00000000000001 /* OceanAudioEngine.swift in Sources */,
-				A10001032B00000000000001 /* DomainConfigs.swift in Sources */,
-				A10001042B00000000000001 /* SeabedTerraceSystem.swift in Sources */,
-				A10001052B00000000000001 /* TerrainSystem.swift in Sources */,
-				A10001062B00000000000001 /* GoogleAdMobManager.swift in Sources */,
-				A10001072B00000000000001 /* AtlasEnvironmentProcessor.swift in Sources */,
-				A10001082B00000000000001 /* AtlasUiSlicer.swift in Sources */,
-				A10001092B00000000000001 /* OceanFXSystem.swift in Sources */,
-				A10001102B00000000000001 /* PreySimulation.swift in Sources */,
-				A10001112B00000000000001 /* SeabedRenderer.swift in Sources */,
-				A10001122B00000000000001 /* GameViewModel.swift in Sources */,
-				A10001132B00000000000001 /* HudTelemetryStore.swift in Sources */,
-				A10001142B00000000000001 /* AtlasUiKitViews.swift in Sources */,
-				A10001152B00000000000001 /* HudLeafViews.swift in Sources */,
-				A10001162B00000000000001 /* MultiTouchControls.swift in Sources */,
-				A10001172B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */,
-				A10001182B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */,
-				A10001192B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */,
-				A10001202B00000000000001 /* StartupLoadingView.swift in Sources */,
+				A10001032B00000000000001 /* DevEconomyAuditLogger.swift in Sources */,
+				A10001042B00000000000001 /* DomainConfigs.swift in Sources */,
+				A10001052B00000000000001 /* SeabedTerraceSystem.swift in Sources */,
+				A10001062B00000000000001 /* TerrainSystem.swift in Sources */,
+				A10001072B00000000000001 /* GoogleAdMobManager.swift in Sources */,
+				A10001082B00000000000001 /* AtlasEnvironmentProcessor.swift in Sources */,
+				A10001092B00000000000001 /* AtlasUiSlicer.swift in Sources */,
+				A10001102B00000000000001 /* OceanFXSystem.swift in Sources */,
+				A10001112B00000000000001 /* PreySimulation.swift in Sources */,
+				A10001122B00000000000001 /* SeabedRenderer.swift in Sources */,
+				A10001132B00000000000001 /* GameViewModel.swift in Sources */,
+				A10001142B00000000000001 /* HudTelemetryStore.swift in Sources */,
+				A10001152B00000000000001 /* AtlasUiKitViews.swift in Sources */,
+				A10001162B00000000000001 /* HudLeafViews.swift in Sources */,
+				A10001172B00000000000001 /* MultiTouchControls.swift in Sources */,
+				A10001182B00000000000001 /* EvolutionAtlasSheetView.swift in Sources */,
+				A10001192B00000000000001 /* MissionsAndAchievementsSheetView.swift in Sources */,
+				A10001202B00000000000001 /* ModalsAndSkillFanViews.swift in Sources */,
+				A10001212B00000000000001 /* StartupLoadingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
