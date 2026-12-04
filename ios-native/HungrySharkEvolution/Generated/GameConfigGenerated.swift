@@ -99,6 +99,8 @@ public struct PreyTierConfig: Identifiable, Codable, Sendable {
     public let coinValue: Int
     public let damageOnFail: Double
     public let behavior: PreyBehavior
+    public let schoolingGroupSize: Int
+    public let descKey: String
     public let primaryColorHex: String
     public let secondaryColorHex: String
     public let glowColorHex: String

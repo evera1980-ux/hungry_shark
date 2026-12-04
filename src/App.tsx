@@ -10,10 +10,11 @@ import { GAME_CONFIG, PreyTierConfig } from './game/config';
 import {
   ComputedSharkStats,
   computeEvolvedSharkStats,
+  consumeGoldOverdriveActivation,
   ECONOMY_PREDATION_CONFIG,
   getDebugPreySizeMultiplier,
   getGeneSurgeCost,
-  getGoldOverdriveCost,
+  getGoldOverdriveAvailability,
   getXpRequiredForLevel,
   setDebugPreySizeMultiplier,
   WORLD_CONFIG,
@@ -782,7 +783,20 @@ export default function App() {
         frenzyTimer: initialFrenzyTimer,
         trialActive: withTrialShark,
         activeSynergy: stats.activeSynergy,
-        goldOverdriveCost: getGoldOverdriveCost(0, activeForm.row),
+        goldOverdriveCost: getGoldOverdriveAvailability(
+          save,
+          0,
+          activeForm.row,
+          undefined,
+          initialFrenzyTimer > 0
+        ).coinCost,
+        goldOverdriveMode: getGoldOverdriveAvailability(
+          save,
+          0,
+          activeForm.row,
+          undefined,
+          initialFrenzyTimer > 0
+        ).mode,
         geneSurgeCost: getGeneSurgeCost(initialLevel, 0, activeForm.row),
         comboCount: 0,
         comboMultiplier: 1.0,
@@ -1371,6 +1385,67 @@ export default function App() {
     });
   }, [spawnFloatText]);
 
+  const activateGoldOverdriveWithSave = useCallback(
+    (nextSave: SharkMetaSaveData) => {
+      const sim = simRef.current;
+      const shark = sim.shark;
+      const overdriveCfg = ECONOMY_PREDATION_CONFIG.activeSkills.goldOverdrive;
+      const activeForm = getSharkFormById(shark.sharkFormId);
+
+      metaSaveRef.current = nextSave;
+      saveSharkMetaSave(nextSave);
+      setMetaSave(nextSave);
+
+      shark.coins = nextSave.bankedCoins;
+      economyUsesRef.current.goldOverdriveCount += 1;
+      if (!shark.trialActive) {
+        economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta =
+          (economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta ?? 0) + 1;
+      }
+      shark.stats = recomputeSharkStats(shark.level, true, shark.sharkFormId, nextSave);
+      shark.frenzyTimer = Math.max(
+        shark.frenzyTimer,
+        overdriveCfg.durationSec + shark.stats.frenzyDurationBonus
+      );
+      const healAmount = Math.max(
+        1,
+        Math.round(shark.stats.maxHp * overdriveCfg.healMaxHpPct)
+      );
+      shark.hp = Math.min(shark.stats.maxHp, shark.hp + healAmount);
+      shark.energy = Math.round(shark.stats.maxEnergy * overdriveCfg.energyRestorePct);
+      shark.invulnerableTimer = Math.max(
+        shark.invulnerableTimer,
+        overdriveCfg.invulnDurationSec
+      );
+      soundFX.playEvolution();
+      spawnFloatText(
+        shark.x,
+        shark.y - 42,
+        'float_gold_overdrive',
+        `+${healAmount} HP · FRENZY!`,
+        '#fde047',
+        1.28
+      );
+      const nextAvail = getGoldOverdriveAvailability(
+        nextSave,
+        economyUsesRef.current.goldOverdriveCount,
+        activeForm.row,
+        undefined,
+        shark.frenzyTimer > 0
+      );
+      setHudState((prev) => ({
+        ...prev,
+        coins: shark.coins,
+        hp: Math.ceil(shark.hp),
+        energy: Math.round(shark.energy),
+        frenzyTimer: Number(shark.frenzyTimer.toFixed(1)),
+        goldOverdriveCost: nextAvail.coinCost,
+        goldOverdriveMode: nextAvail.mode,
+      }));
+    },
+    [recomputeSharkStats, spawnFloatText]
+  );
+
   const handleGoldOverdrive = useCallback(() => {
     const sim = simRef.current;
     const shark = sim.shark;
@@ -1385,56 +1460,57 @@ export default function App() {
       bankedGenes: shark.genes,
     };
     const activeForm = getSharkFormById(shark.sharkFormId);
-    const cost = getGoldOverdriveCost(
+    const avail = getGoldOverdriveAvailability(
+      save,
       economyUsesRef.current.goldOverdriveCount,
-      activeForm.row
+      activeForm.row,
+      undefined,
+      shark.frenzyTimer > 0
     );
-    if (save.bankedCoins < cost) return;
 
-    const nextSave: SharkMetaSaveData = {
-      ...save,
-      bankedCoins: save.bankedCoins - cost,
-    };
-    metaSaveRef.current = nextSave;
-    saveSharkMetaSave(nextSave);
-    setMetaSave(nextSave);
-
-    shark.coins = nextSave.bankedCoins;
-    economyUsesRef.current.goldOverdriveCount += 1;
-    if (!shark.trialActive) {
-      economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta =
-        (economyUsesRef.current.pendingRetentionDelta.frenziesTriggeredDelta ?? 0) + 1;
+    if (avail.mode === 'AD_REQUIRED') {
+      adManager.showRewardedVideoAd('GOLD_FRENZY', () => {
+        const curSim = simRef.current;
+        const curShark = curSim.shark;
+        const curForm = getSharkFormById(curShark.sharkFormId);
+        const qualifiedSave: SharkMetaSaveData = {
+          ...metaSaveRef.current,
+          bankedCoins: curShark.coins,
+          bankedGenes: curShark.genes,
+          goldOverdriveAdQualified: true,
+        };
+        if (!overdriveCfg.blockWhileFrenzy || curShark.frenzyTimer <= 0) {
+          const consumedSave = consumeGoldOverdriveActivation(
+            qualifiedSave,
+            'AD_QUALIFIED',
+            0
+          );
+          activateGoldOverdriveWithSave(consumedSave);
+        } else {
+          metaSaveRef.current = qualifiedSave;
+          saveSharkMetaSave(qualifiedSave);
+          setMetaSave(qualifiedSave);
+          const nextAvail = getGoldOverdriveAvailability(
+            qualifiedSave,
+            economyUsesRef.current.goldOverdriveCount,
+            curForm.row,
+            undefined,
+            curShark.frenzyTimer > 0
+          );
+          setHudState((prev) => ({
+            ...prev,
+            goldOverdriveCost: nextAvail.coinCost,
+            goldOverdriveMode: nextAvail.mode,
+          }));
+        }
+      });
+      return;
     }
-    shark.stats = recomputeSharkStats(shark.level, true, shark.sharkFormId, nextSave);
-    shark.frenzyTimer = Math.max(
-      shark.frenzyTimer,
-      overdriveCfg.durationSec + shark.stats.frenzyDurationBonus
-    );
-    const healAmount = Math.max(1, Math.round(shark.stats.maxHp * overdriveCfg.healMaxHpPct));
-    shark.hp = Math.min(shark.stats.maxHp, shark.hp + healAmount);
-    shark.energy = Math.round(shark.stats.maxEnergy * overdriveCfg.energyRestorePct);
-    shark.invulnerableTimer = Math.max(shark.invulnerableTimer, overdriveCfg.invulnDurationSec);
-    soundFX.playEvolution();
-    spawnFloatText(
-      shark.x,
-      shark.y - 42,
-      'float_gold_overdrive',
-      `+${healAmount} HP · FRENZY!`,
-      '#fde047',
-      1.28
-    );
-    setHudState((prev) => ({
-      ...prev,
-      coins: shark.coins,
-      hp: Math.ceil(shark.hp),
-      energy: Math.round(shark.energy),
-      frenzyTimer: Number(shark.frenzyTimer.toFixed(1)),
-      goldOverdriveCost: getGoldOverdriveCost(
-        economyUsesRef.current.goldOverdriveCount,
-        activeForm.row
-      ),
-    }));
-  }, [recomputeSharkStats, spawnFloatText]);
+
+    if (avail.mode === 'COIN' && !avail.canAffordCoin) return;
+    const nextSave = consumeGoldOverdriveActivation(save, avail.mode, avail.coinCost);
+    activateGoldOverdriveWithSave(nextSave);
+  }, [activateGoldOverdriveWithSave]);
 
   const handleGeneSurge = useCallback(() => {
     const sim = simRef.current;

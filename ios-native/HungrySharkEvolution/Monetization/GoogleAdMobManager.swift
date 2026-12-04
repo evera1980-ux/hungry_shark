@@ -31,6 +31,7 @@ public enum SimRewardedAdKind: String, Sendable {
     case DOUBLE_SETTLEMENT
     case SUPPLY_DROP
     case TRIAL_SHARK
+    case GOLD_FRENZY
 }
 
 /// Production Google AdMob Rewarded Video Bridge (App Store & ATT Guideline 5.1.2 Compliant).
@@ -171,6 +172,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
         case .TRIAL_SHARK: return p.TRIAL_SHARK.cooldownSec
         case .REVIVE: return p.REVIVE.cooldownSec
         case .DOUBLE_SETTLEMENT: return p.DOUBLE_SETTLEMENT.cooldownSec
+        case .GOLD_FRENZY: return p.GOLD_FRENZY.cooldownSec
         }
     }
 
@@ -181,6 +183,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
         case .TRIAL_SHARK: return p.TRIAL_SHARK.dailyCap
         case .REVIVE: return p.REVIVE.dailyCap
         case .DOUBLE_SETTLEMENT: return p.DOUBLE_SETTLEMENT.dailyCap
+        case .GOLD_FRENZY: return p.GOLD_FRENZY.dailyCap
         }
     }
 

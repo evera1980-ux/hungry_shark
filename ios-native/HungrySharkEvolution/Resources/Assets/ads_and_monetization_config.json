@@ -82,6 +82,11 @@
       "trialInRunLevel": 5,
       "initialFrenzyDurationSec": 4.5
     },
+    "GOLD_FRENZY": {
+      "enabled": true,
+      "cooldownSec": 20,
+      "dailyCap": 6
+    },
     "INTERSTITIAL": {
       "enabled": true,
       "cooldownSec": 90,

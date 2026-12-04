@@ -5,7 +5,8 @@ export type AdPlacement =
   | 'DOUBLE_SETTLEMENT'
   | 'REVIVE'
   | 'TRIAL_SHARK'
-  | 'SUPPLY_DROP';
+  | 'SUPPLY_DROP'
+  | 'GOLD_FRENZY';
 
 export type AdFrequencyKey = AdPlacement | 'INTERSTITIAL';
 
@@ -60,6 +61,10 @@ export const AD_PLACEMENT_RULES: Record<AdFrequencyKey, AdPlacementRule> = {
   SUPPLY_DROP: {
     cooldownMs: adsConfigJson.placements.SUPPLY_DROP.cooldownSec * 1000,
     dailyCap: adsConfigJson.placements.SUPPLY_DROP.dailyCap,
+  },
+  GOLD_FRENZY: {
+    cooldownMs: adsConfigJson.placements.GOLD_FRENZY.cooldownSec * 1000,
+    dailyCap: adsConfigJson.placements.GOLD_FRENZY.dailyCap,
   },
   INTERSTITIAL: {
     cooldownMs: adsConfigJson.placements.INTERSTITIAL.cooldownSec * 1000,

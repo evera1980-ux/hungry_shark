@@ -167,12 +167,21 @@ extension ContentView {
     // MARK: - Bottom-Right 90° MOBA Skill Fan (using UI_BTN_* from icons_f5128c12.png)
     func mobaSkillFan(rawSafeTrail: CGFloat = 0.0) -> some View {
         let form = vm.activeSharkForm
-        let goldCost = GameRules.getGoldOverdriveCost(useCount: vm.goldOverdriveUseCount, generationRow: form.row)
+        let goldAvail = vm.goldOverdriveAvailability
+        let goldCost = goldAvail.coinCost
         let geneCost = GameRules.getGeneSurgeCost(level: vm.inRunLevel, useCount: vm.geneSurgeUseCount, generationRow: form.row)
         let upCoinCost = GameRules.getSharkUpgradeCoinCost(form: form, currentLevel: vm.activeUpgradeLevel)
         let upGeneCost = GameRules.getSharkUpgradeGeneCost(form: form, currentLevel: vm.activeUpgradeLevel)
         let canModifyFormal = vm.permanentProgressEligibility.allowSharkUnlockAndUpgrade
-        let canGold = vm.save.bankedCoins >= goldCost && !vm.frenzyActive
+        let canGold = goldAvail.canTriggerNow
+        let goldCostText: String? = {
+            switch goldAvail.mode {
+            case .AD_REQUIRED: return "📺 \(vm.t("hud_fan_ad"))"
+            case .AD_QUALIFIED: return "✨ \(vm.t("hud_fan_ready"))"
+            case .COIN: return nil
+            }
+        }()
+        let goldRingColor: Color = goldAvail.mode == .AD_REQUIRED ? .green : .yellow
         let canGene = vm.save.bankedGenes >= geneCost
         let canUpgrade = canModifyFormal && vm.activeUpgradeLevel < 10 && vm.save.bankedCoins >= upCoinCost && vm.save.bankedGenes >= upGeneCost
         let nextTarget = canModifyFormal ? GameRules.getNextEvolutionTarget(save: vm.save) : nil
@@ -217,10 +226,11 @@ extension ContentView {
             skillFanSatelliteButton(
                 iconKey: "UI_BTN_GOLD_FRENZY",
                 label: vm.t("hud_fan_frenzy"),
-                coinCost: goldCost,
-                ringColor: .yellow,
+                costText: goldCostText,
+                coinCost: goldAvail.mode == .COIN ? goldCost : nil,
+                ringColor: goldRingColor,
                 enabled: canGold,
-                pulse: false,
+                pulse: goldAvail.mode == .AD_QUALIFIED,
                 chargeProgress: min(1.0, CGFloat(vm.goldenMutantCharge) / CGFloat(max(1, vm.goldenMutantNeed)))
             ) {
                 vm.triggerGoldFrenzy()

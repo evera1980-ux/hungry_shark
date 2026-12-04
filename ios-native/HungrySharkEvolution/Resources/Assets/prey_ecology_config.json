@@ -57,7 +57,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-001"
     },
     {
       "tier": 1,
@@ -89,7 +91,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 40,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-002"
     },
     {
       "tier": 1,
@@ -121,7 +125,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-003"
     },
     {
       "tier": 1,
@@ -153,7 +159,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 20,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-004"
     },
     {
       "tier": 1,
@@ -185,7 +193,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-005"
     },
     {
       "tier": 1,
@@ -217,7 +227,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 3,
+      "descKey": "prey_140_desc_PREY-006"
     },
     {
       "tier": 1,
@@ -249,7 +261,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-007"
     },
     {
       "tier": 1,
@@ -281,7 +295,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-008"
     },
     {
       "tier": 1,
@@ -313,7 +329,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-009"
     },
     {
       "tier": 1,
@@ -345,7 +363,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 25,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 6,
+      "descKey": "prey_140_desc_PREY-010"
     },
     {
       "tier": 1,
@@ -377,7 +397,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-011"
     },
     {
       "tier": 1,
@@ -409,7 +431,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 10,
+      "descKey": "prey_140_desc_PREY-012"
     },
     {
       "tier": 1,
@@ -441,7 +465,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-013"
     },
     {
       "tier": 1,
@@ -473,7 +499,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-014"
     },
     {
       "tier": 1,
@@ -505,7 +533,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 18,
+      "descKey": "prey_140_desc_PREY-015"
     },
     {
       "tier": 1,
@@ -537,7 +567,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 60,
+      "descKey": "prey_140_desc_PREY-016"
     },
     {
       "tier": 1,
@@ -569,7 +601,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 180,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80,
+      "descKey": "prey_140_desc_PREY-017"
     },
     {
       "tier": 1,
@@ -601,7 +635,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 180,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 45,
+      "descKey": "prey_140_desc_PREY-018"
     },
     {
       "tier": 1,
@@ -633,7 +669,9 @@
       "realMinDepth": 2,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-019"
     },
     {
       "tier": 1,
@@ -665,7 +703,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-020"
     },
     {
       "tier": 1,
@@ -697,7 +737,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-021"
     },
     {
       "tier": 1,
@@ -729,7 +771,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-022"
     },
     {
       "tier": 1,
@@ -761,7 +805,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-023"
     },
     {
       "tier": 1,
@@ -793,7 +839,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 90,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 18,
+      "descKey": "prey_140_desc_PREY-024"
     },
     {
       "tier": 1,
@@ -825,7 +873,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 60,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-025"
     },
     {
       "tier": 1,
@@ -857,7 +907,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-026"
     },
     {
       "tier": 1,
@@ -889,7 +941,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 75,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-027"
     },
     {
       "tier": 1,
@@ -921,7 +975,9 @@
       "realMinDepth": 3,
       "realMaxDepth": 70,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-028"
     },
     {
       "tier": 1,
@@ -953,7 +1009,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 250,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-029"
     },
     {
       "tier": 1,
@@ -985,7 +1043,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 5000,
+      "descKey": "prey_140_desc_PREY-030"
     },
     {
       "tier": 1,
@@ -1017,7 +1077,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-031"
     },
     {
       "tier": 1,
@@ -1049,7 +1111,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 150,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-032"
     },
     {
       "tier": 1,
@@ -1081,7 +1145,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 60,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-033"
     },
     {
       "tier": 1,
@@ -1113,7 +1179,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 60,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-034"
     },
     {
       "tier": 1,
@@ -1145,7 +1213,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 5,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 6,
+      "descKey": "prey_140_desc_PREY-035"
     },
     {
       "tier": 1,
@@ -1177,7 +1247,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-036"
     },
     {
       "tier": 1,
@@ -1209,7 +1281,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-037"
     },
     {
       "tier": 1,
@@ -1241,7 +1315,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-038"
     },
     {
       "tier": 1,
@@ -1273,7 +1349,9 @@
       "realMinDepth": 20,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-039"
     },
     {
       "tier": 1,
@@ -1305,7 +1383,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-040"
     },
     {
       "tier": 1,
@@ -1337,7 +1417,9 @@
       "realMinDepth": 100,
       "realMaxDepth": 1000,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25000,
+      "descKey": "prey_140_desc_PREY-041"
     },
     {
       "tier": 1,
@@ -1369,7 +1451,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1000,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-042"
     },
     {
       "tier": 1,
@@ -1401,7 +1485,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 300,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 60000,
+      "descKey": "prey_140_desc_PREY-043"
     },
     {
       "tier": 1,
@@ -1433,7 +1519,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 50000,
+      "descKey": "prey_140_desc_PREY-044"
     },
     {
       "tier": 1,
@@ -1465,7 +1553,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80000,
+      "descKey": "prey_140_desc_PREY-045"
     },
     {
       "tier": 1,
@@ -1497,7 +1587,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-046"
     },
     {
       "tier": 1,
@@ -1529,7 +1621,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 30,
+      "descKey": "prey_140_desc_PREY-047"
     },
     {
       "tier": 1,
@@ -1561,7 +1655,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 45,
+      "descKey": "prey_140_desc_PREY-048"
     },
     {
       "tier": 1,
@@ -1593,7 +1689,9 @@
       "realMinDepth": 50,
       "realMaxDepth": 500,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-049"
     },
     {
       "tier": 1,
@@ -1625,7 +1723,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-050"
     },
     {
       "tier": 1,
@@ -1657,7 +1757,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "M",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-051"
     },
     {
       "tier": 1,
@@ -1689,7 +1791,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-052"
     },
     {
       "tier": 1,
@@ -1721,7 +1825,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "XS",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-053"
     },
     {
       "tier": 1,
@@ -1753,7 +1859,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-054"
     },
     {
       "tier": 1,
@@ -1785,7 +1893,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-055"
     },
     {
       "tier": 1,
@@ -1817,7 +1927,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-056"
     },
     {
       "tier": 1,
@@ -1849,7 +1961,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-057"
     },
     {
       "tier": 1,
@@ -1881,7 +1995,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-058"
     },
     {
       "tier": 1,
@@ -1913,7 +2029,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 30,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-059"
     },
     {
       "tier": 1,
@@ -1945,7 +2063,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-060"
     },
     {
       "tier": 1,
@@ -1977,7 +2097,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 600,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80,
+      "descKey": "prey_140_desc_PREY-061"
     },
     {
       "tier": 1,
@@ -2009,7 +2131,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 260,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 3000,
+      "descKey": "prey_140_desc_PREY-062"
     },
     {
       "tier": 8,
@@ -2041,7 +2165,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1000,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-063"
     },
     {
       "tier": 1,
@@ -2073,7 +2199,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-064"
     },
     {
       "tier": 1,
@@ -2105,7 +2233,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 10000,
+      "descKey": "prey_140_desc_PREY-065"
     },
     {
       "tier": 1,
@@ -2137,7 +2267,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 200,
+      "descKey": "prey_140_desc_PREY-066"
     },
     {
       "tier": 3,
@@ -2169,7 +2301,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-067"
     },
     {
       "tier": 1,
@@ -2201,7 +2335,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 50,
+      "descKey": "prey_140_desc_PREY-068"
     },
     {
       "tier": 1,
@@ -2233,7 +2369,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-069"
     },
     {
       "tier": 1,
@@ -2265,7 +2403,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-070"
     },
     {
       "tier": 1,
@@ -2297,7 +2437,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 50,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-071"
     },
     {
       "tier": 1,
@@ -2329,7 +2471,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-072"
     },
     {
       "tier": 1,
@@ -2361,7 +2505,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-073"
     },
     {
       "tier": 1,
@@ -2393,7 +2539,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 300,
+      "descKey": "prey_140_desc_PREY-074"
     },
     {
       "tier": 1,
@@ -2425,7 +2573,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-075"
     },
     {
       "tier": 1,
@@ -2457,7 +2607,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-076"
     },
     {
       "tier": 1,
@@ -2489,7 +2641,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-077"
     },
     {
       "tier": 1,
@@ -2521,7 +2675,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 200,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-078"
     },
     {
       "tier": 1,
@@ -2553,7 +2709,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1500,
       "sizeClass": "M",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-079"
     },
     {
       "tier": 1,
@@ -2585,7 +2743,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 2000,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-080"
     },
     {
       "tier": 1,
@@ -2617,7 +2777,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 2000,
       "sizeClass": "M",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-081"
     },
     {
       "tier": 1,
@@ -2649,7 +2811,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1000,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-082"
     },
     {
       "tier": 1,
@@ -2681,7 +2845,9 @@
       "realMinDepth": 500,
       "realMaxDepth": 2000,
       "sizeClass": "M",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-083"
     },
     {
       "tier": 1,
@@ -2713,7 +2879,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1000,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-084"
     },
     {
       "tier": 1,
@@ -2745,7 +2913,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1000,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-085"
     },
     {
       "tier": 1,
@@ -2777,7 +2947,9 @@
       "realMinDepth": 500,
       "realMaxDepth": 2000,
       "sizeClass": "S",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-086"
     },
     {
       "tier": 1,
@@ -2809,7 +2981,9 @@
       "realMinDepth": 200,
       "realMaxDepth": 1000,
       "sizeClass": "XS",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-087"
     },
     {
       "tier": 1,
@@ -2841,7 +3015,9 @@
       "realMinDepth": 500,
       "realMaxDepth": 2000,
       "sizeClass": "M",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 30,
+      "descKey": "prey_140_desc_PREY-088"
     },
     {
       "tier": 1,
@@ -2873,7 +3049,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 500,
       "sizeClass": "L",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-089"
     },
     {
       "tier": 10,
@@ -2905,7 +3083,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 60,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-090"
     },
     {
       "tier": 14,
@@ -2937,7 +3117,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 130,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-091"
     },
     {
       "tier": 8,
@@ -2969,7 +3151,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 75,
       "sizeClass": "L",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-092"
     },
     {
       "tier": 11,
@@ -3001,7 +3185,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 330,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-093"
     },
     {
       "tier": 8,
@@ -3033,7 +3219,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 275,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 10,
+      "descKey": "prey_140_desc_PREY-094"
     },
     {
       "tier": 11,
@@ -3065,7 +3253,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 500,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 20,
+      "descKey": "prey_140_desc_PREY-095"
     },
     {
       "tier": 15,
@@ -3097,7 +3287,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 90,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-096"
     },
     {
       "tier": 11,
@@ -3129,7 +3321,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-097"
     },
     {
       "tier": 2,
@@ -3161,7 +3355,9 @@
       "realMinDepth": 50,
       "realMaxDepth": 1000,
       "sizeClass": "L",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 500,
+      "descKey": "prey_140_desc_PREY-098"
     },
     {
       "tier": 1,
@@ -3193,7 +3389,9 @@
       "realMinDepth": 1,
       "realMaxDepth": 100,
       "sizeClass": "M",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-099"
     },
     {
       "tier": 1,
@@ -3225,7 +3423,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-100"
     },
     {
       "tier": 11,
@@ -3257,7 +3457,9 @@
       "realMinDepth": 4,
       "realMaxDepth": 100,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-101"
     },
     {
       "tier": 11,
@@ -3289,7 +3491,9 @@
       "realMinDepth": 5,
       "realMaxDepth": 100,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-102"
     },
     {
       "tier": 13,
@@ -3321,7 +3525,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 600,
       "sizeClass": "XL",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-103"
     },
     {
       "tier": 11,
@@ -3353,7 +3559,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1000,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-104"
     },
     {
       "tier": 8,
@@ -3385,7 +3593,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 500,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-105"
     },
     {
       "tier": 16,
@@ -3417,7 +3627,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XXL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-106"
     },
     {
       "tier": 16,
@@ -3449,7 +3661,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XXL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-107"
     },
     {
       "tier": 8,
@@ -3481,7 +3695,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 10,
+      "descKey": "prey_140_desc_PREY-108"
     },
     {
       "tier": 13,
@@ -3513,7 +3729,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-109"
     },
     {
       "tier": 23,
@@ -3545,7 +3763,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 450,
       "sizeClass": "XXL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-110"
     },
     {
       "tier": 24,
@@ -3577,7 +3797,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XXL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-111"
     },
     {
       "tier": 20,
@@ -3609,7 +3831,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 250,
       "sizeClass": "XXL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-112"
     },
     {
       "tier": 20,
@@ -3641,7 +3865,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 350,
       "sizeClass": "XXL",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-113"
     },
     {
       "tier": 8,
@@ -3673,7 +3899,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1000,
       "sizeClass": "XL",
-      "gaitHint": "rigid"
+      "gaitHint": "rigid",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-114"
     },
     {
       "tier": 3,
@@ -3705,7 +3933,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "L",
-      "gaitHint": "rigid"
+      "gaitHint": "rigid",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-115"
     },
     {
       "tier": 3,
@@ -3737,7 +3967,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "rigid"
+      "gaitHint": "rigid",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-116"
     },
     {
       "tier": 14,
@@ -3769,7 +4001,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 6,
+      "descKey": "prey_140_desc_PREY-117"
     },
     {
       "tier": 10,
@@ -3801,7 +4035,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 250,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 100,
+      "descKey": "prey_140_desc_PREY-118"
     },
     {
       "tier": 7,
@@ -3833,7 +4069,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-119"
     },
     {
       "tier": 18,
@@ -3865,7 +4103,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 300,
       "sizeClass": "XL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-120"
     },
     {
       "tier": 14,
@@ -3897,7 +4137,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 300,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 100,
+      "descKey": "prey_140_desc_PREY-121"
     },
     {
       "tier": 13,
@@ -3929,7 +4171,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "XL",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-127"
     },
     {
       "tier": 16,
@@ -3961,7 +4205,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "XXL",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-128"
     },
     {
       "tier": 8,
@@ -3993,7 +4239,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 100,
       "sizeClass": "XL",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-129"
     },
     {
       "tier": 7,
@@ -4025,7 +4273,9 @@
       "realMinDepth": 10,
       "realMaxDepth": 200,
       "sizeClass": "L",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-130"
     },
     {
       "tier": 29,
@@ -4057,7 +4307,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1200,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 18,
+      "descKey": "prey_140_desc_PREY-201"
     },
     {
       "tier": 28,
@@ -4089,7 +4341,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-202"
     },
     {
       "tier": 28,
@@ -4121,7 +4375,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-203"
     },
     {
       "tier": 32,
@@ -4153,7 +4409,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-204"
     },
     {
       "tier": 31,
@@ -4185,7 +4443,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 300,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-205"
     },
     {
       "tier": 24,
@@ -4217,7 +4477,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 300,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-206"
     },
     {
       "tier": 22,
@@ -4249,7 +4511,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1000,
       "sizeClass": "XXL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 20,
+      "descKey": "prey_140_desc_PREY-207"
     },
     {
       "tier": 22,
@@ -4281,7 +4545,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 1000,
       "sizeClass": "XXL",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-208"
     },
     {
       "tier": 28,
@@ -4313,7 +4579,9 @@
       "realMinDepth": 0,
       "realMaxDepth": 200,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-210"
     },
     {
       "tier": 37,
@@ -4345,7 +4613,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-301"
     },
     {
       "tier": 38,
@@ -4377,7 +4647,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-302"
     },
     {
       "tier": 39,
@@ -4409,7 +4681,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-303"
     },
     {
       "tier": 40,
@@ -4441,7 +4715,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-304"
     },
     {
       "tier": 41,
@@ -4473,7 +4749,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-305"
     },
     {
       "tier": 42,
@@ -4505,7 +4783,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 3,
+      "descKey": "prey_140_desc_PREY-306"
     },
     {
       "tier": 43,
@@ -4537,7 +4817,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-307"
     },
     {
       "tier": 44,
@@ -4569,7 +4851,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-308"
     },
     {
       "tier": 45,
@@ -4601,7 +4885,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-309"
     },
     {
       "tier": 46,
@@ -4633,7 +4919,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 6,
+      "descKey": "prey_140_desc_PREY-310"
     },
     {
       "tier": 47,
@@ -4665,7 +4953,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-311"
     },
     {
       "tier": 48,
@@ -4697,7 +4987,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 10,
+      "descKey": "prey_140_desc_PREY-312"
     },
     {
       "tier": 37,
@@ -4729,7 +5021,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-313"
     },
     {
       "tier": 38,
@@ -4761,7 +5055,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-314"
     },
     {
       "tier": 39,
@@ -4793,7 +5089,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 18,
+      "descKey": "prey_140_desc_PREY-315"
     },
     {
       "tier": 40,
@@ -4825,7 +5123,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 60,
+      "descKey": "prey_140_desc_PREY-316"
     },
     {
       "tier": 41,
@@ -4857,7 +5157,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80,
+      "descKey": "prey_140_desc_PREY-317"
     },
     {
       "tier": 42,
@@ -4889,7 +5191,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 45,
+      "descKey": "prey_140_desc_PREY-318"
     },
     {
       "tier": 43,
@@ -4921,7 +5225,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-319"
     },
     {
       "tier": 44,
@@ -4953,7 +5259,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-320"
     },
     {
       "tier": 45,
@@ -4985,7 +5293,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-321"
     },
     {
       "tier": 46,
@@ -5017,7 +5327,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-322"
     },
     {
       "tier": 47,
@@ -5049,7 +5361,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-323"
     },
     {
       "tier": 48,
@@ -5081,7 +5395,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 18,
+      "descKey": "prey_140_desc_PREY-324"
     },
     {
       "tier": 37,
@@ -5113,7 +5429,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-325"
     },
     {
       "tier": 38,
@@ -5145,7 +5463,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-326"
     },
     {
       "tier": 39,
@@ -5177,7 +5497,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-327"
     },
     {
       "tier": 40,
@@ -5209,7 +5531,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-328"
     },
     {
       "tier": 41,
@@ -5241,7 +5565,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-329"
     },
     {
       "tier": 42,
@@ -5273,7 +5599,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 5000,
+      "descKey": "prey_140_desc_PREY-330"
     },
     {
       "tier": 43,
@@ -5305,7 +5633,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-331"
     },
     {
       "tier": 44,
@@ -5337,7 +5667,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-332"
     },
     {
       "tier": 45,
@@ -5369,7 +5701,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-333"
     },
     {
       "tier": 46,
@@ -5401,7 +5735,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-334"
     },
     {
       "tier": 47,
@@ -5433,7 +5769,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 6,
+      "descKey": "prey_140_desc_PREY-335"
     },
     {
       "tier": 48,
@@ -5465,7 +5803,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-336"
     },
     {
       "tier": 37,
@@ -5497,7 +5837,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-337"
     },
     {
       "tier": 38,
@@ -5529,7 +5871,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-338"
     },
     {
       "tier": 39,
@@ -5561,7 +5905,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-339"
     },
     {
       "tier": 40,
@@ -5593,7 +5939,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 8,
+      "descKey": "prey_140_desc_PREY-340"
     },
     {
       "tier": 41,
@@ -5625,7 +5973,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25000,
+      "descKey": "prey_140_desc_PREY-341"
     },
     {
       "tier": 42,
@@ -5657,7 +6007,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-342"
     },
     {
       "tier": 43,
@@ -5689,7 +6041,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 60000,
+      "descKey": "prey_140_desc_PREY-343"
     },
     {
       "tier": 44,
@@ -5721,7 +6075,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 50000,
+      "descKey": "prey_140_desc_PREY-344"
     },
     {
       "tier": 45,
@@ -5753,7 +6109,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80000,
+      "descKey": "prey_140_desc_PREY-345"
     },
     {
       "tier": 46,
@@ -5785,7 +6143,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-346"
     },
     {
       "tier": 47,
@@ -5817,7 +6177,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 30,
+      "descKey": "prey_140_desc_PREY-347"
     },
     {
       "tier": 48,
@@ -5849,7 +6211,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 45,
+      "descKey": "prey_140_desc_PREY-348"
     },
     {
       "tier": 37,
@@ -5881,7 +6245,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-349"
     },
     {
       "tier": 38,
@@ -5913,7 +6279,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-350"
     },
     {
       "tier": 39,
@@ -5945,7 +6313,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-351"
     },
     {
       "tier": 40,
@@ -5977,7 +6347,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-352"
     },
     {
       "tier": 41,
@@ -6009,7 +6381,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-353"
     },
     {
       "tier": 42,
@@ -6041,7 +6415,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-354"
     },
     {
       "tier": 43,
@@ -6073,7 +6449,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-355"
     },
     {
       "tier": 44,
@@ -6105,7 +6483,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-356"
     },
     {
       "tier": 45,
@@ -6137,7 +6517,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-357"
     },
     {
       "tier": 46,
@@ -6169,7 +6551,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-358"
     },
     {
       "tier": 47,
@@ -6201,7 +6585,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 4,
+      "descKey": "prey_140_desc_PREY-359"
     },
     {
       "tier": 48,
@@ -6233,7 +6619,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 2,
+      "descKey": "prey_140_desc_PREY-360"
     },
     {
       "tier": 37,
@@ -6265,7 +6653,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 80,
+      "descKey": "prey_140_desc_PREY-361"
     },
     {
       "tier": 38,
@@ -6297,7 +6687,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 3000,
+      "descKey": "prey_140_desc_PREY-362"
     },
     {
       "tier": 39,
@@ -6329,7 +6721,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-363"
     },
     {
       "tier": 40,
@@ -6361,7 +6755,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-364"
     },
     {
       "tier": 41,
@@ -6393,7 +6789,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 10000,
+      "descKey": "prey_140_desc_PREY-365"
     },
     {
       "tier": 42,
@@ -6425,7 +6823,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 200,
+      "descKey": "prey_140_desc_PREY-366"
     },
     {
       "tier": 43,
@@ -6457,7 +6857,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-367"
     },
     {
       "tier": 44,
@@ -6489,7 +6891,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 50,
+      "descKey": "prey_140_desc_PREY-368"
     },
     {
       "tier": 45,
@@ -6521,7 +6925,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-369"
     },
     {
       "tier": 46,
@@ -6553,7 +6959,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-370"
     },
     {
       "tier": 47,
@@ -6585,7 +6993,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-371"
     },
     {
       "tier": 48,
@@ -6617,7 +7027,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-372"
     },
     {
       "tier": 37,
@@ -6649,7 +7061,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-373"
     },
     {
       "tier": 38,
@@ -6681,7 +7095,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 300,
+      "descKey": "prey_140_desc_PREY-374"
     },
     {
       "tier": 39,
@@ -6713,7 +7129,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-375"
     },
     {
       "tier": 40,
@@ -6745,7 +7163,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-376"
     },
     {
       "tier": 41,
@@ -6777,7 +7197,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-377"
     },
     {
       "tier": 42,
@@ -6809,7 +7231,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-378"
     },
     {
       "tier": 43,
@@ -6841,7 +7265,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-379"
     },
     {
       "tier": 44,
@@ -6873,7 +7299,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-380"
     },
     {
       "tier": 45,
@@ -6905,7 +7333,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-381"
     },
     {
       "tier": 46,
@@ -6937,7 +7367,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 25,
+      "descKey": "prey_140_desc_PREY-382"
     },
     {
       "tier": 47,
@@ -6969,7 +7401,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "elongated"
+      "gaitHint": "elongated",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-383"
     },
     {
       "tier": 48,
@@ -7001,7 +7435,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 40,
+      "descKey": "prey_140_desc_PREY-384"
     },
     {
       "tier": 37,
@@ -7033,7 +7469,9 @@
       "realMinDepth": 4000,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-385"
     },
     {
       "tier": 38,
@@ -7065,7 +7503,9 @@
       "realMinDepth": 4430,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-386"
     },
     {
       "tier": 39,
@@ -7097,7 +7537,9 @@
       "realMinDepth": 4860,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 120,
+      "descKey": "prey_140_desc_PREY-387"
     },
     {
       "tier": 40,
@@ -7129,7 +7571,9 @@
       "realMinDepth": 5290,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 30,
+      "descKey": "prey_140_desc_PREY-388"
     },
     {
       "tier": 41,
@@ -7161,7 +7605,9 @@
       "realMinDepth": 5400,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-389"
     },
     {
       "tier": 42,
@@ -7193,7 +7639,9 @@
       "realMinDepth": 5830,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-390"
     },
     {
       "tier": 43,
@@ -7225,7 +7673,9 @@
       "realMinDepth": 6260,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-391"
     },
     {
       "tier": 44,
@@ -7257,7 +7707,9 @@
       "realMinDepth": 6690,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-392"
     },
     {
       "tier": 45,
@@ -7289,7 +7741,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 15,
+      "descKey": "prey_140_desc_PREY-393"
     },
     {
       "tier": 46,
@@ -7321,7 +7775,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 10,
+      "descKey": "prey_140_desc_PREY-394"
     },
     {
       "tier": 47,
@@ -7353,7 +7809,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 20,
+      "descKey": "prey_140_desc_PREY-395"
     },
     {
       "tier": 48,
@@ -7385,7 +7843,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 12,
+      "descKey": "prey_140_desc_PREY-396"
     },
     {
       "tier": 45,
@@ -7417,7 +7877,9 @@
       "realMinDepth": 6800,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 35,
+      "descKey": "prey_140_desc_PREY-397"
     },
     {
       "tier": 46,
@@ -7449,7 +7911,9 @@
       "realMinDepth": 7230,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "shark"
+      "gaitHint": "shark",
+      "schoolingGroupSize": 500,
+      "descKey": "prey_140_desc_PREY-398"
     },
     {
       "tier": 47,
@@ -7481,7 +7945,9 @@
       "realMinDepth": 7660,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "puffer"
+      "gaitHint": "puffer",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-399"
     },
     {
       "tier": 48,
@@ -7513,7 +7979,9 @@
       "realMinDepth": 8090,
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
-      "gaitHint": "standard"
+      "gaitHint": "standard",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_PREY-400"
     },
     {
       "tier": 36,
@@ -7545,7 +8013,9 @@
       "realMinDepth": 60,
       "realMaxDepth": 11000,
       "sizeClass": "M",
-      "gaitHint": "mine"
+      "gaitHint": "mine",
+      "schoolingGroupSize": 0,
+      "descKey": "prey_140_desc_cyber_mine"
     }
   ]
 }

@@ -193,6 +193,10 @@ export interface SharkMetaSaveData {
     bestComboReached: number;
     totalTerracesShattered: number;
   };
+  /** Daily coin limit & rewarded-ad qualification for Gold Overdrive */
+  goldOverdriveCoinDateKey?: string;
+  goldOverdriveCoinCountToday?: number;
+  goldOverdriveAdQualified?: boolean;
 }
 
 export interface PermanentProgressRunContext {

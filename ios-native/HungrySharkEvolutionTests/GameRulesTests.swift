@@ -720,4 +720,261 @@ final class GameRulesTests: XCTestCase {
         XCTAssertFalse(adMgr.canShowInterstitial(totalRunsCompleted: 2))
         XCTAssertTrue(adMgr.canShowInterstitial(totalRunsCompleted: 3))
     }
+
+    func testPreyReactiveKinematicsAndTierAI() {
+        var seed = 13579
+        let detRng: () -> Double = {
+            seed = (seed * 16807) % 2147483647
+            return Double(seed - 1) / 2147483646.0
+        }
+
+        // 1. Randomized speed & 2D diagonal roaming angle
+        let samples = (0..<16).map { _ in GameRules.rollIndividualPreyKinematics(rng: detRng) }
+        let speeds = samples.map { $0.speedMultiplier }
+        XCTAssertGreaterThanOrEqual((speeds.max() ?? 0) - (speeds.min() ?? 0), 0.45)
+        XCTAssertGreaterThanOrEqual(samples.map { abs(sin($0.roamAngle)) }.max() ?? 0, 0.25)
+
+        // 2. Higher-tier prey within aggro range smoothly curves to lock on & telegraphs close strike
+        var atkVx = -60.0
+        var atkVy = 0.0
+        var atkAng = Double.pi
+        var lastAtkRes: PreyReactiveKinematicsResult?
+        for f in 0..<5 {
+            let res = GameRules.stepPreyReactiveKinematics(
+                PreyReactiveKinematicsInput(
+                    dt: 0.16,
+                    preyX: 600,
+                    preyY: 600,
+                    preyVx: atkVx,
+                    preyVy: atkVy,
+                    preyPhase: 0.5 + Double(f) * 0.4,
+                    baseSpeed: 80,
+                    behavior: .EEL_CHARGER,
+                    minDepth: 200,
+                    maxDepth: 1200,
+                    effectivePreyTier: 8,
+                    effectiveSharkBiteTier: 4,
+                    sharkX: 700,
+                    sharkY: 640,
+                    speedMultiplier: 1.1,
+                    roamAngle: atkAng,
+                    roamTurnTimer: 2.0,
+                    prevIntent: f > 0 ? .ACTIVE_ATTACK : .ROAM
+                ),
+                rng: detRng
+            )
+            atkVx = res.vx
+            atkVy = res.vy
+            atkAng = res.angle
+            lastAtkRes = res
+        }
+        XCTAssertEqual(lastAtkRes?.intent, .ACTIVE_ATTACK)
+        XCTAssertGreaterThan(atkVx, 0)
+        XCTAssertGreaterThan(atkVy, 0)
+        XCTAssertGreaterThan(lastAtkRes?.telegraphTimer ?? 0, 0)
+
+        // 3. Boost Armor-Crush threat (ΔT <= 3) switches to smooth EVADE_DODGE while ΔT >= 4 continues ACTIVE_ATTACK
+        var evaVx = -40.0
+        var evaVy = 0.0
+        var evaAng = Double.pi
+        var evaSign = 1.0
+        var evaBurst = 0.0
+        var evaSigns: [Double] = []
+        var lastCrushRes: PreyReactiveKinematicsResult?
+        for f in 0..<6 {
+            let res = GameRules.stepPreyReactiveKinematics(
+                PreyReactiveKinematicsInput(
+                    dt: 0.16,
+                    preyX: 600,
+                    preyY: 500,
+                    preyVx: evaVx,
+                    preyVy: evaVy,
+                    preyPhase: 0.4 + Double(f) * 0.5,
+                    baseSpeed: 80,
+                    behavior: .SCHOOL_FLEE,
+                    minDepth: 100,
+                    maxDepth: 1200,
+                    effectivePreyTier: 6,
+                    effectiveSharkBiteTier: 4,
+                    sharkX: 760,
+                    sharkY: 500,
+                    sharkVx: -220,
+                    sharkVy: 0,
+                    isBoosting: true,
+                    roamAngle: evaAng,
+                    evadeJukeSign: evaSign,
+                    evadeBurstTimer: evaBurst,
+                    prevIntent: f > 0 ? .EVADE_DODGE : .ROAM
+                ),
+                rng: detRng
+            )
+            evaVx = res.vx
+            evaVy = res.vy
+            evaAng = res.angle
+            evaSign = res.evadeJukeSign
+            evaBurst = res.evadeBurstTimer
+            lastCrushRes = res
+            if f >= 1 && abs(evaVy) > 5.0 {
+                evaSigns.append(evaVy >= 0 ? 1.0 : -1.0)
+            }
+        }
+        XCTAssertEqual(lastCrushRes?.intent, .EVADE_DODGE)
+        XCTAssertGreaterThan(evaBurst, 0)
+        XCTAssertLessThan(evaVx, 0)
+        XCTAssertGreaterThan(abs(evaVy), 15.0)
+        XCTAssertTrue(evaSigns.allSatisfy { $0 == evaSigns.first }, "Evading trajectory must not flip vy sign frame-to-frame")
+
+        let orientHold = GameRules.computeSmoothedPreyVisualOrientation(
+            curFacingDir: 1.0,
+            curPitch: 0.1,
+            vx: -4.0,
+            vy: -90.0,
+            motionZoom: 1.0,
+            dt: 0.016
+        )
+        XCTAssertEqual(orientHold.visualFacingDir, 1.0, "Near-vertical minor vx crossing must hold visualFacingDir via deadzone")
+
+        let deadlyAttackRes = GameRules.stepPreyReactiveKinematics(
+            PreyReactiveKinematicsInput(
+                dt: 0.16,
+                preyX: 600,
+                preyY: 500,
+                preyVx: -40,
+                preyVy: 0,
+                preyPhase: 0.4,
+                baseSpeed: 80,
+                behavior: .HEAVY_CRUISER,
+                minDepth: 100,
+                maxDepth: 1200,
+                effectivePreyTier: 10,
+                effectiveSharkBiteTier: 4,
+                sharkX: 760,
+                sharkY: 500,
+                isBoosting: true
+            ),
+            rng: detRng
+        )
+        XCTAssertEqual(deadlyAttackRes.intent, .ACTIVE_ATTACK)
+
+        // 4. Giant-shark camera zoom speed compensation prevents zoomed-out prey from freezing
+        XCTAssertEqual(GameRules.computePreyMotionZoomScaleFromInvZoom(1.0), 1.0, accuracy: 0.001)
+        let zoomedRoam = GameRules.stepPreyReactiveKinematics(
+            PreyReactiveKinematicsInput(
+                dt: 1.0,
+                preyX: 500,
+                preyY: 8000,
+                preyVx: 300,
+                preyVy: 0,
+                preyPhase: 1.0,
+                baseSpeed: 100,
+                behavior: .HEAVY_CRUISER,
+                minDepth: 6000,
+                maxDepth: 12000,
+                effectivePreyTier: 40,
+                effectiveSharkBiteTier: 40,
+                sharkX: 5000,
+                sharkY: 8000,
+                invZoom: 1.0 / 0.22,
+                speedMultiplier: 1.0,
+                roamAngle: 0.0,
+                roamTurnTimer: 2.0
+            ),
+            rng: detRng
+        )
+        XCTAssertGreaterThan(hypot(zoomedRoam.vx, zoomedRoam.vy), 250.0)
+    }
+
+    func testGoldOverdriveDailyCoinLimitAndAdQualification() {
+        var save = SharkMetaSaveData.createDefault()
+        save.bankedCoins = 500
+
+        let firstAvail = GameRules.getGoldOverdriveAvailability(
+            save: save,
+            useCount: 0,
+            generationRow: 0,
+            todayDateKey: "2026-12-04",
+            isFrenzyActive: false
+        )
+        XCTAssertEqual(firstAvail.mode, .COIN)
+        XCTAssertEqual(firstAvail.remainingCoinUsesToday, 1)
+        XCTAssertTrue(firstAvail.canTriggerNow)
+
+        save = GameRules.consumeGoldOverdriveActivation(
+            save: save,
+            mode: firstAvail.mode,
+            coinCost: firstAvail.coinCost,
+            todayDateKey: "2026-12-04"
+        )
+        XCTAssertEqual(save.bankedCoins, 500 - firstAvail.coinCost)
+        XCTAssertEqual(save.goldOverdriveCoinDateKey, "2026-12-04")
+        XCTAssertEqual(save.goldOverdriveCoinCountToday, 1)
+
+        let secondAvail = GameRules.getGoldOverdriveAvailability(
+            save: save,
+            useCount: 1,
+            generationRow: 0,
+            todayDateKey: "2026-12-04",
+            isFrenzyActive: false
+        )
+        XCTAssertEqual(secondAvail.mode, .AD_REQUIRED)
+        XCTAssertTrue(secondAvail.requiresAd)
+        XCTAssertEqual(secondAvail.remainingCoinUsesToday, 0)
+        XCTAssertTrue(secondAvail.canTriggerNow)
+
+        var qualifiedSave = save
+        qualifiedSave.goldOverdriveAdQualified = true
+        let qualifiedAvail = GameRules.getGoldOverdriveAvailability(
+            save: qualifiedSave,
+            useCount: 1,
+            generationRow: 0,
+            todayDateKey: "2026-12-04",
+            isFrenzyActive: false
+        )
+        XCTAssertEqual(qualifiedAvail.mode, .AD_QUALIFIED)
+        XCTAssertTrue(qualifiedAvail.canTriggerNow)
+
+        let afterAdUse = GameRules.consumeGoldOverdriveActivation(
+            save: qualifiedSave,
+            mode: .AD_QUALIFIED,
+            coinCost: 0,
+            todayDateKey: "2026-12-04"
+        )
+        XCTAssertEqual(afterAdUse.goldOverdriveAdQualified, false)
+        XCTAssertEqual(afterAdUse.bankedCoins, save.bankedCoins)
+
+        let nextDayAvail = GameRules.getGoldOverdriveAvailability(
+            save: afterAdUse,
+            useCount: 0,
+            generationRow: 0,
+            todayDateKey: "2026-12-05",
+            isFrenzyActive: false
+        )
+        XCTAssertEqual(nextDayAvail.mode, .COIN)
+        XCTAssertEqual(nextDayAvail.remainingCoinUsesToday, 1)
+    }
+
+    func testPreySchoolingGroupSizeAndDescriptionsParity() {
+        let preyTiers = GameConfigGenerated.preyTiers
+        XCTAssertEqual(preyTiers.count, 235)
+        var byId: [String: PreyTierConfig] = [:]
+        for p in preyTiers {
+            byId[p.id] = p
+            XCTAssertGreaterThanOrEqual(p.schoolingGroupSize, 0)
+            XCTAssertFalse(p.descKey.isEmpty)
+            let zh = GameConfigGenerated.i18nZh[p.descKey] ?? ""
+            let en = GameConfigGenerated.i18nEn[p.descKey] ?? ""
+            XCTAssertFalse(zh.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            XCTAssertFalse(en.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+
+        for n in 1...100 {
+            let srcId = String(format: "PREY-%03d", n)
+            let mutId = "PREY-\(300 + n)"
+            guard let src = byId[srcId], let mut = byId[mutId] else {
+                XCTFail("Missing pair \(srcId) <-> \(mutId)")
+                continue
+            }
+            XCTAssertEqual(mut.schoolingGroupSize, src.schoolingGroupSize)
+        }
+    }
 }

@@ -5,8 +5,10 @@ import {
   computeEvolvedSharkStats,
   ECONOMY_PREDATION_CONFIG,
   getGeneSurgeCost,
-  getGoldOverdriveCost,
+  getGoldOverdriveAvailability,
+  GoldOverdriveMode,
   getXpRequiredForLevel,
+  rollIndividualPreyKinematics,
 } from '../rules';
 import {
   evaluateSharkUnlock,
@@ -144,6 +146,7 @@ export interface HudStateSnapshot {
   trialActive: boolean;
   activeSynergy: FactionId | null;
   goldOverdriveCost: number;
+  goldOverdriveMode: GoldOverdriveMode;
   geneSurgeCost: number;
   comboCount: number;
   comboMultiplier: number;
@@ -358,7 +361,8 @@ export function createInitialHudState(initialSave: SharkMetaSaveData): HudStateS
     frenzyTimer: 0,
     trialActive: false,
     activeSynergy: null,
-    goldOverdriveCost: getGoldOverdriveCost(0, activeForm.row),
+    goldOverdriveCost: getGoldOverdriveAvailability(initialSave, 0, activeForm.row).coinCost,
+    goldOverdriveMode: getGoldOverdriveAvailability(initialSave, 0, activeForm.row).mode,
     geneSurgeCost: getGeneSurgeCost(1, 0, activeForm.row),
     comboCount: 0,
     comboMultiplier: 1.0,
@@ -633,17 +637,29 @@ export function createPreyEntityForSim(
   }
 
   const moveDir = Math.random() < 0.5 ? -1 : 1;
+  const kinematics = rollIndividualPreyKinematics(Math.random, moveDir);
+  const initialSpeed = chosenTier.baseSpeed * kinematics.speedMultiplier;
   return {
     uid: sim.nextPreyUid++,
     config: chosenTier,
     x,
     y,
-    vx: moveDir * chosenTier.baseSpeed,
-    vy: (Math.random() - 0.5) * 20,
-    angle: moveDir > 0 ? 0 : Math.PI,
+    vx: Math.cos(kinematics.roamAngle) * initialSpeed,
+    vy: Math.sin(kinematics.roamAngle) * initialSpeed,
+    angle: kinematics.roamAngle,
     phase: Math.random() * Math.PI * 2,
     telegraphTimer: 0,
     isInflated: false,
     devoured: false,
+    speedMultiplier: kinematics.speedMultiplier,
+    roamAngle: kinematics.roamAngle,
+    roamTurnTimer: kinematics.roamTurnTimer,
+    burstCadenceFreq: kinematics.burstCadenceFreq,
+    evadeJukeSign: kinematics.evadeJukeSign,
+    attackCooldownTimer: 0,
+    evadeBurstTimer: 0,
+    reactiveIntent: 'ROAM',
+    visualFacingDir: Math.cos(kinematics.roamAngle) >= 0 ? 1 : -1,
+    visualPitch: Math.max(-0.36, Math.min(0.36, Math.sin(kinematics.roamAngle) * 0.32)),
   };
 }

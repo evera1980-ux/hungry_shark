@@ -69,9 +69,6 @@ public final class OceanGameScene: SKScene {
         var armorHp: Int
         var mutation: PreyMutationVariant
         var inflateRatio: Double
-        var cruiseDepthCenter: Double
-        let cruiseAmpY: Double
-        let cruiseFreq: Double
         var speedMultiplier: Double
         var roamAngle: Double
         var roamTurnTimer: Double
@@ -79,35 +76,51 @@ public final class OceanGameScene: SKScene {
         var evadeJukeSign: Double
         var attackCooldownTimer: Double = 0.0
         var evadeBurstTimer: Double = 0.0
+        var telegraphTimer: Double = 0.0
+        var reactiveIntent: PreyReactiveIntent = .ROAM
+        var visualFacingDir: Double
+        var visualPitch: Double = 0.0
         var lastWarpTime: TimeInterval = 0
         var offScreenTimer: Double = 0.0
         var isDevoured: Bool = false
+        var isNemesis: Bool = false
+        var nemesisState: NemesisPursuitState = .NONE
+        var nemesisEffectiveTier: Int? = nil
+        var nemesisPursuitTimer: Double = 0.0
+        var nemesisOffScreenTimer: Double = 0.0
+        var nemesisHasEnteredScreen: Bool = false
+        var nemesisBulletTimeTriggered: Bool = false
 
-        init(config: PreyTierConfig, node: SKSpriteNode, x: Double, y: Double, vx: Double, vy: Double, mutation: PreyMutationVariant) {
+        init(
+            config: PreyTierConfig,
+            node: SKSpriteNode,
+            x: Double,
+            y: Double,
+            vx: Double,
+            vy: Double,
+            mutation: PreyMutationVariant,
+            motionZoom: Double = 1.0
+        ) {
             self.config = config
             self.node = node
             self.x = x
             self.y = y
-            let speedMult = Double.random(in: 0.58...1.52)
-            let baseHoriz = vx >= 0 ? 0.0 : Double.pi
-            let pitchOffset = Double.random(in: -0.78...0.78)
-            let initialAngle = atan2(sin(baseHoriz + pitchOffset), cos(baseHoriz + pitchOffset))
-            let initialSpeed = config.baseSpeed * speedMult
-            self.vx = cos(initialAngle) * initialSpeed
-            self.vy = sin(initialAngle) * initialSpeed
+            let kin = GameRules.rollIndividualPreyKinematics(preferredHorizontalDir: vx >= 0 ? 1.0 : -1.0)
+            let initialSpeed = config.baseSpeed * kin.speedMultiplier * max(1.0, motionZoom)
+            self.vx = cos(kin.roamAngle) * initialSpeed
+            self.vy = sin(kin.roamAngle) * initialSpeed
+            self.visualFacingDir = self.vx >= 0 ? 1.0 : -1.0
+            self.visualPitch = max(-0.36, min(0.36, sin(kin.roamAngle) * 0.32))
             self.phase = Double.random(in: 0...(Double.pi * 2))
             self.stateTimer = Double.random(in: 0...4.0)
             self.armorHp = GameRules.getRequiredArmorHits(prey: config, mutationVariant: mutation)
             self.mutation = mutation
             self.inflateRatio = 0.0
-            self.cruiseDepthCenter = max(config.minDepth + 35.0, min(config.maxDepth - 35.0, y))
-            self.cruiseAmpY = Double.random(in: 12.0...26.0)
-            self.cruiseFreq = Double.random(in: 0.36...0.68)
-            self.speedMultiplier = speedMult
-            self.roamAngle = initialAngle
-            self.roamTurnTimer = Double.random(in: 1.2...3.8)
-            self.burstCadenceFreq = Double.random(in: 0.48...1.36)
-            self.evadeJukeSign = Bool.random() ? 1.0 : -1.0
+            self.speedMultiplier = kin.speedMultiplier
+            self.roamAngle = kin.roamAngle
+            self.roamTurnTimer = kin.roamTurnTimer
+            self.burstCadenceFreq = kin.burstCadenceFreq
+            self.evadeJukeSign = kin.evadeJukeSign
         }
     }
 
@@ -228,6 +241,11 @@ public final class OceanGameScene: SKScene {
     var activePickups: [ActivePickup] = []
     var activeFloatTexts: [ActiveFloatText] = []
     var preySpawnTimer: Double = 0.0
+    var nemesisThreatHeat: Double = 0.0
+    var nemesisSameLayerDwellSec: Double = 0.0
+    var nemesisCurrentLayerIndex: Int = 0
+    var nemesisCooldownTimer: Double = 0.0
+    var nemesisBulletTimeTimer: Double = 0.0
     var maxActivePreys: Int {
         DomainConfigs.preyEcology.spawnerRules.maxActivePreys
     }
@@ -332,6 +350,11 @@ public final class OceanGameScene: SKScene {
         breachedTerraceOrder.removeAll()
         shallowDepletionTimer = 0.0
         vm.deepDivePromptMeters = nil
+        nemesisThreatHeat = 0.0
+        nemesisSameLayerDwellSec = 0.0
+        nemesisCurrentLayerIndex = 0
+        nemesisCooldownTimer = 0.0
+        nemesisBulletTimeTimer = 0.0
 
         let initDepthM = Int(GameRules.worldYToMeterDepth(sharkY).rounded())
         vm.depthMeters = initDepthM
@@ -402,6 +425,11 @@ public final class OceanGameScene: SKScene {
                 cameraY = sharkY
                 invulnTimer = max(invulnTimer, DomainConfigs.adsAndMonetization.placements.REVIVE.invulnDurationSec)
                 vm.pendingSkillInvulnSec = 0.0
+                nemesisBulletTimeTimer = 0.0
+                nemesisThreatHeat = 0.0
+                for prey in activePreys where prey.isNemesis {
+                    prey.nemesisState = .DISENGAGING
+                }
                 vm.resetInputState()
                 spawnFloatingText(
                     x: sharkX,
@@ -603,10 +631,17 @@ public final class OceanGameScene: SKScene {
         }
         let transition = GameRules.computeParallaxBiomeTransitionState(depthMeters: smoothedDepthRefY)
 
+        if nemesisBulletTimeTimer > 0.0 {
+            nemesisBulletTimeTimer = max(0.0, nemesisBulletTimeTimer - dt)
+        }
+        let simDt = nemesisBulletTimeTimer > 0.0
+            ? dt * DomainConfigs.economyPredation.nemesisPursuit.bulletTime.timeScale
+            : dt
+
         renderParallaxBackground(viewW: viewW, viewH: viewH, bgScales: bgScales, transition: transition, zoom: renderZoom)
-        stepAndRenderAmbientBubbles(viewW: viewW, viewH: viewH, bgScales: bgScales, transition: transition, dt: dt)
-        stepAndRenderPreys(viewW: viewW, viewH: viewH, stats: stats, renderZoom: renderZoom, dt: dt, currentTime: currentTime)
-        stepAndRenderDevourFX(viewW: viewW, viewH: viewH, stats: stats, renderZoom: renderZoom, dt: dt)
+        stepAndRenderAmbientBubbles(viewW: viewW, viewH: viewH, bgScales: bgScales, transition: transition, dt: simDt)
+        stepAndRenderPreys(viewW: viewW, viewH: viewH, stats: stats, renderZoom: renderZoom, dt: simDt, currentTime: currentTime)
+        stepAndRenderDevourFX(viewW: viewW, viewH: viewH, stats: stats, renderZoom: renderZoom, dt: simDt)
         renderPlayerShark(viewW: viewW, viewH: viewH, stats: stats, renderZoom: renderZoom)
     }
 

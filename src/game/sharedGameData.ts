@@ -109,6 +109,8 @@ export interface SharedPreyTierConfig {
   coinValue: number;
   damageOnFail: number;
   behavior: PreyBehavior;
+  schoolingGroupSize: number;
+  descKey: string;
   primaryColorHex: string;
   secondaryColorHex: string;
   glowColorHex: string;
@@ -240,6 +242,8 @@ export function buildSharedGameData(): SharedGameDataPayload {
       coinValue: p.coinValue,
       damageOnFail: sanitizeFiniteNumber(p.damageOnFail, 0),
       behavior: p.behavior,
+      schoolingGroupSize: Math.max(0, Math.round(p.schoolingGroupSize ?? 0)),
+      descKey: p.descKey ?? `prey_140_desc_${p.id}`,
       primaryColorHex: p.primaryColor,
       secondaryColorHex: p.secondaryColor,
       glowColorHex: p.glowColor,

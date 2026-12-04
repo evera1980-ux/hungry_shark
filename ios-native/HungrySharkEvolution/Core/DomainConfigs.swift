@@ -339,6 +339,8 @@ public struct HuntingHeatTiersConfig: Decodable, Sendable {
 
 public struct GoldOverdriveSkillConfig: Decodable, Sendable {
     public let blockWhileFrenzy: Bool
+    public let dailyCoinLimit: Int
+    public let requireAdAfterDailyCoinLimit: Bool
     public let baseCost: Double
     public let useLinear: Double
     public let useQuad: Double
@@ -514,6 +516,12 @@ public struct TrialSharkAdConfig: Decodable, Sendable {
     public let initialFrenzyDurationSec: Double
 }
 
+public struct GoldFrenzyAdConfig: Decodable, Sendable {
+    public let enabled: Bool
+    public let cooldownSec: Double
+    public let dailyCap: Int
+}
+
 public struct InterstitialAdConfig: Decodable, Sendable {
     public let enabled: Bool
     public let cooldownSec: Double
@@ -526,6 +534,7 @@ public struct AdPlacementsConfig: Decodable, Sendable {
     public let SUPPLY_DROP: SupplyDropAdConfig
     public let REVIVE: ReviveAdConfig
     public let TRIAL_SHARK: TrialSharkAdConfig
+    public let GOLD_FRENZY: GoldFrenzyAdConfig
     public let INTERSTITIAL: InterstitialAdConfig
 }
 

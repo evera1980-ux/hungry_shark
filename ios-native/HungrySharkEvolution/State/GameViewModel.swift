@@ -662,13 +662,34 @@ public final class GameViewModel: ObservableObject {
     }
 
     // MARK: - In-Run Skills & Upgrades
+    public var goldOverdriveAvailability: GameRules.GoldOverdriveAvailability {
+        GameRules.getGoldOverdriveAvailability(
+            save: save,
+            useCount: goldOverdriveUseCount,
+            generationRow: activeSharkForm.row,
+            isFrenzyActive: frenzyActive
+        )
+    }
+
     public func triggerGoldFrenzy() {
         flushPendingSaveMutations(persistToDisk: false)
-        let form = activeSharkForm
         let skillCfg = DomainConfigs.economyPredation.activeSkills.goldOverdrive
-        let cost = GameRules.getGoldOverdriveCost(useCount: goldOverdriveUseCount, generationRow: form.row)
-        guard save.bankedCoins >= cost, (!frenzyActive || !skillCfg.blockWhileFrenzy) else { return }
-        save.bankedCoins -= cost
+        guard !frenzyActive || !skillCfg.blockWhileFrenzy else { return }
+        let avail = goldOverdriveAvailability
+        if avail.mode == .AD_REQUIRED {
+            showRewardedAd(kind: .GOLD_FRENZY)
+            return
+        }
+        guard avail.canTriggerNow else { return }
+        save = GameRules.consumeGoldOverdriveActivation(
+            save: save,
+            mode: avail.mode,
+            coinCost: avail.coinCost
+        )
+        activateGoldOverdriveFrenzy(skillCfg: skillCfg)
+    }
+
+    private func activateGoldOverdriveFrenzy(skillCfg: GoldOverdriveSkillConfig) {
         goldOverdriveUseCount += 1
         recordRetentionDelta(RunRetentionDelta(
             frenziesTriggeredDelta: 1,
@@ -943,6 +964,20 @@ public final class GameViewModel: ObservableObject {
         case .TRIAL_SHARK:
             let showcase = nextShowcaseSharkForm
             startNewRun(trialSharkId: showcase.id)
+        case .GOLD_FRENZY:
+            flushPendingSaveMutations(persistToDisk: false)
+            let skillCfg = DomainConfigs.economyPredation.activeSkills.goldOverdrive
+            save.goldOverdriveAdQualified = true
+            if !frenzyActive || !skillCfg.blockWhileFrenzy {
+                save = GameRules.consumeGoldOverdriveActivation(
+                    save: save,
+                    mode: .AD_QUALIFIED,
+                    coinCost: 0
+                )
+                activateGoldOverdriveFrenzy(skillCfg: skillCfg)
+            } else {
+                persistSave()
+            }
         }
         playSuccessSound()
     }

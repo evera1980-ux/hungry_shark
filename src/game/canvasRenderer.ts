@@ -1,5 +1,7 @@
 import { PreyTierConfig } from './config';
 import {
+  computePreyMotionZoomScaleFromInvZoom,
+  computeSmoothedPreyVisualOrientation,
   getEffectivePreyTier,
   getEffectiveSharkBiteTierAgainstPrey,
   getPreyRelativeVisualScale,
@@ -268,7 +270,7 @@ function drawNaturalAspectFrame(
   );
 }
 
-export type SpriteTintVariant = 'NONE' | 'GOLD' | 'ABYSS' | 'FLASH' | 'LOCKED';
+export type SpriteTintVariant = 'NONE' | 'GOLD' | 'ABYSS' | 'FLASH' | 'LOCKED' | 'AGGRO';
 
 const MAX_TINTED_FRAME_CACHE_ENTRIES = 24;
 const tintedFrameCache = new Map<
@@ -334,6 +336,8 @@ export function getPrebakedTintedFrame(
     oCtx.filter = 'hue-rotate(255deg) saturate(1.6) contrast(1.1)';
   } else if (variant === 'LOCKED') {
     oCtx.filter = 'brightness(0.55) saturate(0.35) contrast(1.1)';
+  } else if (variant === 'AGGRO') {
+    oCtx.filter = 'sepia(0.85) saturate(4.4) hue-rotate(-36deg) brightness(1.16)';
   }
   oCtx.drawImage(frame, 0, 0);
   oCtx.filter = 'none';
@@ -596,6 +600,8 @@ export interface PreyEntity {
   attackCooldownTimer?: number;
   evadeBurstTimer?: number;
   reactiveIntent?: PreyReactiveIntent;
+  visualFacingDir?: number;
+  visualPitch?: number;
 }
 
 /**
@@ -611,7 +617,8 @@ export function drawPreyEntity(
   relativePreyScale: number = 1.0,
   sharkScale: number = 1.0,
   canEatMines: boolean = false,
-  realBodyLengthM: number = 1.5
+  realBodyLengthM: number = 1.5,
+  cameraZoom: number = 1.0
 ): void {
   const {
     config,
@@ -621,11 +628,15 @@ export function drawPreyEntity(
     vy,
     angle,
     phase,
+    telegraphTimer = 0,
     isInflated,
     mutationVariant = 'NONE',
     isNemesis = false,
     nemesisState = 'NONE',
     nemesisEffectiveTier,
+    reactiveIntent,
+    visualFacingDir,
+    visualPitch,
   } = prey;
   const effectiveTier = getEffectivePreyTier(
     config,
@@ -712,40 +723,56 @@ export function drawPreyEntity(
   // and dangerous predators/hazards are >= 118% of shark size.
   const gait = getPreySwimGait(config);
 
-  // Upright swimming orientation: flip horizontally when moving left, and tilt along vertical trajectory
-  // without ever flipping upside-down
+  // Upright swimming orientation: smoothed pitch & flip deadzone hysteresis prevent vertical/mirror jitter
+  const motionZoom = computePreyMotionZoomScaleFromInvZoom(
+    1 / Math.max(0.14, cameraZoom)
+  );
+  const smoothedOrient =
+    typeof visualFacingDir === 'number' && typeof visualPitch === 'number'
+      ? { visualFacingDir, visualPitch }
+      : computeSmoothedPreyVisualOrientation(
+          undefined,
+          undefined,
+          vx,
+          vy,
+          angle,
+          motionZoom,
+          0
+        );
   if (config.behavior !== 'DRIFT_SWARM' && config.behavior !== 'MINE_HAZARD') {
-    const facingLeft =
-      vx < -0.5 || (Math.abs(vx) <= 0.5 && Math.cos(angle) < 0);
-    if (facingLeft) {
+    if (smoothedOrient.visualFacingDir < 0) {
       ctx.scale(-1, 1);
     }
-    const pitch = Math.max(
-      -0.46,
-      Math.min(0.46, Math.atan2(vy, Math.abs(vx) + 18) * 0.68)
-    );
-    ctx.rotate(pitch);
+    ctx.rotate(smoothedOrient.visualPitch);
   }
 
   // Species-specific whole-body secondary motion coupled with spinal slice undulation
   const speedMag = Math.hypot(vx, vy);
   const speedRatio = Math.max(
     0.72,
-    Math.min(1.22, speedMag / Math.max(25, config.baseSpeed))
+    Math.min(1.22, speedMag / (Math.max(25, config.baseSpeed) * motionZoom))
   );
   const preyTurnBend =
     gait === 'RIGID_PROPULSION'
       ? 0
-      : Math.max(-0.35, Math.min(0.35, (vy / Math.max(45, speedMag)) * 0.32));
+      : Math.max(-0.24, Math.min(0.24, smoothedOrient.visualPitch * 0.52));
   const swimPhase = phase * 2.55;
   const swimRock =
     gait === 'RIGID_PROPULSION'
       ? Math.sin(swimPhase * 0.55) * 0.022
       : Math.sin(swimPhase) * 0.012;
   ctx.rotate(swimRock);
+  if (reactiveIntent === 'ACTIVE_ATTACK' && !isInflated) {
+    const lungeStretch = telegraphTimer > 0 ? 1.09 : 1.05;
+    ctx.scale(lungeStretch, 1 / Math.sqrt(lungeStretch));
+  }
 
+  const telegraphFlashActive =
+    telegraphTimer > 0 && !isNemesis && !frenzyActive && Math.sin(phase * 10) > 0;
   const tintVariant: SpriteTintVariant =
-    frenzyActive || mutationVariant === 'GOLDEN_MUTANT'
+    telegraphFlashActive
+      ? 'AGGRO'
+      : frenzyActive || mutationVariant === 'GOLDEN_MUTANT'
       ? 'GOLD'
       : mutationVariant === 'ABYSS_BEHEMOTH'
       ? 'ABYSS'

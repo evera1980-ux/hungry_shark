@@ -1,31 +1,24 @@
-# CLAUDE.md — AI 协同开发入口指引
+# CLAUDE.md — AI 协同开发入口
 
-本仓库采用统一的 AI 辅助协同开发规范与“代码-文档强制同步机制”。
+改动前先读 [`AGENTS.md`](./AGENTS.md) 与 [`docs/00-AI_CONSTRAINTS.md`](./docs/00-AI_CONSTRAINTS.md)。所有核心数值唯一真源位于 [`shared/configs/`](./shared/configs/)（7 域 JSON），禁止在业务代码硬编码；改动代码后须同步对应 `docs/` 文档。
 
-在执行任何代码阅读、重构、功能开发或数值调整前，请**务必先阅读以下文件**：
+## 文档速查
 
-1. **[`AGENTS.md`](./AGENTS.md)** —— 顶层 AI 协同红线与《代码 ⇄ 文档强制同步映射表》
-2. **[`docs/00-AI_CONSTRAINTS.md`](./docs/00-AI_CONSTRAINTS.md)** —— AI 修改代码前后的强制检查清单与文档防过期契约
-3. **[`docs/01-ARCHITECTURE.md`](./docs/01-ARCHITECTURE.md)** —— 项目架构、目录职责与 60FPS 零 GC 循环说明
-4. **[`docs/02-DESIGN_SPEC.md`](./docs/02-DESIGN_SPEC.md)** —— 视觉渲染、HUD 规范与移动端多点触控规范
-5. **[`docs/03-GAME_BALANCE_AND_NUMERICAL_DESIGN.md`](./docs/03-GAME_BALANCE_AND_NUMERICAL_DESIGN.md)** —— 完整数值策划案（等级 `Lv`、咬合阶位 `T`、48 阶进化矩阵、猎物体型算法、鱼类深度分布）
-6. **[`docs/04-COLLABORATION_AND_DEPLOYMENT.md`](./docs/04-COLLABORATION_AND_DEPLOYMENT.md)** —— 多人 Git 协作、自动化测试与 Vercel 部署指南
-7. **[`docs/05-CROSS_PLATFORM_MOBILE_PORTING_GUIDE.md`](./docs/05-CROSS_PLATFORM_MOBILE_PORTING_GUIDE.md)** —— 移动端与跨平台原生移植避坑指南
-8. **[`docs/06-PREY_DATABASE_140.md`](./docs/06-PREY_DATABASE_140.md)** —— 140 种统一猎物数据库与 Nano Banana `@3x` 透明资产进度看板
+- [`docs/01-ARCHITECTURE.md`](./docs/01-ARCHITECTURE.md) — 技术栈、文件树、60FPS 主循环与存档 Schema
+- [`docs/02-DESIGN_SPEC.md`](./docs/02-DESIGN_SPEC.md) — 渲染管线、UI/HUD、多指触控与自适应音频
+- [`docs/03-GAME_BALANCE_AND_NUMERICAL_DESIGN.md`](./docs/03-GAME_BALANCE_AND_NUMERICAL_DESIGN.md) — 配置表映射、核心公式、`Lv/T`、体长比与生态/AI 规则
+- [`docs/04-COLLABORATION_AND_DEPLOYMENT.md`](./docs/04-COLLABORATION_AND_DEPLOYMENT.md) — 常用命令、测试守门、Vercel 与 iOS 同步
+- [`docs/05-CROSS_PLATFORM_MOBILE_PORTING_GUIDE.md`](./docs/05-CROSS_PLATFORM_MOBILE_PORTING_GUIDE.md) — Web ↔ iOS 跨端移植规范与必检表
+- [`docs/06-PREY_DATABASE_140.md`](./docs/06-PREY_DATABASE_140.md) — 235 项猎物配置源与 `@3x.webp` 状态
+- [`docs/07-REVIEW_AND_ACTION_PLAN.md`](./docs/07-REVIEW_AND_ACTION_PLAN.md) / [`docs/08-IOS_SWIFT_REVIEW_AND_ACTION_PLAN.md`](./docs/08-IOS_SWIFT_REVIEW_AND_ACTION_PLAN.md) — Web & iOS Review 状态与待办
+- [`docs/09-P2_1_RETENTION_MONETIZATION_PLAN.md`](./docs/09-P2_1_RETENTION_MONETIZATION_PLAN.md) — P2-1 留存/商业化待开发计划
+- [`docs/ECONOMY_BALANCE_IMPLEMENTATION_REPORT.md`](./docs/ECONOMY_BALANCE_IMPLEMENTATION_REPORT.md) — 配置表驱动经济与 `[ECON-AUDIT]` 摘要
 
----
-
-### 快捷验证命令
+## 常用验证命令
 
 ```bash
-# 1. 运行核心数值与规则单元测试
+npm run sync:ios
 npx tsx --test src/game/rules.test.ts
-
-# 2. 运行 TypeScript 静态类型检查
 npm run lint
-
-# 3. 验证生产环境打包（Vercel 构建预检）
 npm run build
 ```
-
-> **重要提醒**：只要你修改了任何业务逻辑、UI 交互或数值参数，**必须在本次任务结束前同步修改 `docs/` 下对应的 `.md` 文档**，绝不允许只改代码不改文档！

@@ -22,6 +22,9 @@ export interface Prey140RawRecord {
   bodyLengthCm: number;
   sizeClass: Prey140SizeClass;
   baseSpeed: number;
+  /** Real-world schooling group size (0 = solitary, n = typical group/school count) */
+  schoolingGroupSize: number;
+  descKey: string;
 }
 
 export interface PreyConfigEntry extends PreyTierConfig {
@@ -32,6 +35,8 @@ export interface PreyConfigEntry extends PreyTierConfig {
   realMaxDepth: number;
   sizeClass: Prey140SizeClass;
   gaitHint: string;
+  schoolingGroupSize: number;
+  descKey: string;
 }
 
 export const PREY_ECOLOGY_CONFIG = preyEcologyJson;
@@ -55,6 +60,8 @@ export const PREY_140_RECORDS: Prey140RawRecord[] = ACTIVE_MARINE_SPECIES.map(
     bodyLengthCm: entry.bodyLengthCm,
     sizeClass: entry.sizeClass,
     baseSpeed: entry.baseSpeed,
+    schoolingGroupSize: entry.schoolingGroupSize ?? 0,
+    descKey: entry.descKey ?? `prey_140_desc_${entry.id}`,
   })
 );
 
@@ -121,43 +128,8 @@ const SPECIES_BY_ID: Record<string, PreyConfigEntry> = Object.fromEntries(
   ALL_SPECIES.map((s) => [s.id, s])
 );
 
-export function computeMappedPrey140Config(
-  rec: Prey140RawRecord
-): PreyTierConfig {
-  const existing = SPECIES_BY_ID[rec.id];
-  if (existing) {
-    return {
-      tier: existing.tier,
-      id: existing.id,
-      nameKey: existing.nameKey,
-      spriteKey: existing.spriteKey as SpriteFrameKey | undefined,
-      minDepth: existing.minDepth,
-      maxDepth: existing.maxDepth,
-      radius: existing.radius,
-      baseSpeed: existing.baseSpeed,
-      bodyLengthCm: existing.bodyLengthCm,
-      minLengthCm: existing.minLengthCm,
-      maxLengthCm: existing.maxLengthCm,
-      hpRestore: existing.hpRestore,
-      xpValue: existing.xpValue,
-      scoreValue: existing.scoreValue,
-      geneValue: existing.geneValue,
-      coinValue: existing.coinValue,
-      damageOnFail: existing.damageOnFail,
-      behavior: existing.behavior as PreyBehavior,
-      primaryColor: existing.primaryColor,
-      secondaryColor: existing.secondaryColor,
-      glowColor: existing.glowColor,
-      isHazard: Boolean(existing.isHazard),
-      isBoss: Boolean(existing.isBoss),
-      externalPngUrl: existing.externalPngUrl,
-    };
-  }
-  throw new Error(`Unknown prey record id in prey_ecology_config.json: ${rec.id}`);
-}
-
-export function buildPrey140TiersWithMines(): PreyTierConfig[] {
-  return ALL_SPECIES.map((entry) => ({
+function toPreyTierConfig(entry: PreyConfigEntry): PreyTierConfig {
+  return {
     tier: entry.tier,
     id: entry.id,
     nameKey: entry.nameKey,
@@ -176,11 +148,27 @@ export function buildPrey140TiersWithMines(): PreyTierConfig[] {
     coinValue: entry.coinValue,
     damageOnFail: entry.damageOnFail,
     behavior: entry.behavior as PreyBehavior,
+    schoolingGroupSize: entry.schoolingGroupSize ?? 0,
+    descKey: entry.descKey ?? `prey_140_desc_${entry.id}`,
     primaryColor: entry.primaryColor,
     secondaryColor: entry.secondaryColor,
     glowColor: entry.glowColor,
     isHazard: Boolean(entry.isHazard),
     isBoss: Boolean(entry.isBoss),
     externalPngUrl: entry.externalPngUrl,
-  }));
+  };
+}
+
+export function computeMappedPrey140Config(
+  rec: Prey140RawRecord
+): PreyTierConfig {
+  const existing = SPECIES_BY_ID[rec.id];
+  if (existing) {
+    return toPreyTierConfig(existing);
+  }
+  throw new Error(`Unknown prey record id in prey_ecology_config.json: ${rec.id}`);
+}
+
+export function buildPrey140TiersWithMines(): PreyTierConfig[] {
+  return ALL_SPECIES.map(toPreyTierConfig);
 }

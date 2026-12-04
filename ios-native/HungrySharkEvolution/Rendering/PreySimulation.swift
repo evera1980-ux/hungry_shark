@@ -327,6 +327,7 @@ extension OceanGameScene {
 
         let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey)
         let node = acquirePreyNode(texture: tex)
+        let spawnMotionZoom = GameRules.computePreyMotionZoomScaleFromInvZoom(invZoom)
         activePreys.append(
             ActivePrey(
                 config: chosen,
@@ -335,10 +336,107 @@ extension OceanGameScene {
                 y: py,
                 vx: dir * chosen.baseSpeed,
                 vy: Double.random(in: -8.0...8.0),
-                mutation: mutVariant
+                mutation: mutVariant,
+                motionZoom: spawnMotionZoom
             )
         )
         return true
+    }
+
+    private func spawnNemesisOffScreen(
+        targetNemesisTier: Int,
+        halfViewW: Double,
+        halfViewH: Double,
+        invZoom: Double,
+        worldScale: Double,
+        vm: GameViewModel
+    ) -> ActivePrey? {
+        let nemCfg = DomainConfigs.economyPredation.nemesisPursuit
+        if sharkY <= nemCfg.shallowSanctuaryMaxY {
+            return nil
+        }
+
+        let allPreys = GameConfigGenerated.preyTiers.filter { !$0.isHazard }
+        if allPreys.isEmpty { return nil }
+
+        let depth = max(540.0, sharkY)
+        let minCandidateTier = max(10, targetNemesisTier - 10)
+        let habitatCandidates = allPreys.filter {
+            depth >= ($0.minDepth - 450.0) &&
+            depth <= ($0.maxDepth + 450.0) &&
+            $0.tier >= minCandidateTier
+        }
+        let poolCandidates = !habitatCandidates.isEmpty
+            ? habitatCandidates
+            : allPreys.filter { $0.tier >= minCandidateTier }
+        let finalCandidates = !poolCandidates.isEmpty ? poolCandidates : allPreys
+
+        let sorted = finalCandidates.sorted { a, b in
+            let aBonus = (a.isBoss || a.behavior == .HEAVY_CRUISER || a.behavior == .KRAKEN_BOSS || a.behavior == .EEL_CHARGER) ? -2.5 : 0.0
+            let bBonus = (b.isBoss || b.behavior == .HEAVY_CRUISER || b.behavior == .KRAKEN_BOSS || b.behavior == .EEL_CHARGER) ? -2.5 : 0.0
+            return (abs(Double(a.tier - targetNemesisTier)) + aBonus) < (abs(Double(b.tier - targetNemesisTier)) + bBonus)
+        }
+        let topCount = min(4, sorted.count)
+        let chosen = sorted[Int.random(in: 0..<topCount)]
+
+        let spawnOnLeft: Bool
+        if sharkVx > 35.0 {
+            spawnOnLeft = false
+        } else if sharkVx < -35.0 {
+            spawnOnLeft = true
+        } else {
+            spawnOnLeft = Bool.random()
+        }
+        let edgeMargin = Double.random(in: 75.0...130.0) * invZoom
+        let spawnX = spawnOnLeft
+            ? (cameraX - halfViewW - edgeMargin)
+            : (cameraX + halfViewW + edgeMargin)
+        var spawnY = max(545.0, cameraY + Double.random(in: -0.35...0.60) * (halfViewH * 0.95))
+        let floorY = GameRules.getFloorDepthAt(worldX: spawnX)
+        if spawnY > floorY - chosen.radius - 45.0 {
+            spawnY = max(545.0, floorY - chosen.radius - 45.0)
+        }
+
+        let toSharkAngle = atan2(sharkY - spawnY, sharkX - spawnX)
+        let initialSpeed = max(220.0, chosen.baseSpeed * 1.15)
+        let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey)
+        let node = acquirePreyNode(texture: tex)
+        let spawnMotionZoom = GameRules.computePreyMotionZoomScaleFromInvZoom(invZoom)
+        let entity = ActivePrey(
+            config: chosen,
+            node: node,
+            x: spawnX,
+            y: spawnY,
+            vx: cos(toSharkAngle) * initialSpeed,
+            vy: sin(toSharkAngle) * initialSpeed,
+            mutation: .ABYSS_BEHEMOTH,
+            motionZoom: spawnMotionZoom
+        )
+        entity.armorHp = DomainConfigs.economyPredation.armorCrush.bossOrBehemothHitsRequired
+        entity.roamAngle = toSharkAngle
+        entity.telegraphTimer = nemCfg.warningDurationSec
+        entity.isNemesis = true
+        entity.nemesisState = .WARNING_LOCK
+        entity.nemesisEffectiveTier = max(chosen.tier, targetNemesisTier)
+        entity.nemesisPursuitTimer = 0.0
+        entity.nemesisOffScreenTimer = 0.0
+        entity.nemesisHasEnteredScreen = false
+        entity.nemesisBulletTimeTriggered = false
+        activePreys.append(entity)
+
+        if vm.save.soundEnabled {
+            OceanAudioEngine.shared.playNemesisRoar()
+        }
+        cameraShakeTrauma = max(cameraShakeTrauma, 0.55)
+        let effTier = entity.nemesisEffectiveTier ?? chosen.tier
+        spawnFloatingText(
+            x: sharkX,
+            y: sharkY - 52.0 * max(1.0, worldScale),
+            text: vm.t("float_nemesis_incoming", ["tier": "\(effTier)"]),
+            color: UIColor(red: 239/255, green: 68/255, blue: 68/255, alpha: 1.0),
+            fontSize: 16
+        )
+        return entity
     }
 
     func stepAndRenderPreys(viewW: Double, viewH: Double, stats: ComputedSharkStats, renderZoom: Double, dt: Double, currentTime: TimeInterval) {
@@ -353,18 +451,52 @@ extension OceanGameScene {
         let cullHalfW = halfViewW + 340.0 * invZoom
         let cullHalfH = halfViewH + 260.0 * invZoom
         let cullDist = max(1450.0, hypot(halfViewW, halfViewH) * 1.48)
-        let senseScale = max(1.0, stats.worldScale * 0.55)
+        let senseZoom = GameRules.computePreyMotionZoomScaleFromInvZoom(invZoom)
         let preySeabedOptions = GameRules.SeabedCollisionOptions(breachedCells: breachedTerraceCells)
+        let isTutorialGentle = vm.onboardingStep == .EAT_SMALL_FISH
+        let isBoostingNow = vm.isBoostingHeld && vm.energy > 2.0
+        let nemCfg = DomainConfigs.economyPredation.nemesisPursuit
+
+        if vm.gameState == "playing" {
+            let hasActiveNemesis = activePreys.contains { $0.isNemesis && $0.nemesisState != .DISENGAGING }
+            let nemStep = GameRules.computeNemesisThreatHeatStep(
+                NemesisThreatStepInput(
+                    dt: dt,
+                    worldY: sharkY,
+                    sharkBiteTier: stats.normalBiteTier,
+                    comboCount: vm.comboCount,
+                    prevThreatHeat: nemesisThreatHeat,
+                    prevSameLayerDwellSec: nemesisSameLayerDwellSec,
+                    prevLayerIndex: nemesisCurrentLayerIndex,
+                    cooldownTimer: nemesisCooldownTimer,
+                    hasActiveNemesis: hasActiveNemesis
+                )
+            )
+            nemesisThreatHeat = nemStep.threatHeat
+            nemesisSameLayerDwellSec = nemStep.sameLayerDwellSec
+            nemesisCurrentLayerIndex = nemStep.currentLayerIndex
+            nemesisCooldownTimer = nemStep.cooldownTimer
+
+            if nemStep.shouldSpawnNemesis && vm.onboardingStep == .DONE {
+                _ = spawnNemesisOffScreen(
+                    targetNemesisTier: nemStep.targetNemesisTier,
+                    halfViewW: halfViewW,
+                    halfViewH: halfViewH,
+                    invZoom: invZoom,
+                    worldScale: stats.worldScale,
+                    vm: vm
+                )
+            }
+        }
 
         var idx = activePreys.count - 1
         while idx >= 0 {
             let p = activePreys[idx]
-            let gait = classifyPreySwimGait(p.config)
             let behemothSpeedMult = p.mutation == .ABYSS_BEHEMOTH
                 ? DomainConfigs.economyPredation.mutations.abyssBehemoth.speedBoostMult
                 : 1.0
             let worldPreySpeed = p.config.baseSpeed * behemothSpeedMult
-            let speedNorm = max(0.72, min(1.35, hypot(p.vx, p.vy) / max(18.0, p.config.baseSpeed)))
+            let speedNorm = max(0.72, min(1.35, hypot(p.vx, p.vy) / (max(18.0, p.config.baseSpeed) * senseZoom)))
             p.phase += dt * 4.6 * speedNorm
             p.stateTimer += dt
 
@@ -380,7 +512,8 @@ extension OceanGameScene {
                 p.offScreenTimer = 0.0
             }
 
-            if dist > cullDist || camDx > cullHalfW || camDy > cullHalfH || p.offScreenTimer > 10.5 {
+            if !(p.isNemesis && p.nemesisState != .DISENGAGING) &&
+               (dist > cullDist || camDx > cullHalfW || camDy > cullHalfH || p.offScreenTimer > 10.5) {
                 recyclePreyNode(p.node)
                 activePreys.remove(at: idx)
                 spawnOnePrey()
@@ -391,27 +524,30 @@ extension OceanGameScene {
             let visualScale = GameRules.getPreyRelativeVisualScale(
                 prey: p.config,
                 sharkStats: stats,
-                mutationVariant: p.mutation
+                mutationVariant: p.mutation,
+                isNemesis: p.isNemesis
             )
             let encounterPreview = GameRules.resolvePreyEncounter(
                 prey: p.config,
                 sharkStats: stats,
-                isBoosting: vm.isBoostingHeld && vm.energy > 2.0,
+                isBoosting: isBoostingNow,
                 frenzyActive: vm.frenzyActive,
-                mutationVariant: p.mutation
+                mutationVariant: p.mutation,
+                isNemesis: p.isNemesis,
+                nemesisTierOverride: p.nemesisEffectiveTier
             )
 
-            let effectivePreyTier = GameRules.getEffectivePreyTier(prey: p.config, mutationVariant: p.mutation)
+            let effectivePreyTier = GameRules.getEffectivePreyTier(
+                prey: p.config,
+                mutationVariant: p.mutation,
+                isNemesis: p.isNemesis,
+                nemesisTierOverride: p.nemesisEffectiveTier
+            )
             let effectiveSharkBiteTier = GameRules.getEffectiveSharkBiteTierAgainstPrey(
                 sharkStats: stats,
-                frenzyActive: vm.frenzyActive
+                frenzyActive: vm.frenzyActive,
+                isNemesis: p.isNemesis
             )
-            let tierDelta = effectivePreyTier - effectiveSharkBiteTier
-            let isBoostingNow = vm.isBoostingHeld && vm.energy > 2.0
-            let individualBaseSpeed = max(18.0, worldPreySpeed * p.speedMultiplier)
-            let senseZoom = max(1.0, invZoom * 0.85)
-            p.attackCooldownTimer = max(0.0, p.attackCooldownTimer - dt)
-            p.evadeBurstTimer = max(0.0, p.evadeBurstTimer - dt)
 
             let renderedPreyRadius = p.config.radius * visualScale
             let eatHitRadius = max(renderedPreyRadius, 18.0 * stats.worldScale)
@@ -420,102 +556,143 @@ extension OceanGameScene {
             let mouthX = sharkX + cos(sharkAngle) * 28.0 * stats.worldScale
             let mouthY = sharkY + sin(sharkAngle) * 28.0 * stats.worldScale
             let mouthDist = hypot(mouthX - p.x, mouthY - p.y)
-            let inJawSuctionZone = encounterPreview == .DEVOUR && !p.config.isHazard && mouthDist < suctionRadius
+            let inJawSuctionZone = encounterPreview == .DEVOUR && !p.config.isHazard && !p.isNemesis && mouthDist < suctionRadius
 
-            if p.config.isHazard || p.config.behavior == .MINE_HAZARD {
-                p.vx = sin(p.stateTimer * 0.8 + p.phase * 0.2) * 10.0
-                p.vy = cos(p.stateTimer * 1.1 + p.phase * 0.3) * 10.0
-            } else {
-                let targetInflate = (p.config.behavior == .PUFFER_INFLATE && dist < 210.0 * senseZoom) ? 1.0 : 0.0
-                p.inflateRatio += (targetInflate - p.inflateRatio) * min(1.0, dt * 4.5)
-
-                let sharkSpd = hypot(sharkVx, sharkVy)
-                let approachDot = (sharkSpd > 15.0 && dist > 1.0)
-                    ? ((sharkVx * dx + sharkVy * dy) / (sharkSpd * dist))
-                    : 0.0
-                let isSharkApproaching = approachDot > 0.25
-
-                // 1. HIGHER-TIER ACTIVE ATTACK (effectivePreyTier > effectiveSharkBiteTier)
-                let aggroRange = (270.0 + min(240.0, Double(max(0, tierDelta)) * 26.0) +
-                    ((p.config.isBoss || p.config.behavior == .EEL_CHARGER || p.config.behavior == .HEAVY_CRUISER || p.config.behavior == .KRAKEN_BOSS) ? 75.0 : 0.0)) * senseZoom
-                if tierDelta >= 1 && !vm.frenzyActive && p.attackCooldownTimer <= 0 && dist < aggroRange && dist > 1.0 {
-                    let leadSec = min(0.32, dist / max(160.0, individualBaseSpeed * 1.6))
-                    let targetDx = -dx + sharkVx * leadSec
-                    let targetDy = -dy + sharkVy * leadSec
-                    let atkAng = atan2(targetDy, targetDx)
-                    let isCloseStrike = dist < aggroRange * 0.62
-                    let lungeBonus: Double = p.config.behavior == .EEL_CHARGER ? 0.35 : (p.config.isBoss ? 0.24 : 0.14)
-                    let atkMult = 1.28 + min(0.38, Double(tierDelta) * 0.05) + (isCloseStrike ? lungeBonus : 0.0)
-                    let atkSpd = max(110.0, individualBaseSpeed * atkMult)
-                    let steer = min(1.0, dt * (isCloseStrike ? 8.5 : 5.8))
-                    p.vx += (cos(atkAng) * atkSpd - p.vx) * steer
-                    p.vy += (sin(atkAng) * atkSpd - p.vy) * steer
-                    p.roamAngle = atan2(p.vy, p.vx)
-                    p.roamTurnTimer = 1.2
-                }
-                // 2. LOWER-TIER EVASIVE DODGE IN DANGER (effectivePreyTier <= effectiveSharkBiteTier or threatened by boost/frenzy)
-                else if (tierDelta <= 0 || vm.frenzyActive || (isBoostingNow && tierDelta <= 3)) &&
-                        !inJawSuctionZone &&
-                        dist < ((isBoostingNow || vm.frenzyActive ? 315.0 : 245.0) * (isSharkApproaching ? 1.24 : 1.0) * senseZoom) &&
-                        dist > 1.0 {
-                    let dangerRange = (isBoostingNow || vm.frenzyActive ? 315.0 : 245.0) * (isSharkApproaching ? 1.24 : 1.0) * senseZoom
-                    if p.evadeBurstTimer <= 0 {
-                        p.evadeBurstTimer = Double.random(in: 0.48...0.92)
-                        if Double.random(in: 0..<1) < 0.65 {
-                            p.evadeJukeSign = -p.evadeJukeSign
+            if p.isNemesis {
+                let inViewportNow = camDx <= halfViewW * 1.06 && camDy <= halfViewH * 1.06
+                if p.nemesisState == .WARNING_LOCK {
+                    p.telegraphTimer = max(0.0, p.telegraphTimer - dt)
+                    let lockAngle = atan2(sharkY - p.y, sharkX - p.x)
+                    p.roamAngle = lockAngle
+                    let creepSpeed = stats.moveSpeed * 0.38 * invZoom
+                    p.vx = cos(lockAngle) * creepSpeed
+                    p.vy = sin(lockAngle) * creepSpeed
+                    if inViewportNow {
+                        p.nemesisHasEnteredScreen = true
+                    }
+                    if p.telegraphTimer <= 0.0 {
+                        p.nemesisState = .PURSUING
+                        p.nemesisPursuitTimer = 0.0
+                        p.nemesisOffScreenTimer = 0.0
+                        if vm.save.soundEnabled {
+                            OceanAudioEngine.shared.playNemesisRoar()
                         }
                     }
-                    let awayAng = atan2(dy, dx)
-                    var jukeOffset = p.evadeJukeSign * (0.56 + 0.25 * sin(p.phase * 3.4))
-                    if p.y < p.config.minDepth + 55.0 && sin(awayAng + jukeOffset) < 0 {
-                        jukeOffset = -jukeOffset
-                    } else if p.y > p.config.maxDepth - 55.0 && sin(awayAng + jukeOffset) > 0 {
-                        jukeOffset = -jukeOffset
+                } else if p.nemesisState == .PURSUING {
+                    p.nemesisPursuitTimer += dt
+                    if inViewportNow {
+                        p.nemesisHasEnteredScreen = true
+                        p.nemesisOffScreenTimer = 0.0
+                    } else if p.nemesisHasEnteredScreen || p.nemesisPursuitTimer >= 2.2 {
+                        p.nemesisOffScreenTimer += dt
                     }
-                    let evadeAng = awayAng + jukeOffset
-                    let panicProx = max(0.0, min(1.0, 1.0 - dist / max(1.0, dangerRange)))
-                    let dodgeMult = (p.evadeBurstTimer > 0.15 ? 1.52 : 1.32) + panicProx * 0.28
-                    let dodgeSpd = max(95.0, individualBaseSpeed * dodgeMult)
-                    let steer = min(1.0, dt * 9.2)
-                    p.vx += (cos(evadeAng) * dodgeSpd - p.vx) * steer
-                    p.vy += (sin(evadeAng) * dodgeSpd - p.vy) * steer
-                    p.roamAngle = atan2(p.vy, p.vx)
-                    p.roamTurnTimer = Double.random(in: 0.9...2.3)
-                }
-                // 3. FREE RANDOMIZED ROAMING (Varied speeds, diagonal angles, burst-glide cadence & periodic autonomous steering)
-                else {
-                    p.roamTurnTimer -= dt
-                    if p.roamTurnTimer <= 0 {
-                        p.roamTurnTimer = Double.random(in: 1.3...4.1)
-                        p.speedMultiplier = max(0.58, min(1.52, p.speedMultiplier + Double.random(in: -0.17...0.17)))
-                        let curHoriz: Double = cos(p.roamAngle) >= 0 ? 1.0 : -1.0
-                        let nextHoriz: Double = Double.random(in: 0..<1) < 0.30 ? -curHoriz : curHoriz
-                        let baseHoriz = nextHoriz > 0 ? 0.0 : Double.pi
-                        var nextPitch = Double.random(in: -0.76...0.76)
-                        let depthSpan = max(80.0, p.config.maxDepth - p.config.minDepth)
-                        let depthNorm = (p.y - p.config.minDepth) / depthSpan
-                        if depthNorm < 0.18 {
-                            nextPitch = abs(nextPitch) * 0.85 + 0.15
-                        } else if depthNorm > 0.82 {
-                            nextPitch = -abs(nextPitch) * 0.85 - 0.15
-                        }
-                        p.roamAngle = atan2(sin(baseHoriz + nextPitch), cos(baseHoriz + nextPitch))
-                    }
-                    let cadenceWave = sin(p.phase * p.burstCadenceFreq)
-                    let weaveOffset = sin(p.phase * 0.72) * 0.18 + cos(p.phase * 0.41) * 0.09
-                    let instAngle = p.roamAngle + weaveOffset
-                    let roamSpeed: Double
-                    if gait == .MEDUSOID_JET {
-                        let jetPulse = 0.62 + 0.52 * pow(max(0.0, sin(p.phase * 1.25)), 2.0)
-                        roamSpeed = individualBaseSpeed * jetPulse
+
+                    let escapedOffScreen = p.nemesisOffScreenTimer >= nemCfg.offScreenDisengageSec
+                    let enteredShallowSanctuary = sharkY <= nemCfg.shallowSanctuaryMaxY
+                    let timedOut = p.nemesisPursuitTimer >= nemCfg.maxPursuitDurationSec
+                    if escapedOffScreen || enteredShallowSanctuary || timedOut {
+                        p.nemesisState = .DISENGAGING
+                        nemesisCooldownTimer = nemCfg.baseCooldownSec
+                        let escapeBonus = nemCfg.escapeSurvivalScoreBase + effectivePreyTier * nemCfg.escapeSurvivalScorePerTier
+                        vm.score += escapeBonus
+                        spawnFloatingText(
+                            x: sharkX,
+                            y: sharkY - 44.0 * max(1.0, stats.worldScale),
+                            text: vm.t("float_nemesis_escaped", ["score": "\(escapeBonus)"]),
+                            color: UIColor(red: 56/255, green: 189/255, blue: 248/255, alpha: 1.0),
+                            fontSize: 15
+                        )
                     } else {
-                        roamSpeed = individualBaseSpeed * (1.0 + 0.24 * cadenceWave)
+                        let desiredAngle = atan2(sharkY - p.y, sharkX - p.x)
+                        var angleDiff = desiredAngle - p.roamAngle
+                        while angleDiff > .pi { angleDiff -= .pi * 2 }
+                        while angleDiff < -.pi { angleDiff += .pi * 2 }
+                        let maxTurnStep = nemCfg.turnRateRadPerSec * dt
+                        if abs(angleDiff) <= maxTurnStep {
+                            p.roamAngle = desiredAngle
+                        } else {
+                            p.roamAngle += (angleDiff >= 0 ? 1.0 : -1.0) * maxTurnStep
+                        }
+                        let chaseSpeed = stats.moveSpeed * nemCfg.pursuitSpeedRatio * invZoom
+                        p.vx = cos(p.roamAngle) * chaseSpeed
+                        p.vy = sin(p.roamAngle) * chaseSpeed
                     }
-                    let steer = min(1.0, dt * 3.6)
-                    p.vx += (cos(instAngle) * roamSpeed - p.vx) * steer
-                    p.vy += (sin(instAngle) * roamSpeed - p.vy) * steer
+                } else {
+                    let retreatAngle = atan2(p.y - sharkY, p.x - sharkX)
+                    let retreatSpeed = stats.moveSpeed * 1.35 * invZoom
+                    p.roamAngle = retreatAngle
+                    p.vx = cos(retreatAngle) * retreatSpeed
+                    p.vy = sin(retreatAngle) * retreatSpeed
+                    if camDx > halfViewW * 1.18 || camDy > halfViewH * 1.18 {
+                        recyclePreyNode(p.node)
+                        activePreys.remove(at: idx)
+                        idx -= 1
+                        continue
+                    }
                 }
+            } else {
+                let kinStep = GameRules.stepPreyReactiveKinematics(
+                    PreyReactiveKinematicsInput(
+                        dt: dt,
+                        preyX: p.x,
+                        preyY: p.y,
+                        preyVx: p.vx,
+                        preyVy: p.vy,
+                        preyPhase: p.phase,
+                        baseSpeed: worldPreySpeed,
+                        behavior: p.config.behavior,
+                        isHazard: p.config.isHazard,
+                        isBoss: p.config.isBoss,
+                        minDepth: max(25.0, p.config.minDepth),
+                        maxDepth: p.config.maxDepth,
+                        effectivePreyTier: effectivePreyTier,
+                        effectiveSharkBiteTier: effectiveSharkBiteTier,
+                        sharkX: sharkX,
+                        sharkY: sharkY,
+                        sharkVx: sharkVx,
+                        sharkVy: sharkVy,
+                        deltaXToShark: -dx,
+                        distToShark: dist,
+                        invZoom: invZoom,
+                        frenzyActive: vm.frenzyActive,
+                        isBoosting: isBoostingNow,
+                        inJawSuctionZone: inJawSuctionZone,
+                        isTutorialGentle: isTutorialGentle,
+                        speedMultiplier: p.speedMultiplier,
+                        roamAngle: p.roamAngle,
+                        roamTurnTimer: p.roamTurnTimer,
+                        burstCadenceFreq: p.burstCadenceFreq,
+                        evadeJukeSign: p.evadeJukeSign,
+                        attackCooldownTimer: p.attackCooldownTimer,
+                        evadeBurstTimer: p.evadeBurstTimer,
+                        telegraphTimer: p.telegraphTimer,
+                        inflateRatio: p.inflateRatio,
+                        prevIntent: p.reactiveIntent
+                    )
+                )
+                p.vx = kinStep.vx
+                p.vy = kinStep.vy
+                p.inflateRatio = kinStep.inflateRatio
+                p.telegraphTimer = kinStep.telegraphTimer
+                p.speedMultiplier = kinStep.speedMultiplier
+                p.roamAngle = kinStep.roamAngle
+                p.roamTurnTimer = kinStep.roamTurnTimer
+                p.evadeJukeSign = kinStep.evadeJukeSign
+                p.attackCooldownTimer = kinStep.attackCooldownTimer
+                p.evadeBurstTimer = kinStep.evadeBurstTimer
+                p.reactiveIntent = kinStep.intent
             }
+            let smoothedOrient = GameRules.computeSmoothedPreyVisualOrientation(
+                curFacingDir: p.visualFacingDir,
+                curPitch: p.visualPitch,
+                vx: p.vx,
+                vy: p.vy,
+                motionZoom: senseZoom,
+                dt: dt
+            )
+            p.visualFacingDir = smoothedOrient.visualFacingDir
+            p.visualPitch = smoothedOrient.visualPitch
+
             if vm.gameState == "playing" && encounterPreview == .DEVOUR && mouthDist < suctionRadius && mouthDist > 1.0 {
                 let pullStrength = (1.0 - mouthDist / suctionRadius) * 420.0 * max(1.0, stats.worldScale * 0.55)
                 p.x += ((mouthX - p.x) / mouthDist) * pullStrength * dt
@@ -529,12 +706,18 @@ extension OceanGameScene {
             let prevPreyY = p.y
             let nextPreyX = p.x + p.vx * dt
             var nextPreyY = p.y + p.vy * dt
-            if nextPreyY < p.config.minDepth + 14.0 {
-                nextPreyY = p.config.minDepth + 14.0
-                p.vy = abs(p.vy) * 0.65 + 18.0
-            } else if nextPreyY > p.config.maxDepth - 14.0 {
-                nextPreyY = p.config.maxDepth - 14.0
-                p.vy = -abs(p.vy) * 0.65 - 18.0
+            if !p.isNemesis {
+                if nextPreyY < p.config.minDepth + 14.0 {
+                    nextPreyY = p.config.minDepth + 14.0
+                    p.vy = max(0.0, p.vy * 0.25)
+                    p.roamAngle = atan2(max(0.08, abs(sin(p.roamAngle)) * 0.5), cos(p.roamAngle))
+                } else if nextPreyY > p.config.maxDepth - 14.0 {
+                    nextPreyY = p.config.maxDepth - 14.0
+                    p.vy = min(0.0, p.vy * 0.25)
+                    p.roamAngle = atan2(min(-0.08, -abs(sin(p.roamAngle)) * 0.5), cos(p.roamAngle))
+                }
+            } else {
+                nextPreyY = max(48.0, min(20000.0, nextPreyY))
             }
             let preyHitRadius = p.config.radius * visualScale * 0.85 + 14.0
             let preyStepCol = GameRules.resolveSeabedKineticStep(
@@ -551,17 +734,17 @@ extension OceanGameScene {
             p.x = preyStepCol.x
             p.y = preyStepCol.y
             if preyStepCol.hitSeabed {
-                p.vy = min(preyStepCol.vy, -abs(p.config.baseSpeed) * 0.45 - 16.0)
-                p.cruiseDepthCenter = max(p.config.minDepth + 35.0, min(p.cruiseDepthCenter, p.y - 42.0))
+                p.vy = min(0.0, preyStepCol.vy * 0.3)
                 if abs(preyStepCol.x - prevPreyX) < abs(nextPreyX - prevPreyX) * 0.35 {
-                    p.vx = -p.vx
+                    p.vx = -p.vx * 0.65
                 }
+                p.roamAngle = atan2(p.vy, abs(p.vx) > 0.0001 ? p.vx : 1.0)
             } else if preyStepCol.hitAtollUnderside {
-                p.vy = max(preyStepCol.vy, abs(p.config.baseSpeed) * 0.45 + 16.0)
-                p.cruiseDepthCenter = min(p.config.maxDepth - 35.0, max(p.cruiseDepthCenter, p.y + 42.0))
+                p.vy = max(0.0, preyStepCol.vy * 0.3)
                 if abs(preyStepCol.x - prevPreyX) < abs(nextPreyX - prevPreyX) * 0.35 {
-                    p.vx = -p.vx
+                    p.vx = -p.vx * 0.65
                 }
+                p.roamAngle = atan2(p.vy, abs(p.vx) > 0.0001 ? p.vx : 1.0)
             }
 
             let postDx = p.x - sharkX
@@ -569,7 +752,39 @@ extension OceanGameScene {
             let postDist = hypot(postDx, postDy)
             let hitRadius = p.config.radius * visualScale + 28.0 * stats.worldScale
 
-            if vm.gameState == "playing" && postDist < hitRadius && !p.isDevoured {
+            let isLethalNemesisNow = p.isNemesis &&
+                p.nemesisState == .PURSUING &&
+                GameRules.isLethalNemesisEncounter(
+                    sharkStats: stats,
+                    prey: p.config,
+                    frenzyActive: vm.frenzyActive,
+                    mutationVariant: p.mutation,
+                    isNemesis: true,
+                    nemesisTierOverride: p.nemesisEffectiveTier
+                )
+            if vm.gameState == "playing" &&
+               isLethalNemesisNow &&
+               !p.nemesisBulletTimeTriggered &&
+               postDist >= hitRadius &&
+               postDist < hitRadius * nemCfg.bulletTime.triggerDistMult {
+                p.nemesisBulletTimeTriggered = true
+                nemesisBulletTimeTimer = nemCfg.bulletTime.durationSec
+                if vm.save.soundEnabled {
+                    OceanAudioEngine.shared.playNemesisHeartbeat()
+                }
+                spawnFloatingText(
+                    x: sharkX,
+                    y: sharkY - 44.0 * max(1.0, stats.worldScale),
+                    text: vm.t("float_nemesis_dodge_now"),
+                    color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
+                    fontSize: 15
+                )
+            }
+
+            if vm.gameState == "playing" &&
+               postDist < hitRadius &&
+               !p.isDevoured &&
+               (!p.isNemesis || p.nemesisState != .DISENGAGING) {
                 if encounterPreview == .DEVOUR {
                     settlePreyKill(
                         p: p,
@@ -609,6 +824,50 @@ extension OceanGameScene {
                         )
                         p.x += (postDx / max(1.0, postDist)) * 65.0 * max(1.0, stats.worldScale * 0.5)
                     }
+                } else if encounterPreview == .LETHAL_NEMESIS {
+                    if invulnTimer <= 0 {
+                        var dummyPity = vm.genePityMissStreak
+                        let lethalMetrics = GameRules.computePredationSettlement(
+                            prey: p.config,
+                            sharkStats: stats,
+                            encounter: .LETHAL_NEMESIS,
+                            frenzyActive: vm.frenzyActive,
+                            isBoosting: isBoostingNow,
+                            mutationVariant: p.mutation,
+                            globalDifficultyMultiplier: vm.globalDifficultyMultiplier,
+                            comboScoreMultiplier: 1.0,
+                            genePityMissStreak: &dummyPity,
+                            isNemesis: true
+                        )
+                        vm.hp = 0.0
+                        vm.ghostHpPct = 0.0
+                        invulnTimer = 0.8
+                        cameraShakeTrauma = 1.0
+                        p.attackCooldownTimer = 1.35
+                        spawnFloatingText(
+                            x: sharkX,
+                            y: sharkY - 30.0 * max(1.0, stats.worldScale * 0.5),
+                            text: vm.t("float_nemesis_instant_kill", ["tier": "\(effectivePreyTier)"]),
+                            color: UIColor(red: 239/255, green: 68/255, blue: 68/255, alpha: 1.0),
+                            fontSize: 16
+                        )
+                        HapticFeedbackManager.shared.playHeavy(minInterval: 0.05)
+                        if vm.save.soundEnabled {
+                            OceanAudioEngine.shared.playHit()
+                        }
+                        vm.flushTelemetryImmediate(timestamp: currentTime)
+                        applyPredatorImpactRecoil(
+                            prey: p,
+                            postDx: postDx,
+                            postDy: postDy,
+                            postDist: postDist,
+                            knockbackForce: lethalMetrics.knockbackForce,
+                            invZoom: invZoom,
+                            senseZoom: senseZoom,
+                            worldScale: stats.worldScale,
+                            maxPush: 60.0
+                        )
+                    }
                 } else if encounterPreview == .NEED_BOOST {
                     if invulnTimer <= 0 {
                         var dummyPity = vm.genePityMissStreak
@@ -639,7 +898,7 @@ extension OceanGameScene {
                             OceanAudioEngine.shared.playHit()
                         }
                         vm.flushTelemetryImmediate(timestamp: currentTime)
-                        p.x += (postDx / max(1.0, postDist)) * 45.0 * max(1.0, stats.worldScale * 0.5)
+                        applyPredatorImpactRecoil(prey: p, postDx: postDx, postDy: postDy, postDist: postDist, knockbackForce: failMetrics.knockbackForce, invZoom: invZoom, senseZoom: senseZoom, worldScale: stats.worldScale, maxPush: 42.0)
                     }
                 } else if invulnTimer <= 0 {
                     var dummyPity = vm.genePityMissStreak
@@ -673,7 +932,7 @@ extension OceanGameScene {
                         OceanAudioEngine.shared.playHit()
                     }
                     vm.flushTelemetryImmediate(timestamp: currentTime)
-                    p.x += (postDx / max(1.0, postDist)) * 55.0 * max(1.0, stats.worldScale * 0.5)
+                    applyPredatorImpactRecoil(prey: p, postDx: postDx, postDy: postDy, postDist: postDist, knockbackForce: failMetrics.knockbackForce, invZoom: invZoom, senseZoom: senseZoom, worldScale: stats.worldScale, maxPush: 48.0)
                 }
             }
 
@@ -693,18 +952,31 @@ extension OceanGameScene {
             }
             let clampedAspect = max(0.42, min(2.65, texAspect))
             let sqrtAspect = sqrt(clampedAspect)
-            let drawW = baseSize * sqrtAspect
-            let drawH = (baseSize / sqrtAspect) * (p.inflateRatio > 0.05 ? 1.16 : 1.0)
+            let lungeStretch = (p.reactiveIntent == .ACTIVE_ATTACK && p.inflateRatio < 0.05)
+                ? (p.telegraphTimer > 0.0 ? 1.09 : 1.05)
+                : 1.0
+            let drawW = baseSize * sqrtAspect * lungeStretch
+            let drawH = ((baseSize / sqrtAspect) * (p.inflateRatio > 0.05 ? 1.16 : 1.0)) / sqrt(lungeStretch)
             p.node.size = CGSize(width: drawW, height: drawH)
             p.node.position = CGPoint(x: screenX, y: screenY)
 
-            let facingSign: Double = p.vx >= 0 ? 1.0 : -1.0
-            let pitchAngle = max(-0.46, min(0.46, atan2(-p.vy, max(18.0, abs(p.vx))) * 0.68))
+            let facingSign: Double = p.visualFacingDir >= 0 ? 1.0 : -1.0
             p.node.xScale = CGFloat(facingSign)
             p.node.yScale = 1.0
-            p.node.zRotation = CGFloat(pitchAngle * facingSign)
+            p.node.zRotation = CGFloat(-p.visualPitch * facingSign)
 
-            if vm.frenzyActive || p.mutation == .GOLDEN_SWARM {
+            if p.isNemesis && p.nemesisState != .DISENGAGING {
+                if isLethalNemesisNow {
+                    p.node.color = UIColor(red: 1.0, green: 0.14, blue: 0.18, alpha: 1.0)
+                    p.node.colorBlendFactor = CGFloat(0.55 + 0.25 * sin(p.phase * 4.5))
+                } else {
+                    p.node.color = UIColor(red: 1.0, green: 0.82, blue: 0.16, alpha: 1.0)
+                    p.node.colorBlendFactor = CGFloat(0.55 + 0.18 * sin(p.phase * 3.0))
+                }
+            } else if p.telegraphTimer > 0.0 && !vm.frenzyActive && sin(p.phase * 10.0) > 0.0 {
+                p.node.color = UIColor(red: 1.0, green: 0.24, blue: 0.22, alpha: 1.0)
+                p.node.colorBlendFactor = 0.72
+            } else if vm.frenzyActive || p.mutation == .GOLDEN_SWARM {
                 p.node.color = UIColor(red: 1.0, green: 0.85, blue: 0.12, alpha: 1.0)
                 p.node.colorBlendFactor = CGFloat(0.66 + 0.14 * sin(p.phase * 1.8))
             } else if p.mutation == .ABYSS_BEHEMOTH {
@@ -717,6 +989,34 @@ extension OceanGameScene {
             applyPreySpineWaveWarp(to: p.node, prey: p, screenMaxDim: max(drawW, drawH), currentTime: currentTime)
             idx -= 1
         }
+    }
+
+    /// Applies bidirectional impact recoil between shark and predatory prey upon collision.
+    private func applyPredatorImpactRecoil(
+        prey p: ActivePrey,
+        postDx: Double,
+        postDy: Double,
+        postDist: Double,
+        knockbackForce: Double,
+        invZoom: Double,
+        senseZoom: Double,
+        worldScale: Double,
+        maxPush: Double
+    ) {
+        let nx = postDx / max(1.0, postDist)
+        let ny = postDy / max(1.0, postDist)
+        let kbDist = min(maxPush, max(16.0, knockbackForce * 0.08)) * invZoom
+        sharkX -= nx * kbDist
+        sharkY = max(46.0, min(20000.0, sharkY - ny * kbDist))
+        sharkVx = -nx * knockbackForce * invZoom
+        sharkVy = -ny * knockbackForce * invZoom
+        let scaleHalf = max(1.0, worldScale * 0.5)
+        p.x += nx * maxPush * scaleHalf
+        p.y = max(p.config.minDepth + 14.0, min(p.config.maxDepth - 14.0, p.y + ny * (maxPush * 0.8) * scaleHalf))
+        let recoilSpd = max(85.0, p.config.baseSpeed * 0.9) * senseZoom
+        p.roamAngle = atan2(ny, nx)
+        p.vx = nx * recoilSpd
+        p.vy = ny * recoilSpd
     }
 
     private func settlePreyKill(
@@ -758,7 +1058,8 @@ extension OceanGameScene {
             mutationVariant: p.mutation,
             globalDifficultyMultiplier: vm.globalDifficultyMultiplier,
             comboScoreMultiplier: totalComboScoreMult,
-            genePityMissStreak: &vm.genePityMissStreak
+            genePityMissStreak: &vm.genePityMissStreak,
+            isNemesis: p.isNemesis
         )
 
         vm.score += settlement.scoreGain
@@ -775,7 +1076,9 @@ extension OceanGameScene {
         spawnDevourPickups(x: p.x, y: p.y, coinGain: settlement.coinGain, geneGain: settlement.geneGain)
 
         let devourLabel: String
-        if isArmorCrush {
+        if p.isNemesis {
+            devourLabel = vm.t("float_nemesis_counter_kill")
+        } else if isArmorCrush {
             devourLabel = vm.t("float_armor_crush_score", ["score": "\(settlement.scoreGain)"])
         } else if p.mutation == .GOLDEN_SWARM {
             devourLabel = vm.t("float_golden_devour_score", ["score": "\(settlement.scoreGain)"])
@@ -861,6 +1164,9 @@ extension OceanGameScene {
             )
         }
         HapticFeedbackManager.shared.playLight(minInterval: 0.085)
+        if p.isNemesis {
+            nemesisCooldownTimer = DomainConfigs.economyPredation.nemesisPursuit.baseCooldownSec
+        }
         recyclePreyNode(p.node)
         activePreys.remove(at: idx)
         idx -= 1

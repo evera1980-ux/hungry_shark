@@ -38,6 +38,9 @@ export interface PreyTierConfig {
   coinValue: number;
   damageOnFail: number;
   behavior: PreyBehavior;
+  /** Real-world schooling group size (0 = solitary, n > 0 = typical group/school count) */
+  schoolingGroupSize?: number;
+  descKey?: string;
   primaryColor: string;
   secondaryColor: string;
   glowColor: string;

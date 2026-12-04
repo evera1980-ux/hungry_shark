@@ -271,7 +271,8 @@ export function renderOceanWorld(params: RenderOceanWorldParams): void {
             shark.stats.relativePreyScale,
             sharkWorldScale,
             Boolean(shark.stats.canEatMines),
-            shark.stats.realBodyLengthM ?? 1.5
+            shark.stats.realBodyLengthM ?? 1.5,
+            shark.stats.cameraZoom ?? 1.0
           );
         }
       }

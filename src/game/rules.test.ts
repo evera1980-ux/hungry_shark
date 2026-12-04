@@ -16,6 +16,7 @@ import {
 import { BGM_THEME_META, resolveActiveBgmTheme } from './audio';
 import { GAME_CONFIG } from './config';
 import { PREY_140_RECORDS, getTierForPreyBodyLengthCm } from './preyDatabase140';
+import type { SharkMetaSaveData } from './sharkEvolutionConfig';
 import {
   CAMERA_ZOOM_MIN,
   MIN_RENDER_ZOOM_FLOOR,
@@ -28,8 +29,12 @@ import {
   computeHuntingHeatBuff,
   computeNemesisTargetTierForDepth,
   computeNemesisThreatHeatStep,
+  computePreyMotionZoomScaleFromInvZoom,
+  computeSmoothedPreyVisualOrientation,
+  consumeGoldOverdriveActivation,
   getEffectivePreyTier,
   getEffectiveSharkBiteTierAgainstPrey,
+  getGoldOverdriveAvailability,
   getOceanDepthLayerIndex,
   getPreyRelativeVisualScale,
   getRequiredArmorHits,
@@ -5454,79 +5459,392 @@ test('Prey Movement & Tier-Reactive AI: randomized speed/direction, higher-tier 
   assert.ok(roamStep.roamTurnTimer >= 1.2, 'Expired roamTurnTimer must reset to a new random interval');
   assert.notEqual(roamStep.roamAngle, 0, 'Expired roamTurnTimer must pick a new randomized roaming heading');
 
-  // 3. Higher-tier prey (effectivePreyTier > effectiveSharkBiteTier) actively locks on and attacks the shark
-  const attackStep = stepPreyReactiveKinematics({
-    dt: 0.16,
-    preyX: 600,
-    preyY: 600,
-    preyVx: -60, // initially swimming left (away from shark at x=780)
-    preyVy: 0,
-    preyPhase: 0.5,
-    baseSpeed: 80,
-    behavior: 'SCHOOL_FLEE', // even standard species attack when higher tier than player
-    minDepth: 200,
-    maxDepth: 1200,
-    effectivePreyTier: 8,
-    effectiveSharkBiteTier: 4, // ΔT = +4 higher tier
-    sharkX: 780,
-    sharkY: 640,
-    deltaXToShark: 180,
-    distToShark: Math.hypot(180, 40),
-    speedMultiplier: 1.1,
-    roamAngle: Math.PI,
-    roamTurnTimer: 2.0,
-    rng: detRng,
-  });
+  // 3. Higher-tier prey actively locks on & curves smoothly toward the shark (zero instantaneous 180-deg teleport snap)
+  let atkVx = -60;
+  let atkVy = 0;
+  let atkAngle = Math.PI;
+  let atkIntent: string = 'ROAM';
+  for (let f = 0; f < 5; f++) {
+    const step = stepPreyReactiveKinematics({
+      dt: 0.16,
+      preyX: 600,
+      preyY: 600,
+      preyVx: atkVx,
+      preyVy: atkVy,
+      preyPhase: 0.5 + f * 0.4,
+      baseSpeed: 80,
+      behavior: 'SCHOOL_FLEE',
+      minDepth: 200,
+      maxDepth: 1200,
+      effectivePreyTier: 8,
+      effectiveSharkBiteTier: 4,
+      sharkX: 780,
+      sharkY: 640,
+      deltaXToShark: 180,
+      distToShark: Math.hypot(180, 40),
+      speedMultiplier: 1.1,
+      roamAngle: atkAngle,
+      roamTurnTimer: 2.0,
+      prevIntent: f > 0 ? 'ACTIVE_ATTACK' : 'ROAM',
+      rng: detRng,
+    });
+    atkVx = step.vx;
+    atkVy = step.vy;
+    atkAngle = step.angle;
+    atkIntent = step.intent;
+  }
   assert.equal(
-    attackStep.intent,
+    atkIntent,
     'ACTIVE_ATTACK',
     'Higher-tier prey within aggro range must switch to ACTIVE_ATTACK'
   );
   assert.ok(
-    attackStep.vx > 0 && attackStep.vy > 0,
-    `Attacking prey must turn toward the shark at (+180, +40), got vx=${attackStep.vx.toFixed(1)}, vy=${attackStep.vy.toFixed(1)}`
+    atkVx > 0 && atkVy > 0,
+    `Attacking prey must smoothly curve toward the shark at (+180, +40), got vx=${atkVx.toFixed(1)}, vy=${atkVy.toFixed(1)}`
   );
 
-  // 4. Lower-tier prey (effectivePreyTier <= effectiveSharkBiteTier) performs evasive lateral dodge in danger
-  const evadeStep = stepPreyReactiveKinematics({
+  // 4. Lower-tier prey performs a smooth, committed lateral evasion arc without up/down oscillation jitter
+  let evaVx = 50;
+  let evaVy = 0;
+  let evaAngle = 0;
+  let evaSign = 1;
+  let evaBurst = 0;
+  let evaIntent: string = 'ROAM';
+  const evadeVySigns: number[] = [];
+  for (let f = 0; f < 8; f++) {
+    const step = stepPreyReactiveKinematics({
+      dt: 0.16,
+      preyX: 600,
+      preyY: 500,
+      preyVx: evaVx,
+      preyVy: evaVy,
+      preyPhase: 0.8 + f * 0.5,
+      baseSpeed: 70,
+      behavior: 'SCHOOL_FLEE',
+      minDepth: 100,
+      maxDepth: 1200,
+      effectivePreyTier: 2,
+      effectiveSharkBiteTier: 5,
+      sharkX: 740,
+      sharkY: 500,
+      sharkVx: -180,
+      sharkVy: 0,
+      deltaXToShark: 140,
+      distToShark: 140,
+      speedMultiplier: 1.0,
+      roamAngle: evaAngle,
+      roamTurnTimer: 2.0,
+      evadeJukeSign: evaSign,
+      evadeBurstTimer: evaBurst,
+      prevIntent: f > 0 ? 'EVADE_DODGE' : 'ROAM',
+      rng: detRng,
+    });
+    evaVx = step.vx;
+    evaVy = step.vy;
+    evaAngle = step.angle;
+    evaSign = step.evadeJukeSign;
+    evaBurst = step.evadeBurstTimer;
+    evaIntent = step.intent;
+    if (f >= 2 && Math.abs(evaVy) > 5) {
+      evadeVySigns.push(Math.sign(evaVy));
+    }
+  }
+  assert.equal(
+    evaIntent,
+    'EVADE_DODGE',
+    'Lower-tier prey approached by a higher-tier shark must switch to EVADE_DODGE'
+  );
+  assert.ok(
+    evaBurst > 0,
+    'Evasive dodge must trigger an active dodge burst timer'
+  );
+  assert.ok(
+    evaVx < 0 && Math.abs(evaVy) > 15,
+    `Dodging prey must smoothly dart away from the shark (vx < 0) with a steady lateral arc (|vy| > 15), got vx=${evaVx.toFixed(1)}, vy=${evaVy.toFixed(1)}`
+  );
+  assert.ok(
+    evadeVySigns.every((s) => s === evadeVySigns[0]),
+    `Committed evasion trajectory must NOT oscillate up/down every frame, got vy signs=${JSON.stringify(evadeVySigns)}`
+  );
+
+  // 4b. Visual orientation hysteresis prevents mirror flip-flop when vx crosses 0 near vertical travel
+  const orientHold = computeSmoothedPreyVisualOrientation(1, 0.1, -4, -90, -Math.PI / 2, 1.0, 0.016);
+  assert.equal(
+    orientHold.visualFacingDir,
+    1,
+    'Near-vertical minor negative vx must keep existing facingDir via deadzone hysteresis (no flip-flop)'
+  );
+
+  // 5. Boost Armor-Crush threat (1 <= tierDelta <= 3 && isBoosting) switches from ACTIVE_ATTACK to EVADE_DODGE; lethal predator (tierDelta >= 4) still attacks
+  const armorThreatEvade = stepPreyReactiveKinematics({
     dt: 0.16,
     preyX: 600,
     preyY: 500,
-    preyVx: 50, // initially swimming right toward shark at x=740
+    preyVx: -40,
     preyVy: 0,
-    preyPhase: 0.8,
-    baseSpeed: 70,
+    preyPhase: 0.4,
+    baseSpeed: 80,
     behavior: 'SCHOOL_FLEE',
     minDepth: 100,
     maxDepth: 1200,
-    effectivePreyTier: 2,
-    effectiveSharkBiteTier: 5, // lower tier than shark
-    sharkX: 740,
+    effectivePreyTier: 6,
+    effectiveSharkBiteTier: 4, // ΔT = +2 (boost armor-crushable)
+    sharkX: 760,
     sharkY: 500,
-    sharkVx: -180, // shark approaching the prey
+    sharkVx: -220,
     sharkVy: 0,
-    deltaXToShark: 140,
-    distToShark: 140,
+    deltaXToShark: 160,
+    distToShark: 160,
+    isBoosting: true,
     speedMultiplier: 1.0,
-    roamAngle: 0,
+    roamAngle: Math.PI,
     roamTurnTimer: 2.0,
     evadeJukeSign: 1,
     evadeBurstTimer: 0,
     rng: detRng,
   });
   assert.equal(
-    evadeStep.intent,
+    armorThreatEvade.intent,
     'EVADE_DODGE',
-    'Lower-tier prey approached by a higher-tier shark must switch to EVADE_DODGE'
+    'Armor-crushable prey (ΔT in 1..3) must switch to EVADE_DODGE when shark is boosting'
   );
+
+  const lethalStillAttacks = stepPreyReactiveKinematics({
+    dt: 0.16,
+    preyX: 600,
+    preyY: 500,
+    preyVx: -40,
+    preyVy: 0,
+    preyPhase: 0.4,
+    baseSpeed: 80,
+    behavior: 'HEAVY_CRUISER',
+    minDepth: 100,
+    maxDepth: 1200,
+    effectivePreyTier: 10,
+    effectiveSharkBiteTier: 4, // ΔT = +6 (beyond boost crush)
+    sharkX: 760,
+    sharkY: 500,
+    deltaXToShark: 160,
+    distToShark: 160,
+    isBoosting: true,
+    speedMultiplier: 1.0,
+    roamAngle: Math.PI,
+    roamTurnTimer: 2.0,
+    rng: detRng,
+  });
+  assert.equal(
+    lethalStillAttacks.intent,
+    'ACTIVE_ATTACK',
+    'Higher predators above armor-crush range (ΔT >= 4) must continue ACTIVE_ATTACK even while shark boosts'
+  );
+
+  // 6. Close-strike telegraph sets telegraphTimer (>0) and decays cleanly when returning to ROAM
+  const closeStrike = stepPreyReactiveKinematics({
+    dt: 0.1,
+    preyX: 600,
+    preyY: 600,
+    preyVx: 0,
+    preyVy: 0,
+    preyPhase: 0.2,
+    baseSpeed: 90,
+    behavior: 'EEL_CHARGER',
+    minDepth: 200,
+    maxDepth: 1200,
+    effectivePreyTier: 10,
+    effectiveSharkBiteTier: 4,
+    sharkX: 700,
+    sharkY: 600,
+    deltaXToShark: 100,
+    distToShark: 100,
+    telegraphTimer: 0,
+    rng: detRng,
+  });
+  assert.equal(closeStrike.telegraphTimer, 0.35);
+  const telegraphDecay = stepPreyReactiveKinematics({
+    dt: 0.2,
+    preyX: 600,
+    preyY: 600,
+    preyVx: 80,
+    preyVy: 0,
+    preyPhase: 0.4,
+    baseSpeed: 90,
+    behavior: 'EEL_CHARGER',
+    minDepth: 200,
+    maxDepth: 1200,
+    effectivePreyTier: 10,
+    effectiveSharkBiteTier: 4,
+    sharkX: 2200,
+    sharkY: 600,
+    deltaXToShark: 1600,
+    distToShark: 1600,
+    telegraphTimer: closeStrike.telegraphTimer,
+    rng: detRng,
+  });
   assert.ok(
-    evadeStep.evadeBurstTimer > 0,
-    'Evasive dodge must trigger an active dodge burst timer'
+    telegraphDecay.telegraphTimer < closeStrike.telegraphTimer,
+    'Close-strike telegraphTimer must decay smoothly once outside attack strike distance'
   );
+
+  // 7. Giant-shark camera zoom speed compensation keeps deep/zoomed-out prey lively on-screen
+  assert.equal(computePreyMotionZoomScaleFromInvZoom(1.0), 1.0);
+  const giantMotionZoom = computePreyMotionZoomScaleFromInvZoom(1 / 0.22);
   assert.ok(
-    evadeStep.vx < 0 && Math.abs(evadeStep.vy) > 15,
-    `Dodging prey must dart away from the shark (vx < 0) with a lateral juke component (|vy| > 15), got vx=${evadeStep.vx.toFixed(1)}, vy=${evadeStep.vy.toFixed(1)}`
+    giantMotionZoom > 3.5 && giantMotionZoom < 4.0,
+    `45m camera zoom (0.22) must scale prey speed/perception by ~3.86x, got ${giantMotionZoom.toFixed(2)}`
   );
+  const zoomedOutRoam = stepPreyReactiveKinematics({
+    dt: 1.0,
+    preyX: 500,
+    preyY: 8000,
+    preyVx: 300,
+    preyVy: 0,
+    preyPhase: 1.0,
+    baseSpeed: 100,
+    behavior: 'HEAVY_CRUISER',
+    minDepth: 6000,
+    maxDepth: 12000,
+    effectivePreyTier: 40,
+    effectiveSharkBiteTier: 40,
+    sharkX: 5000,
+    sharkY: 8000,
+    deltaXToShark: 4500,
+    distToShark: 4500,
+    invZoom: 1 / 0.22,
+    speedMultiplier: 1.0,
+    roamAngle: 0,
+    roamTurnTimer: 2.0,
+    rng: detRng,
+  });
+  assert.ok(
+    Math.hypot(zoomedOutRoam.vx, zoomedOutRoam.vy) > 250,
+    `Zoomed-out prey world speed must compensate for cameraZoom=0.22, got ${Math.hypot(zoomedOutRoam.vx, zoomedOutRoam.vy).toFixed(1)}`
+  );
+
+  // 8. EcosystemSpawner off-screen edge spawns bias ~80% inward toward camera viewport
+  const edgeSpawner = new EcosystemSpawner(40, 1650, 640);
+  const edgePreys: PreyEntity[] = [];
+  let inwardCount = 0;
+  for (let i = 0; i < 40; i++) {
+    const p = edgeSpawner.spawnPreyOffScreen(edgePreys, 0, 220, detRng, undefined, 0, 0.8, {
+      halfW: 760,
+      halfH: 420,
+      cameraX: 0,
+      cameraY: 220,
+      sharkVx: 0,
+      renderZoom: 1.0,
+    });
+    if (p) {
+      const isLeftOfCam = p.x < 0;
+      if ((isLeftOfCam && p.vx > 0) || (!isLeftOfCam && p.vx < 0)) {
+        inwardCount += 1;
+      }
+    }
+  }
+  assert.ok(
+    inwardCount >= 26,
+    `Screen-edge prey spawns should predominantly swim inward toward viewport (>=26/40), got ${inwardCount}/40`
+  );
+});
+
+test('Gold Overdrive daily 1x coin limit + ad qualification contract', () => {
+  assert.equal(ECONOMY_PREDATION_CONFIG.activeSkills.goldOverdrive.dailyCoinLimit, 1);
+  assert.equal(ECONOMY_PREDATION_CONFIG.activeSkills.goldOverdrive.requireAdAfterDailyCoinLimit, true);
+  assert.equal(AD_PLACEMENT_RULES.GOLD_FRENZY.dailyCap > 0, true);
+
+  let save: SharkMetaSaveData = {
+    version: 3,
+    bankedCoins: 500,
+    bankedGenes: 0,
+    unlockedSharkIds: ['shark_01_dogfish'],
+    selectedSharkId: 'shark_01_dogfish',
+    sharkUpgradeLevels: { shark_01_dogfish: 1 },
+    bestInRunLevel: 1,
+    bestDepthReached: 0,
+    totalRunsPlayed: 0,
+  };
+
+  // 1. First use today allows COIN mode and deducts coinCost
+  const firstAvail = getGoldOverdriveAvailability(save, 0, 0, '2026-12-04', false);
+  assert.equal(firstAvail.mode, 'COIN');
+  assert.equal(firstAvail.remainingCoinUsesToday, 1);
+  assert.equal(firstAvail.canTriggerNow, true);
+
+  save = consumeGoldOverdriveActivation(save, firstAvail.mode, firstAvail.coinCost, '2026-12-04');
+  assert.equal(save.bankedCoins, 500 - firstAvail.coinCost);
+  assert.equal(save.goldOverdriveCoinDateKey, '2026-12-04');
+  assert.equal(save.goldOverdriveCoinCountToday, 1);
+
+  // 2. Second use same day requires AD even when bankedCoins is plenty
+  const secondAvail = getGoldOverdriveAvailability(save, 1, 0, '2026-12-04', false);
+  assert.equal(secondAvail.mode, 'AD_REQUIRED');
+  assert.equal(secondAvail.requiresAd, true);
+  assert.equal(secondAvail.remainingCoinUsesToday, 0);
+  assert.equal(secondAvail.canTriggerNow, true);
+
+  // 3. Completing ad grants AD_QUALIFIED (free trigger, no coin spend) and clears on consumption
+  const qualifiedSave = { ...save, goldOverdriveAdQualified: true };
+  const qualifiedAvail = getGoldOverdriveAvailability(qualifiedSave, 1, 0, '2026-12-04', false);
+  assert.equal(qualifiedAvail.mode, 'AD_QUALIFIED');
+  assert.equal(qualifiedAvail.canTriggerNow, true);
+
+  const afterAdUse = consumeGoldOverdriveActivation(qualifiedSave, 'AD_QUALIFIED', 0, '2026-12-04');
+  assert.equal(afterAdUse.goldOverdriveAdQualified, false);
+  assert.equal(afterAdUse.bankedCoins, save.bankedCoins);
+
+  // 4. Next calendar day resets daily coin allowance back to COIN mode
+  const nextDayAvail = getGoldOverdriveAvailability(afterAdUse, 0, 0, '2026-12-05', false);
+  assert.equal(nextDayAvail.mode, 'COIN');
+  assert.equal(nextDayAvail.remainingCoinUsesToday, 1);
+});
+
+test('Prey Ecology: schoolingGroupSize & standard i18n descriptions (100 mutants match source)', () => {
+  assert.equal(GAME_CONFIG.preyTiers.length, 235);
+  const byId = new Map(GAME_CONFIG.preyTiers.map((p) => [p.id, p]));
+  const rawConfig = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), 'shared/configs/prey_ecology_config.json'),
+      'utf8'
+    )
+  ) as { species: Array<Record<string, unknown>> };
+
+  for (const raw of rawConfig.species) {
+    assert.equal('descZh' in raw, false, `${raw.id} must not duplicate descZh in JSON config`);
+    assert.equal('descEn' in raw, false, `${raw.id} must not duplicate descEn in JSON config`);
+  }
+
+  for (const prey of GAME_CONFIG.preyTiers) {
+    assert.equal(
+      typeof prey.schoolingGroupSize,
+      'number',
+      `${prey.id} missing schoolingGroupSize`
+    );
+    assert.ok(
+      Number.isInteger(prey.schoolingGroupSize) && (prey.schoolingGroupSize ?? -1) >= 0,
+      `${prey.id} schoolingGroupSize must be integer >= 0`
+    );
+    assert.ok(prey.descKey, `${prey.id} missing descKey`);
+    assert.ok(
+      typeof I18N.zh[prey.descKey!] === 'string' && I18N.zh[prey.descKey!].trim().length > 0,
+      `${prey.id} missing I18N.zh[${prey.descKey}]`
+    );
+    assert.ok(
+      typeof I18N.en[prey.descKey!] === 'string' && I18N.en[prey.descKey!].trim().length > 0,
+      `${prey.id} missing I18N.en[${prey.descKey}]`
+    );
+  }
+
+  for (let n = 1; n <= 100; n++) {
+    const srcId = `PREY-${String(n).padStart(3, '0')}`;
+    const mutId = `PREY-${String(300 + n)}`;
+    const src = byId.get(srcId);
+    const mut = byId.get(mutId);
+    assert.ok(src && mut, `Missing pair ${srcId} <-> ${mutId}`);
+    assert.equal(
+      mut.schoolingGroupSize,
+      src.schoolingGroupSize,
+      `Mutant ${mutId} schoolingGroupSize must match source ${srcId}`
+    );
+  }
 });
 
 

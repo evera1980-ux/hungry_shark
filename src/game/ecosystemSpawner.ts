@@ -8,7 +8,11 @@ import { GAME_CONFIG, PreyTierConfig, WORLD_AND_PROGRESSION_CONFIG } from './con
 import { PREY_SPAWNER_RULES } from './preyDatabase140';
 import economyPredationJson from '../../shared/configs/economy_predation_config.json';
 import { PreyEntity } from './canvasRenderer';
-import { rollIndividualPreyKinematics } from './rules';
+import {
+  CAMERA_ZOOM_MIN,
+  computePreyMotionZoomScaleFromInvZoom,
+  rollIndividualPreyKinematics,
+} from './rules';
 import { infiniteWorldManager } from './infiniteWorldManager';
 import { infiniteProgressionManager } from './infiniteProgressionManager';
 import { proceduralOceanWorld, getFloorDepthAt, worldYToMeterDepth } from './worldGenerationSystem';
@@ -298,6 +302,9 @@ export class EcosystemSpawner {
     viewportBounds?: ViewportSpawnBounds
   ): PreyEntity | null {
     const scaleMultiplier = this.getScaleMultiplier();
+    const spawnInvZoom =
+      1 / Math.max(CAMERA_ZOOM_MIN, viewportBounds?.renderZoom ?? 1.0);
+    const spawnMotionZoom = computePreyMotionZoomScaleFromInvZoom(spawnInvZoom);
     // 若玩家已快速潜入/上浮离开该鱼群锚点所在水深带，立即清空旧鱼群锚点，防止跨生态层生成伴游鱼
     if (
       this.schoolClusterAnchor &&
@@ -332,7 +339,8 @@ export class EcosystemSpawner {
         rng,
         anchor.vx >= 0 ? 1 : -1
       );
-      const mateSpeed = anchor.config.baseSpeed * mateKinematics.speedMultiplier;
+      const mateSpeed =
+        anchor.config.baseSpeed * mateKinematics.speedMultiplier * spawnMotionZoom;
       const entity = this.pool.pop() ?? ({} as PreyEntity);
       entity.uid = this.nextUid++;
       entity.config = anchor.config;
@@ -362,6 +370,8 @@ export class EcosystemSpawner {
       entity.attackCooldownTimer = 0;
       entity.evadeBurstTimer = 0;
       entity.reactiveIntent = 'ROAM';
+      entity.visualFacingDir = entity.vx >= 0 ? 1 : -1;
+      entity.visualPitch = Math.max(-0.36, Math.min(0.36, Math.sin(mateKinematics.roamAngle) * 0.32));
 
       activePreys.push(entity);
       return entity;
@@ -407,8 +417,9 @@ export class EcosystemSpawner {
       const rawX = spawnOnLeft ? camX - halfW - spawnMarginX : camX + halfW + spawnMarginX;
       spawnX = infiniteWorldManager.wrapEntityX(rawX);
 
-      // 随机游动方向：消除全向鲨鱼游动的刻板感，猎物按自然海洋生物随机朝左或朝右游动
-      moveDir = rng() < 0.5 ? 1 : -1;
+      // 屏幕边缘游入刷新：80% 偏向朝向屏幕内游入，避免刚在视口外生成就背离画面游走
+      const inwardDir = spawnOnLeft ? 1 : -1;
+      moveDir = rng() < 0.8 ? inwardDir : -inwardDir;
       headingAngle = moveDir > 0 ? 0 : Math.PI;
 
       // 垂直高度在视口水深范围内自然分布
@@ -466,7 +477,10 @@ export class EcosystemSpawner {
         infiniteProgressionManager.globalDifficultyMultiplier
       );
     const initialSpeed =
-      chosenTier.baseSpeed * kinematics.speedMultiplier * speedBoost;
+      chosenTier.baseSpeed *
+      kinematics.speedMultiplier *
+      speedBoost *
+      spawnMotionZoom;
     headingAngle = kinematics.roamAngle;
     const vx = Math.cos(headingAngle) * initialSpeed;
     const vy = Math.sin(headingAngle) * initialSpeed;
@@ -557,6 +571,8 @@ export class EcosystemSpawner {
     entity.attackCooldownTimer = 0;
     entity.evadeBurstTimer = 0;
     entity.reactiveIntent = 'ROAM';
+    entity.visualFacingDir = vx >= 0 ? 1 : -1;
+    entity.visualPitch = Math.max(-0.36, Math.min(0.36, Math.sin(headingAngle) * 0.32));
 
     activePreys.push(entity);
     return entity;

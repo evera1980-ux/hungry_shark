@@ -23,6 +23,174 @@ public enum NemesisPursuitState: String, Codable, Sendable {
     case DISENGAGING
 }
 
+public enum PreyReactiveIntent: String, Sendable {
+    case ROAM
+    case EVADE_DODGE
+    case ACTIVE_ATTACK
+    case HAZARD_DRIFT
+}
+
+public struct IndividualPreyKinematicsState: Sendable {
+    public let speedMultiplier: Double
+    public let roamAngle: Double
+    public let roamTurnTimer: Double
+    public let burstCadenceFreq: Double
+    public let evadeJukeSign: Double
+    public let attackCooldownTimer: Double
+    public let evadeBurstTimer: Double
+
+    public init(
+        speedMultiplier: Double,
+        roamAngle: Double,
+        roamTurnTimer: Double,
+        burstCadenceFreq: Double,
+        evadeJukeSign: Double,
+        attackCooldownTimer: Double,
+        evadeBurstTimer: Double
+    ) {
+        self.speedMultiplier = speedMultiplier
+        self.roamAngle = roamAngle
+        self.roamTurnTimer = roamTurnTimer
+        self.burstCadenceFreq = burstCadenceFreq
+        self.evadeJukeSign = evadeJukeSign
+        self.attackCooldownTimer = attackCooldownTimer
+        self.evadeBurstTimer = evadeBurstTimer
+    }
+}
+
+public struct PreyReactiveKinematicsInput: Sendable {
+    public let dt: Double
+    public let preyX: Double
+    public let preyY: Double
+    public let preyVx: Double
+    public let preyVy: Double
+    public let preyPhase: Double
+    public let baseSpeed: Double
+    public let behavior: PreyBehavior
+    public let isHazard: Bool
+    public let isBoss: Bool
+    public let minDepth: Double
+    public let maxDepth: Double
+    public let effectivePreyTier: Int
+    public let effectiveSharkBiteTier: Int
+    public let sharkX: Double
+    public let sharkY: Double
+    public let sharkVx: Double
+    public let sharkVy: Double
+    public let deltaXToShark: Double
+    public let distToShark: Double
+    public let invZoom: Double
+    public let frenzyActive: Bool
+    public let isBoosting: Bool
+    public let inJawSuctionZone: Bool
+    public let isTutorialGentle: Bool
+    public let speedMultiplier: Double
+    public let roamAngle: Double
+    public let roamTurnTimer: Double
+    public let burstCadenceFreq: Double
+    public let evadeJukeSign: Double
+    public let attackCooldownTimer: Double
+    public let evadeBurstTimer: Double
+    public let telegraphTimer: Double
+    public let inflateRatio: Double
+    public let prevIntent: PreyReactiveIntent?
+    public let uidSeed: Double
+
+    public init(
+        dt: Double,
+        preyX: Double,
+        preyY: Double,
+        preyVx: Double,
+        preyVy: Double,
+        preyPhase: Double,
+        baseSpeed: Double,
+        behavior: PreyBehavior,
+        isHazard: Bool = false,
+        isBoss: Bool = false,
+        minDepth: Double,
+        maxDepth: Double,
+        effectivePreyTier: Int,
+        effectiveSharkBiteTier: Int,
+        sharkX: Double,
+        sharkY: Double,
+        sharkVx: Double = 0.0,
+        sharkVy: Double = 0.0,
+        deltaXToShark: Double? = nil,
+        distToShark: Double? = nil,
+        invZoom: Double = 1.0,
+        frenzyActive: Bool = false,
+        isBoosting: Bool = false,
+        inJawSuctionZone: Bool = false,
+        isTutorialGentle: Bool = false,
+        speedMultiplier: Double = 1.0,
+        roamAngle: Double? = nil,
+        roamTurnTimer: Double = 1.8,
+        burstCadenceFreq: Double = 0.75,
+        evadeJukeSign: Double = 1.0,
+        attackCooldownTimer: Double = 0.0,
+        evadeBurstTimer: Double = 0.0,
+        telegraphTimer: Double = 0.0,
+        inflateRatio: Double = 0.0,
+        prevIntent: PreyReactiveIntent? = nil,
+        uidSeed: Double = 0.0
+    ) {
+        self.dt = dt
+        self.preyX = preyX
+        self.preyY = preyY
+        self.preyVx = preyVx
+        self.preyVy = preyVy
+        self.preyPhase = preyPhase
+        self.baseSpeed = baseSpeed
+        self.behavior = behavior
+        self.isHazard = isHazard
+        self.isBoss = isBoss
+        self.minDepth = minDepth
+        self.maxDepth = maxDepth
+        self.effectivePreyTier = effectivePreyTier
+        self.effectiveSharkBiteTier = effectiveSharkBiteTier
+        self.sharkX = sharkX
+        self.sharkY = sharkY
+        self.sharkVx = sharkVx
+        self.sharkVy = sharkVy
+        let computedDx = deltaXToShark ?? (sharkX - preyX)
+        self.deltaXToShark = computedDx
+        self.distToShark = distToShark ?? hypot(computedDx, sharkY - preyY)
+        self.invZoom = invZoom
+        self.frenzyActive = frenzyActive
+        self.isBoosting = isBoosting
+        self.inJawSuctionZone = inJawSuctionZone
+        self.isTutorialGentle = isTutorialGentle
+        self.speedMultiplier = speedMultiplier
+        self.roamAngle = roamAngle ?? atan2(preyVy, abs(preyVx) > 0.0001 ? preyVx : 1.0)
+        self.roamTurnTimer = roamTurnTimer
+        self.burstCadenceFreq = burstCadenceFreq
+        self.evadeJukeSign = evadeJukeSign
+        self.attackCooldownTimer = attackCooldownTimer
+        self.evadeBurstTimer = evadeBurstTimer
+        self.telegraphTimer = telegraphTimer
+        self.inflateRatio = inflateRatio
+        self.prevIntent = prevIntent
+        self.uidSeed = uidSeed
+    }
+}
+
+public struct PreyReactiveKinematicsResult: Sendable {
+    public let vx: Double
+    public let vy: Double
+    public let angle: Double
+    public let intent: PreyReactiveIntent
+    public let isInflated: Bool
+    public let inflateRatio: Double
+    public let telegraphTimer: Double
+    public let speedMultiplier: Double
+    public let roamAngle: Double
+    public let roamTurnTimer: Double
+    public let burstCadenceFreq: Double
+    public let evadeJukeSign: Double
+    public let attackCooldownTimer: Double
+    public let evadeBurstTimer: Double
+}
+
 public struct NemesisThreatStepInput: Sendable {
     public let dt: Double
     public let worldY: Double
@@ -296,6 +464,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
     public var dailyMissions: DailyMissionSaveState?
     public var achievements: AchievementSaveState?
     public var lifetimeStats: LifetimeCareerStatsSaveState?
+    public var goldOverdriveCoinDateKey: String?
+    public var goldOverdriveCoinCountToday: Int?
+    public var goldOverdriveAdQualified: Bool?
 
     public init(
         selectedSharkId: String,
@@ -313,7 +484,10 @@ public struct SharkMetaSaveData: Codable, Sendable {
         soundEnabled: Bool,
         dailyMissions: DailyMissionSaveState? = nil,
         achievements: AchievementSaveState? = nil,
-        lifetimeStats: LifetimeCareerStatsSaveState? = nil
+        lifetimeStats: LifetimeCareerStatsSaveState? = nil,
+        goldOverdriveCoinDateKey: String? = nil,
+        goldOverdriveCoinCountToday: Int? = nil,
+        goldOverdriveAdQualified: Bool? = nil
     ) {
         self.selectedSharkId = selectedSharkId
         self.unlockedSharkIds = unlockedSharkIds
@@ -331,6 +505,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.dailyMissions = dailyMissions
         self.achievements = achievements
         self.lifetimeStats = lifetimeStats
+        self.goldOverdriveCoinDateKey = goldOverdriveCoinDateKey
+        self.goldOverdriveCoinCountToday = goldOverdriveCoinCountToday
+        self.goldOverdriveAdQualified = goldOverdriveAdQualified
     }
 
     public init(from decoder: Decoder) throws {
@@ -364,6 +541,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.dailyMissions = try? c.decode(DailyMissionSaveState.self, forKey: .dailyMissions)
         self.achievements = try? c.decode(AchievementSaveState.self, forKey: .achievements)
         self.lifetimeStats = try? c.decode(LifetimeCareerStatsSaveState.self, forKey: .lifetimeStats)
+        self.goldOverdriveCoinDateKey = try? c.decode(String.self, forKey: .goldOverdriveCoinDateKey)
+        self.goldOverdriveCoinCountToday = try? c.decode(Int.self, forKey: .goldOverdriveCoinCountToday)
+        self.goldOverdriveAdQualified = try? c.decode(Bool.self, forKey: .goldOverdriveAdQualified)
     }
 
     public static func createDefault() -> SharkMetaSaveData {
@@ -524,6 +704,88 @@ public enum GameRules {
         let n = Double(max(0, useCount))
         let rowMult = 1.0 + Double(max(0, generationRow)) * cfg.rowScale
         return Int(((cfg.baseCost + n * cfg.useLinear + n * n * cfg.useQuad) * rowMult).rounded())
+    }
+
+    public enum GoldOverdriveMode: String, Sendable {
+        case COIN
+        case AD_QUALIFIED
+        case AD_REQUIRED
+    }
+
+    public struct GoldOverdriveAvailability: Sendable {
+        public let mode: GoldOverdriveMode
+        public let coinLimitPerDay: Int
+        public let coinUsedToday: Int
+        public let remainingCoinUsesToday: Int
+        public let adQualified: Bool
+        public let requiresAd: Bool
+        public let coinCost: Int
+        public let canAffordCoin: Bool
+        public let canTriggerNow: Bool
+    }
+
+    public static func getGoldOverdriveAvailability(
+        save: SharkMetaSaveData,
+        useCount: Int,
+        generationRow: Int,
+        todayDateKey: String = getLocalDateKey(),
+        isFrenzyActive: Bool = false
+    ) -> GoldOverdriveAvailability {
+        let cfg = DomainConfigs.economyPredation.activeSkills.goldOverdrive
+        let coinLimitPerDay = max(0, cfg.dailyCoinLimit)
+        let coinUsedToday = save.goldOverdriveCoinDateKey == todayDateKey
+            ? max(0, save.goldOverdriveCoinCountToday ?? 0)
+            : 0
+        let remainingCoinUsesToday = max(0, coinLimitPerDay - coinUsedToday)
+        let adQualified = save.goldOverdriveAdQualified ?? false
+        let coinCost = getGoldOverdriveCost(useCount: useCount, generationRow: generationRow)
+        let canAffordCoin = save.bankedCoins >= coinCost
+        let blockedByFrenzy = cfg.blockWhileFrenzy && isFrenzyActive
+
+        let mode: GoldOverdriveMode
+        if adQualified {
+            mode = .AD_QUALIFIED
+        } else if remainingCoinUsesToday > 0 || !cfg.requireAdAfterDailyCoinLimit {
+            mode = .COIN
+        } else {
+            mode = .AD_REQUIRED
+        }
+
+        let canTriggerNow = !blockedByFrenzy && (mode == .COIN ? canAffordCoin : true)
+        return GoldOverdriveAvailability(
+            mode: mode,
+            coinLimitPerDay: coinLimitPerDay,
+            coinUsedToday: coinUsedToday,
+            remainingCoinUsesToday: remainingCoinUsesToday,
+            adQualified: adQualified,
+            requiresAd: mode == .AD_REQUIRED,
+            coinCost: coinCost,
+            canAffordCoin: canAffordCoin,
+            canTriggerNow: canTriggerNow
+        )
+    }
+
+    public static func consumeGoldOverdriveActivation(
+        save: SharkMetaSaveData,
+        mode: GoldOverdriveMode,
+        coinCost: Int,
+        todayDateKey: String = getLocalDateKey()
+    ) -> SharkMetaSaveData {
+        var next = save
+        switch mode {
+        case .AD_QUALIFIED:
+            next.goldOverdriveAdQualified = false
+        case .COIN:
+            let prevCount = save.goldOverdriveCoinDateKey == todayDateKey
+                ? max(0, save.goldOverdriveCoinCountToday ?? 0)
+                : 0
+            next.bankedCoins = max(0, save.bankedCoins - coinCost)
+            next.goldOverdriveCoinDateKey = todayDateKey
+            next.goldOverdriveCoinCountToday = prevCount + 1
+        case .AD_REQUIRED:
+            break
+        }
+        return next
     }
 
     /// Dynamic Gene Surge cost (loaded from shared/configs/economy_predation_config.json)
@@ -1979,5 +2241,363 @@ public enum GameRules {
             }
         }
         return (dailyReady, achReady, dailyReady + achReady)
+    }
+
+    // MARK: - Prey Reactive Kinematics & Tier AI (1:1 Parity with Web src/game/rules.ts)
+
+    public static func computePreyMotionZoomScaleFromInvZoom(_ invZoom: Double = 1.0) -> Double {
+        let safeInv = invZoom.isFinite ? invZoom : 1.0
+        return max(1.0, safeInv * 0.85)
+    }
+
+    private static func applySoftHabitatBoundarySteer(
+        rawAngle: Double,
+        preyY: Double,
+        minDepth: Double,
+        maxDepth: Double,
+        margin: Double = 80.0
+    ) -> Double {
+        var dx = cos(rawAngle)
+        var dy = sin(rawAngle)
+        if preyY < minDepth + margin && dy < 0.0 {
+            let clearance = max(0.0, min(1.0, (preyY - minDepth) / margin))
+            dy *= clearance
+            if abs(dx) < 0.25 {
+                dx = (dx >= 0.0 ? 1.0 : -1.0) * 0.25
+            }
+        } else if preyY > maxDepth - margin && dy > 0.0 {
+            let clearance = max(0.0, min(1.0, (maxDepth - preyY) / margin))
+            dy *= clearance
+            if abs(dx) < 0.25 {
+                dx = (dx >= 0.0 ? 1.0 : -1.0) * 0.25
+            }
+        }
+        return atan2(dy, abs(dx) > 0.0001 ? dx : 1.0)
+    }
+
+    private static func steerVelocityAlongSmoothArc(
+        curVx: Double,
+        curVy: Double,
+        fallbackAngle: Double,
+        targetAngle: Double,
+        targetSpeed: Double,
+        dt: Double,
+        turnAgility: Double,
+        maxTurnRadPerSec: Double,
+        speedAgility: Double
+    ) -> (vx: Double, vy: Double, angle: Double) {
+        let curSpeed = hypot(curVx, curVy)
+        let curAngle = curSpeed > 2.0 ? atan2(curVy, curVx) : fallbackAngle
+        var angleDiff = targetAngle - curAngle
+        while angleDiff > Double.pi { angleDiff -= Double.pi * 2.0 }
+        while angleDiff < -Double.pi { angleDiff += Double.pi * 2.0 }
+
+        let maxStep = maxTurnRadPerSec * dt
+        let rawStep = angleDiff * min(1.0, dt * turnAgility)
+        let clampedStep = max(-maxStep, min(maxStep, rawStep))
+        let nextAngle = atan2(sin(curAngle + clampedStep), cos(curAngle + clampedStep))
+        let nextSpeed = curSpeed > 0.5
+            ? curSpeed + (targetSpeed - curSpeed) * min(1.0, dt * speedAgility)
+            : targetSpeed
+        return (cos(nextAngle) * nextSpeed, sin(nextAngle) * nextSpeed, nextAngle)
+    }
+
+    public static func computeSmoothedPreyVisualOrientation(
+        curFacingDir: Double,
+        curPitch: Double,
+        vx: Double,
+        vy: Double,
+        motionZoom: Double,
+        dt: Double
+    ) -> (visualFacingDir: Double, visualPitch: Double) {
+        let speed = hypot(vx, vy)
+        var nextFacingDir: Double = curFacingDir >= 0.0 ? 1.0 : -1.0
+        let flipDeadzone = max(14.0 * motionZoom, speed * 0.22)
+        if abs(vx) > flipDeadzone {
+            nextFacingDir = vx >= 0.0 ? 1.0 : -1.0
+        }
+        let targetPitch = max(
+            -0.36,
+            min(0.36, atan2(vy, max(abs(vx), speed * 0.45) + 28.0 * motionZoom) * 0.56)
+        )
+        let nextPitch = curPitch + (targetPitch - curPitch) * min(1.0, max(0.0, dt) * 7.5)
+        return (nextFacingDir, nextPitch)
+    }
+
+    public static func rollIndividualPreyKinematics(
+        preferredHorizontalDir: Double? = nil,
+        rng: () -> Double = { Double.random(in: 0..<1) }
+    ) -> IndividualPreyKinematicsState {
+        let u = rng()
+        let speedMultiplier = ((0.58 + u * 0.94) * 1000.0).rounded() / 1000.0
+        let horizDir: Double
+        if let pref = preferredHorizontalDir, pref != 0.0 {
+            horizDir = pref > 0.0 ? 1.0 : -1.0
+        } else {
+            horizDir = rng() < 0.5 ? 1.0 : -1.0
+        }
+        let baseHorizAngle = horizDir > 0.0 ? 0.0 : Double.pi
+        let pitchOffset = (rng() - 0.5) * 1.56
+        let roamAngle = atan2(sin(baseHorizAngle + pitchOffset), cos(baseHorizAngle + pitchOffset))
+        let roamTurnTimer = ((1.2 + rng() * 2.6) * 1000.0).rounded() / 1000.0
+        let burstCadenceFreq = ((0.48 + rng() * 0.88) * 1000.0).rounded() / 1000.0
+        let evadeJukeSign: Double = rng() < 0.5 ? -1.0 : 1.0
+        return IndividualPreyKinematicsState(
+            speedMultiplier: speedMultiplier,
+            roamAngle: roamAngle,
+            roamTurnTimer: roamTurnTimer,
+            burstCadenceFreq: burstCadenceFreq,
+            evadeJukeSign: evadeJukeSign,
+            attackCooldownTimer: 0.0,
+            evadeBurstTimer: 0.0
+        )
+    }
+
+    public static func stepPreyReactiveKinematics(
+        _ input: PreyReactiveKinematicsInput,
+        rng: () -> Double = { Double.random(in: 0..<1) }
+    ) -> PreyReactiveKinematicsResult {
+        let dt = max(0.0, input.dt)
+        let motionZoom = computePreyMotionZoomScaleFromInvZoom(input.invZoom)
+        let uidSeed = input.uidSeed
+
+        var speedMultiplier = input.speedMultiplier > 0.0 ? input.speedMultiplier : 1.0
+        var roamAngle = input.roamAngle
+        var roamTurnTimer = input.roamTurnTimer
+        let burstCadenceFreq = input.burstCadenceFreq > 0.0 ? input.burstCadenceFreq : 0.75
+        var evadeJukeSign: Double = input.evadeJukeSign == -1.0 ? -1.0 : 1.0
+        let attackCooldownTimer = max(0.0, input.attackCooldownTimer - dt)
+        var evadeBurstTimer = max(0.0, input.evadeBurstTimer - dt)
+        var telegraphTimer = max(0.0, input.telegraphTimer - dt)
+
+        // 1. Naval mines / static hazards: subtle underwater bobbing & proximity telegraph
+        if input.isHazard || input.behavior == .MINE_HAZARD {
+            let vx = sin(input.preyPhase * 0.6 + uidSeed) * 10.0 * motionZoom
+            let vy = cos(input.preyPhase * 0.9 + uidSeed) * 10.0 * motionZoom
+            if input.distToShark < 155.0 * motionZoom {
+                telegraphTimer = 0.4
+            }
+            let nextAng = atan2(vy, abs(vx) > 0.0001 ? vx : 1.0)
+            return PreyReactiveKinematicsResult(
+                vx: vx,
+                vy: vy,
+                angle: nextAng,
+                intent: .HAZARD_DRIFT,
+                isInflated: false,
+                inflateRatio: 0.0,
+                telegraphTimer: telegraphTimer,
+                speedMultiplier: speedMultiplier,
+                roamAngle: roamAngle,
+                roamTurnTimer: roamTurnTimer,
+                burstCadenceFreq: burstCadenceFreq,
+                evadeJukeSign: evadeJukeSign,
+                attackCooldownTimer: attackCooldownTimer,
+                evadeBurstTimer: evadeBurstTimer
+            )
+        }
+
+        let tierDelta = input.effectivePreyTier - input.effectiveSharkBiteTier
+        let individualBaseSpeed = max(18.0 * motionZoom, input.baseSpeed * speedMultiplier * motionZoom)
+        let isPuffer = input.behavior == .PUFFER_INFLATE
+        let isInflated = isPuffer && input.distToShark < 210.0 * motionZoom
+        let targetInflate = isInflated ? 1.0 : 0.0
+        let nextInflateRatio = input.inflateRatio + (targetInflate - input.inflateRatio) * min(1.0, dt * 4.5)
+
+        let toPreyX = -input.deltaXToShark
+        let toPreyY = input.preyY - input.sharkY
+        let sharkSpeed = hypot(input.sharkVx, input.sharkVy)
+        let approachDot = (sharkSpeed > 15.0 && input.distToShark > 1.0)
+            ? ((input.sharkVx * toPreyX + input.sharkVy * toPreyY) / (sharkSpeed * input.distToShark))
+            : 0.0
+        let isSharkApproaching = approachDot > 0.25
+
+        // 2. HIGHER-TIER ACTIVE ATTACK (excl. boost armor-crush band ΔT <= 3 so threatened prey evade instead)
+        let isArmorCrushThreat = input.isBoosting && tierDelta <= 3
+        let canActivelyAttack = tierDelta >= 1 && !input.frenzyActive && !input.isTutorialGentle && !isArmorCrushThreat && attackCooldownTimer <= 0.0
+        let aggroRange = (270.0 + min(240.0, Double(max(0, tierDelta)) * 26.0) +
+            ((input.isBoss || input.behavior == .EEL_CHARGER || input.behavior == .HEAVY_CRUISER || input.behavior == .KRAKEN_BOSS) ? 75.0 : 0.0)) * motionZoom
+        let effectiveAggroRange = aggroRange * (input.prevIntent == .ACTIVE_ATTACK ? 1.18 : 1.0)
+
+        if canActivelyAttack && input.distToShark < effectiveAggroRange {
+            let leadFactor = min(1.0, input.distToShark / (140.0 * motionZoom))
+            let leadSec = leadFactor * min(0.18, input.distToShark / max(220.0 * motionZoom, individualBaseSpeed * 2.0))
+            let targetDx = input.deltaXToShark + input.sharkVx * leadSec
+            let targetDy = input.sharkY - input.preyY + input.sharkVy * leadSec
+            let rawAttackAngle = atan2(targetDy, abs(targetDx) > 0.0001 ? targetDx : 1.0)
+            let attackAngle = applySoftHabitatBoundarySteer(
+                rawAngle: rawAttackAngle,
+                preyY: input.preyY,
+                minDepth: input.minDepth,
+                maxDepth: input.maxDepth,
+                margin: 70.0
+            )
+
+            let isCloseStrike = input.distToShark < aggroRange * 0.62
+            let archetypeLungeBonus: Double = input.behavior == .EEL_CHARGER
+                ? 0.35
+                : ((input.behavior == .HEAVY_CRUISER || input.behavior == .KRAKEN_BOSS || input.isBoss) ? 0.24 : 0.14)
+            let attackSpeedMult = 1.28 + min(0.38, Double(tierDelta) * 0.05) + (isCloseStrike ? archetypeLungeBonus : 0.0)
+            let attackSpeed = max(110.0 * motionZoom, individualBaseSpeed * attackSpeedMult)
+
+            let steered = steerVelocityAlongSmoothArc(
+                curVx: input.preyVx,
+                curVy: input.preyVy,
+                fallbackAngle: roamAngle,
+                targetAngle: attackAngle,
+                targetSpeed: attackSpeed,
+                dt: dt,
+                turnAgility: isCloseStrike ? 4.8 : 3.6,
+                maxTurnRadPerSec: isCloseStrike ? 4.2 : 3.4,
+                speedAgility: 5.0
+            )
+            if isCloseStrike && telegraphTimer <= 0.0 {
+                telegraphTimer = 0.35
+            }
+
+            return PreyReactiveKinematicsResult(
+                vx: steered.vx,
+                vy: steered.vy,
+                angle: steered.angle,
+                intent: .ACTIVE_ATTACK,
+                isInflated: isInflated,
+                inflateRatio: nextInflateRatio,
+                telegraphTimer: telegraphTimer,
+                speedMultiplier: speedMultiplier,
+                roamAngle: steered.angle,
+                roamTurnTimer: 1.2,
+                burstCadenceFreq: burstCadenceFreq,
+                evadeJukeSign: evadeJukeSign,
+                attackCooldownTimer: attackCooldownTimer,
+                evadeBurstTimer: 0.0
+            )
+        }
+
+        // 3. LOWER-TIER EVASIVE DODGE IN DANGER
+        let isVulnerableToShark = tierDelta <= 0 || input.frenzyActive || isArmorCrushThreat
+        let baseDangerRange = (input.isBoosting || input.frenzyActive ? 315.0 : 245.0) * (isSharkApproaching ? 1.24 : 1.0) * motionZoom
+        let effectiveDangerRange = baseDangerRange * (input.prevIntent == .EVADE_DODGE ? 1.20 : 1.0)
+
+        if isVulnerableToShark && !input.inJawSuctionZone && input.distToShark < effectiveDangerRange {
+            if evadeBurstTimer <= 0.0 {
+                evadeBurstTimer = ((1.15 + rng() * 0.80) * 1000.0).rounded() / 1000.0
+                if input.prevIntent != .EVADE_DODGE {
+                    let curSide = sin(atan2(input.preyVy, abs(input.preyVx) > 0.0001 ? input.preyVx : 1.0))
+                    if abs(curSide) > 0.2 {
+                        evadeJukeSign = curSide >= 0.0 ? 1.0 : -1.0
+                    } else {
+                        evadeJukeSign = rng() < 0.5 ? -1.0 : 1.0
+                    }
+                }
+            }
+
+            let dxAway = abs(-input.deltaXToShark) > 0.0001 ? -input.deltaXToShark : 1.0
+            let awayFromSharkAngle = atan2(input.preyY - input.sharkY, dxAway)
+            let jukeOffset = evadeJukeSign * 0.28
+            let evadeAngle = applySoftHabitatBoundarySteer(
+                rawAngle: awayFromSharkAngle + jukeOffset,
+                preyY: input.preyY,
+                minDepth: input.minDepth,
+                maxDepth: input.maxDepth,
+                margin: 85.0
+            )
+
+            let panicProximity = max(0.0, min(1.0, 1.0 - input.distToShark / max(1.0, baseDangerRange)))
+            let dodgeSpeedMult = input.isTutorialGentle
+                ? 0.65
+                : (evadeBurstTimer > 0.20 ? 1.50 : 1.32) + panicProximity * 0.28
+            let dodgeSpeed = max((input.isTutorialGentle ? 38.0 : 95.0) * motionZoom, individualBaseSpeed * dodgeSpeedMult)
+
+            let steered = steerVelocityAlongSmoothArc(
+                curVx: input.preyVx,
+                curVy: input.preyVy,
+                fallbackAngle: roamAngle,
+                targetAngle: evadeAngle,
+                targetSpeed: dodgeSpeed,
+                dt: dt,
+                turnAgility: 5.0,
+                maxTurnRadPerSec: 4.4,
+                speedAgility: 5.5
+            )
+            let evadeInflateRatio = isPuffer ? max(nextInflateRatio, min(1.0, input.inflateRatio + dt * 4.5)) : nextInflateRatio
+
+            return PreyReactiveKinematicsResult(
+                vx: steered.vx,
+                vy: steered.vy,
+                angle: steered.angle,
+                intent: .EVADE_DODGE,
+                isInflated: isPuffer ? true : isInflated,
+                inflateRatio: evadeInflateRatio,
+                telegraphTimer: telegraphTimer,
+                speedMultiplier: speedMultiplier,
+                roamAngle: steered.angle,
+                roamTurnTimer: ((1.1 + rng() * 1.4) * 1000.0).rounded() / 1000.0,
+                burstCadenceFreq: burstCadenceFreq,
+                evadeJukeSign: evadeJukeSign,
+                attackCooldownTimer: attackCooldownTimer,
+                evadeBurstTimer: evadeBurstTimer
+            )
+        }
+
+        // 4. FREE RANDOMIZED ROAMING
+        roamTurnTimer -= dt
+        if roamTurnTimer <= 0.0 {
+            roamTurnTimer = ((1.5 + rng() * 2.8) * 1000.0).rounded() / 1000.0
+            let speedDelta = (rng() - 0.5) * 0.32
+            speedMultiplier = (max(0.58, min(1.52, speedMultiplier + speedDelta)) * 1000.0).rounded() / 1000.0
+
+            let currentHorizDir: Double = cos(roamAngle) >= 0.0 ? 1.0 : -1.0
+            let nextHorizDir: Double = rng() < 0.25 ? -currentHorizDir : currentHorizDir
+            let baseHoriz = nextHorizDir > 0.0 ? 0.0 : Double.pi
+            var nextPitch = (rng() - 0.5) * 1.16
+
+            let depthSpan = max(80.0, input.maxDepth - input.minDepth)
+            let depthNorm = (input.preyY - input.minDepth) / depthSpan
+            if depthNorm < 0.18 {
+                nextPitch = abs(nextPitch) * 0.8 + 0.12
+            } else if depthNorm > 0.82 {
+                nextPitch = -abs(nextPitch) * 0.8 - 0.12
+            }
+            roamAngle = atan2(sin(baseHoriz + nextPitch), cos(baseHoriz + nextPitch))
+        }
+
+        let cadenceWave = sin(input.preyPhase * burstCadenceFreq + uidSeed * 1.7)
+        let weaveAngleOffset = sin(input.preyPhase * 0.38 + uidSeed) * 0.065
+        let targetRoamHeading = applySoftHabitatBoundarySteer(
+            rawAngle: roamAngle + weaveAngleOffset,
+            preyY: input.preyY,
+            minDepth: input.minDepth,
+            maxDepth: input.maxDepth,
+            margin: 65.0
+        )
+        let targetRoamSpeed = max(18.0 * motionZoom, input.baseSpeed * speedMultiplier * motionZoom) * (1.0 + 0.22 * cadenceWave)
+
+        let steered = steerVelocityAlongSmoothArc(
+            curVx: input.preyVx,
+            curVy: input.preyVy,
+            fallbackAngle: roamAngle,
+            targetAngle: targetRoamHeading,
+            targetSpeed: targetRoamSpeed,
+            dt: dt,
+            turnAgility: 2.6,
+            maxTurnRadPerSec: 2.4,
+            speedAgility: 3.2
+        )
+
+        return PreyReactiveKinematicsResult(
+            vx: steered.vx,
+            vy: steered.vy,
+            angle: steered.angle,
+            intent: .ROAM,
+            isInflated: isInflated,
+            inflateRatio: nextInflateRatio,
+            telegraphTimer: telegraphTimer,
+            speedMultiplier: speedMultiplier,
+            roamAngle: roamAngle,
+            roamTurnTimer: roamTurnTimer,
+            burstCadenceFreq: burstCadenceFreq,
+            evadeJukeSign: evadeJukeSign,
+            attackCooldownTimer: attackCooldownTimer,
+            evadeBurstTimer: evadeBurstTimer
+        )
     }
 }

@@ -755,75 +755,101 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     className="hud-skill-fan-container relative pointer-events-auto shrink-0"
                   >
                     {/* Satellite Slot #0 (Bottom-Left of Arc): Gold Frenzy Overdrive Medallion */}
-                    <button
-                      type="button"
-                      data-testid="inrun-gold-frenzy-btn"
-                      disabled={
+                    {(() => {
+                      const goldMode = hudState.goldOverdriveMode;
+                      const goldDisabled =
                         hudState.frenzyTimer > 0 ||
-                        hudState.coins < hudState.goldOverdriveCost
-                      }
-                      {...bindMultiTouchButton(
-                        handleGoldOverdrive,
-                        hudState.frenzyTimer > 0 ||
-                          hudState.coins < hudState.goldOverdriveCost
-                      )}
-                      title={t('btn_gold_overdrive', {
-                        cost: hudState.goldOverdriveCost,
-                      })}
-                      style={getFanSlotStyle(0, fanSlotCount)}
-                      className={`game-btn-spring absolute rounded-full flex items-center justify-center transition-all touch-manipulation ${
-                        hudState.frenzyTimer <= 0 &&
-                        hudState.coins >= hudState.goldOverdriveCost
-                          ? 'cursor-pointer opacity-100 scale-100'
-                          : 'cursor-not-allowed opacity-50 scale-95'
-                      }`}
-                    >
-                      <svg
-                        viewBox="0 0 48 48"
-                        className="absolute -inset-0.5 w-[calc(100%+4px)] h-[calc(100%+4px)] -rotate-90 pointer-events-none"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          cx="24"
-                          cy="24"
-                          r="22"
-                          fill="none"
-                          stroke="rgba(251, 191, 36, 0.25)"
-                          strokeWidth="2.5"
-                        />
-                        <circle
-                          cx="24"
-                          cy="24"
-                          r="22"
-                          fill="none"
-                          stroke="#fde047"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeDasharray="138.2"
-                          strokeDashoffset={
-                            138.2 -
-                            138.2 *
-                              Math.min(
-                                1,
-                                hudState.goldenMutantCharge /
-                                  Math.max(1, hudState.goldenMutantRequired)
-                              )
-                          }
-                        />
-                      </svg>
-                      <UiAtlasIcon
-                        iconKey="UI_BTN_GOLD_FRENZY"
-                        size={42}
-                        className="w-full h-full drop-shadow"
-                      />
-                      <span className="absolute -bottom-1 px-1 py-0.5 rounded-full bg-slate-950/92 text-amber-300 font-display font-extrabold text-[7px] flex items-center gap-0.5 shadow leading-none whitespace-nowrap">
-                        <span>{t('hud_fan_frenzy')}</span>
-                        <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
-                        <span className="font-mono-num">
-                          {hudState.goldOverdriveCost}
-                        </span>
-                      </span>
-                    </button>
+                        (goldMode === 'COIN' &&
+                          hudState.coins < hudState.goldOverdriveCost);
+                      const goldTooltip =
+                        goldMode === 'AD_REQUIRED'
+                          ? t('btn_gold_overdrive_ad')
+                          : goldMode === 'AD_QUALIFIED'
+                            ? t('btn_gold_overdrive_ready')
+                            : t('btn_gold_overdrive', {
+                                cost: hudState.goldOverdriveCost,
+                              });
+                      return (
+                        <button
+                          type="button"
+                          data-testid="inrun-gold-frenzy-btn"
+                          disabled={goldDisabled}
+                          {...bindMultiTouchButton(
+                            handleGoldOverdrive,
+                            goldDisabled
+                          )}
+                          title={goldTooltip}
+                          style={getFanSlotStyle(0, fanSlotCount)}
+                          className={`game-btn-spring absolute rounded-full flex items-center justify-center transition-all touch-manipulation ${
+                            !goldDisabled
+                              ? 'cursor-pointer opacity-100 scale-100'
+                              : 'cursor-not-allowed opacity-50 scale-95'
+                          }`}
+                        >
+                          <svg
+                            viewBox="0 0 48 48"
+                            className="absolute -inset-0.5 w-[calc(100%+4px)] h-[calc(100%+4px)] -rotate-90 pointer-events-none"
+                            aria-hidden="true"
+                          >
+                            <circle
+                              cx="24"
+                              cy="24"
+                              r="22"
+                              fill="none"
+                              stroke="rgba(251, 191, 36, 0.25)"
+                              strokeWidth="2.5"
+                            />
+                            <circle
+                              cx="24"
+                              cy="24"
+                              r="22"
+                              fill="none"
+                              stroke="#fde047"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeDasharray="138.2"
+                              strokeDashoffset={
+                                138.2 -
+                                138.2 *
+                                  Math.min(
+                                    1,
+                                    hudState.goldenMutantCharge /
+                                      Math.max(1, hudState.goldenMutantRequired)
+                                  )
+                              }
+                            />
+                          </svg>
+                          <UiAtlasIcon
+                            iconKey="UI_BTN_GOLD_FRENZY"
+                            size={42}
+                            className="w-full h-full drop-shadow"
+                          />
+                          <span
+                            className={`absolute -bottom-1 px-1 py-0.5 rounded-full bg-slate-950/92 font-display font-extrabold text-[7px] flex items-center gap-0.5 shadow leading-none whitespace-nowrap ${
+                              goldMode === 'AD_REQUIRED'
+                                ? 'text-emerald-300'
+                                : goldMode === 'AD_QUALIFIED'
+                                  ? 'text-yellow-300'
+                                  : 'text-amber-300'
+                            }`}
+                          >
+                            <span>{t('hud_fan_frenzy')}</span>
+                            {goldMode === 'AD_REQUIRED' ? (
+                              <span>📺 {t('hud_fan_ad')}</span>
+                            ) : goldMode === 'AD_QUALIFIED' ? (
+                              <span>✨ {t('hud_fan_ready')}</span>
+                            ) : (
+                              <>
+                                <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
+                                <span className="font-mono-num">
+                                  {hudState.goldOverdriveCost}
+                                </span>
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })()}
 
                     {/* Satellite Slot #1 (Mid-Arc 45°): Gene Surge Mutation Medallion */}
                     <button

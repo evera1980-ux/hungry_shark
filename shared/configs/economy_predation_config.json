@@ -147,6 +147,8 @@
   "activeSkills": {
     "goldOverdrive": {
       "blockWhileFrenzy": true,
+      "dailyCoinLimit": 1,
+      "requireAdAfterDailyCoinLimit": true,
       "baseCost": 35,
       "useLinear": 25,
       "useQuad": 12,

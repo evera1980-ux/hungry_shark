@@ -7,18 +7,21 @@ import {
   collectPickupEntity,
   computeHuntingHeatBuff,
   computeNemesisThreatHeatStep,
+  computePreyMotionZoomScaleFromInvZoom,
+  computeSmoothedPreyVisualOrientation,
   ECONOMY_PREDATION_CONFIG,
   getDepthZone,
   getDebugPreySizeMultiplier,
   getEffectivePreyTier,
   getEffectiveSharkBiteTierAgainstPrey,
   getGeneSurgeCost,
-  getGoldOverdriveCost,
+  getGoldOverdriveAvailability,
   getPreyRelativeVisualScale,
   getRequiredArmorHits,
   getXpRequiredForLevel,
   isLethalNemesisEncounter,
   MIN_RENDER_ZOOM_FLOOR,
+  PreyReactiveKinematicsResult,
   resolvePreyEncounter,
   stepPreyReactiveKinematics,
   WORLD_CONFIG,
@@ -57,6 +60,7 @@ import {
 import { infiniteWorldManager } from '../infiniteWorldManager';
 import { ecosystemSpawner, ViewportSpawnBounds } from '../ecosystemSpawner';
 import { infiniteProgressionManager } from '../infiniteProgressionManager';
+import { PreyEntity } from '../canvasRenderer';
 import {
   getUnclaimedRetentionBadgeCount,
   recordRunRetentionProgress,
@@ -71,6 +75,62 @@ export interface StepSimulationParams {
   viewH: number;
   aspectZoomFactor: number;
   isPausedOrOverlay: boolean;
+}
+
+/** Applies reactive kinematics + smoothed visual pitch/facing hysteresis back onto a prey entity. */
+function applyPreyKinematicsResult(
+  prey: PreyEntity,
+  kinStep: PreyReactiveKinematicsResult,
+  motionZoom: number,
+  dt: number
+): void {
+  prey.vx = kinStep.vx;
+  prey.vy = kinStep.vy;
+  prey.angle = kinStep.angle;
+  prey.isInflated = kinStep.isInflated;
+  prey.telegraphTimer = kinStep.telegraphTimer;
+  prey.speedMultiplier = kinStep.speedMultiplier;
+  prey.roamAngle = kinStep.roamAngle;
+  prey.roamTurnTimer = kinStep.roamTurnTimer;
+  prey.burstCadenceFreq = kinStep.burstCadenceFreq;
+  prey.evadeJukeSign = kinStep.evadeJukeSign;
+  prey.attackCooldownTimer = kinStep.attackCooldownTimer;
+  prey.evadeBurstTimer = kinStep.evadeBurstTimer;
+  prey.reactiveIntent = kinStep.intent;
+  const smoothed = computeSmoothedPreyVisualOrientation(
+    prey.visualFacingDir,
+    prey.visualPitch,
+    kinStep.vx,
+    kinStep.vy,
+    kinStep.angle,
+    motionZoom,
+    dt
+  );
+  prey.visualFacingDir = smoothed.visualFacingDir;
+  prey.visualPitch = smoothed.visualPitch;
+}
+
+/** Clamps vertical prey movement within [minDepth, maxDepth] with tangential slide instead of oscillatory bounce spikes. */
+function clampPreyToHabitatBounds(
+  prey: PreyEntity,
+  minHabitatY: number,
+  maxHabitatY: number
+): void {
+  if (prey.y < minHabitatY) {
+    prey.y = minHabitatY;
+    prey.vy = Math.max(0, prey.vy * 0.25);
+    prey.roamAngle = Math.atan2(
+      Math.max(0.08, Math.abs(Math.sin(prey.roamAngle ?? 0)) * 0.5),
+      Math.cos(prey.roamAngle ?? 0)
+    );
+  } else if (prey.y > maxHabitatY) {
+    prey.y = maxHabitatY;
+    prey.vy = Math.min(0, prey.vy * 0.25);
+    prey.roamAngle = Math.atan2(
+      Math.min(-0.08, -Math.abs(Math.sin(prey.roamAngle ?? 0)) * 0.5),
+      Math.cos(prey.roamAngle ?? 0)
+    );
+  }
 }
 
 /**
@@ -213,15 +273,63 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
         sim.camera.x = shark.x;
         sim.camera.y = shark.y;
 
-        // Ambient prey swim on title screen
+        // Ambient prey swim on title screen (organic varied speed, diagonal roam & gentle dodge)
         if (sim.preyList.length === 0) {
           for (let i = 0; i < 18; i++) {
             sim.preyList.push(createPreyEntity(0, 240));
           }
         }
+        const titleInvZoom = 1 / titleCamZoom;
+        const titleMotionZoom = computePreyMotionZoomScaleFromInvZoom(titleInvZoom);
         for (const prey of sim.preyList) {
-          prey.phase += dt * 3;
-          prey.x = infiniteWorldManager.wrapEntityX(prey.x + prey.vx * dt * 0.5);
+          const deltaXToShark = infiniteWorldManager.getShortestDeltaX(prey.x, shark.x);
+          const distToShark = Math.hypot(deltaXToShark, shark.y - prey.y);
+          const kinStep = stepPreyReactiveKinematics({
+            dt,
+            preyX: prey.x,
+            preyY: prey.y,
+            preyVx: prey.vx,
+            preyVy: prey.vy,
+            preyPhase: prey.phase,
+            baseSpeed: prey.config.baseSpeed * 0.72,
+            behavior: prey.config.behavior,
+            isHazard: prey.config.isHazard,
+            isBoss: prey.config.isBoss,
+            minDepth: Math.max(25, prey.config.minDepth),
+            maxDepth: Math.min(620, prey.config.maxDepth),
+            effectivePreyTier: prey.config.tier,
+            effectiveSharkBiteTier: 99,
+            sharkX: shark.x,
+            sharkY: shark.y,
+            sharkVx: shark.vx,
+            sharkVy: shark.vy,
+            deltaXToShark,
+            distToShark,
+            invZoom: titleInvZoom,
+            speedMultiplier: prey.speedMultiplier,
+            roamAngle: prey.roamAngle,
+            roamTurnTimer: prey.roamTurnTimer,
+            burstCadenceFreq: prey.burstCadenceFreq,
+            evadeJukeSign: prey.evadeJukeSign,
+            attackCooldownTimer: prey.attackCooldownTimer,
+            evadeBurstTimer: prey.evadeBurstTimer,
+            telegraphTimer: prey.telegraphTimer,
+            prevIntent: prey.reactiveIntent,
+            uidSeed: (prey.uid % 17) * 0.37,
+          });
+          applyPreyKinematicsResult(prey, kinStep, titleMotionZoom, dt);
+          const titleSpdRatio = Math.max(
+            0.55,
+            Math.min(2.2, Math.hypot(prey.vx, prey.vy) / (Math.max(25, prey.config.baseSpeed * 0.72) * titleMotionZoom))
+          );
+          prey.phase += dt * (1.85 + titleSpdRatio * 1.75);
+          prey.x = infiniteWorldManager.wrapEntityX(prey.x + prey.vx * dt);
+          prey.y += prey.vy * dt;
+          clampPreyToHabitatBounds(
+            prey,
+            Math.max(25, prey.config.minDepth),
+            Math.min(620, prey.config.maxDepth)
+          );
         }
       } else if (gameStateRef.current === 'playing' && !isPausedOrOverlay) {
         // Hitstop & Close-Call Bullet-Time decay
@@ -968,30 +1076,20 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               attackCooldownTimer: prey.attackCooldownTimer,
               evadeBurstTimer: prey.evadeBurstTimer,
               telegraphTimer: prey.telegraphTimer,
+              prevIntent: prey.reactiveIntent,
               uidSeed,
             });
-            prey.vx = kinStep.vx;
-            prey.vy = kinStep.vy;
-            prey.angle = kinStep.angle;
-            prey.isInflated = kinStep.isInflated;
-            prey.telegraphTimer = kinStep.telegraphTimer;
-            prey.speedMultiplier = kinStep.speedMultiplier;
-            prey.roamAngle = kinStep.roamAngle;
-            prey.roamTurnTimer = kinStep.roamTurnTimer;
-            prey.burstCadenceFreq = kinStep.burstCadenceFreq;
-            prey.evadeJukeSign = kinStep.evadeJukeSign;
-            prey.attackCooldownTimer = kinStep.attackCooldownTimer;
-            prey.evadeBurstTimer = kinStep.evadeBurstTimer;
-            prey.reactiveIntent = kinStep.intent;
+            applyPreyKinematicsResult(prey, kinStep, computePreyMotionZoomScaleFromInvZoom(invZoom), simDt);
           }
 
-          // Advance prey swimming phase dynamically coupled to actual instantaneous speed (fleeing/charging fish beat their tails faster)
+          // Advance prey swimming phase dynamically coupled to actual instantaneous speed (normalized against zoom-scaled baseSpeed)
+          const preyMotionZoom = computePreyMotionZoomScaleFromInvZoom(invZoom);
           const preySpeedRatio = Math.max(
             0.55,
             Math.min(
               2.2,
               Math.hypot(prey.vx, prey.vy) /
-                Math.max(25, prey.config.baseSpeed)
+                (Math.max(25, prey.config.baseSpeed) * preyMotionZoom)
             )
           );
           prey.phase += simDt * (1.85 + preySpeedRatio * 1.75);
@@ -1032,15 +1130,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             ? ECONOMY_PREDATION_CONFIG.nemesisPursuit.shallowSanctuaryMaxY + 15
             : Math.max(25, prey.config.minDepth);
           const maxHabitatY = isNemesisEntity ? 19850 : prey.config.maxDepth;
-          if (prey.y < minHabitatY) {
-            prey.y = minHabitatY;
-            prey.vy = Math.abs(prey.vy) * 0.65;
-            prey.roamAngle = Math.atan2(Math.abs(Math.sin(prey.roamAngle ?? 0)) + 0.18, Math.cos(prey.roamAngle ?? 0));
-          } else if (prey.y > maxHabitatY) {
-            prey.y = maxHabitatY;
-            prey.vy = -Math.abs(prey.vy) * 0.65;
-            prey.roamAngle = Math.atan2(-Math.abs(Math.sin(prey.roamAngle ?? 0)) - 0.18, Math.cos(prey.roamAngle ?? 0));
-          }
+          clampPreyToHabitatBounds(prey, minHabitatY, maxHabitatY);
           // 猎物遵守完整阶梯海床碰撞，但可通过已被巨鲨撞碎的破口区间
           const preySeabedCollision = resolveSeabedCollision(
             prey.x,
@@ -1068,9 +1158,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           const canBiteConnect = canEatNow || canBoostCrushNow;
           const distToMouth = Math.hypot(mouthX - prey.x, mouthY - prey.y);
           const distToFrontBody = Math.hypot(frontBodyX - prey.x, frontBodyY - prey.y);
+          const distToCenter = Math.hypot(shark.x - prey.x, shark.y - prey.y);
           const effectiveHitDist = canBiteConnect
             ? Math.min(distToMouth, distToFrontBody * 0.95)
-            : distToMouth;
+            : Math.min(distToMouth, distToFrontBody, distToCenter * 1.05);
           const hitThreshold = canBiteConnect
             ? mouthRadius * 1.18 + eatHitRadius * 1.02
             : mouthRadius * 0.84 + renderedPreyRadius * 0.72;
@@ -1433,8 +1524,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.y += Math.sin(bounceAngle) * 18 * invZoom;
               prey.attackCooldownTimer = 1.35;
               prey.roamAngle = bounceAngle + Math.PI;
-              prey.vx = -Math.cos(bounceAngle) * Math.max(85, prey.config.baseSpeed * 0.9);
-              prey.vy = -Math.sin(bounceAngle) * Math.max(85, prey.config.baseSpeed * 0.9);
+              const recoilSpeed =
+                Math.max(85, prey.config.baseSpeed * 0.9) * preyMotionZoom;
+              prey.vx = -Math.cos(bounceAngle) * recoilSpeed;
+              prey.vy = -Math.sin(bounceAngle) * recoilSpeed;
 
               soundFX.playHit();
               spawnFloatText(
@@ -1793,6 +1886,13 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           const currentZone = getDepthZone(currentDepthMeters);
           const hudHeat = computeHuntingHeatBuff(shark.comboCount);
           const badgeCounts = getUnclaimedRetentionBadgeCount(activeSave);
+          const goldOverdriveAvail = getGoldOverdriveAvailability(
+            activeSave,
+            economyUsesRef.current.goldOverdriveCount,
+            activeForm.row,
+            undefined,
+            shark.frenzyTimer > 0
+          );
 
           setHudState({
             hp: Math.ceil(shark.hp),
@@ -1811,10 +1911,8 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             frenzyTimer: Number(shark.frenzyTimer.toFixed(1)),
             trialActive: shark.trialActive,
             activeSynergy: shark.stats.activeSynergy,
-            goldOverdriveCost: getGoldOverdriveCost(
-              economyUsesRef.current.goldOverdriveCount,
-              activeForm.row
-            ),
+            goldOverdriveCost: goldOverdriveAvail.coinCost,
+            goldOverdriveMode: goldOverdriveAvail.mode,
             geneSurgeCost: getGeneSurgeCost(
               shark.level,
               economyUsesRef.current.geneSurgeCount,
