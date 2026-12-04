@@ -1586,5 +1586,417 @@ export function computeNemesisThreatHeatStep(
   };
 }
 
+export type PreyReactiveIntent =
+  | 'ROAM'
+  | 'EVADE_DODGE'
+  | 'ACTIVE_ATTACK'
+  | 'HAZARD_DRIFT';
+
+export interface IndividualPreyKinematicsState {
+  speedMultiplier: number;
+  roamAngle: number;
+  roamTurnTimer: number;
+  burstCadenceFreq: number;
+  evadeJukeSign: number;
+  attackCooldownTimer: number;
+  evadeBurstTimer: number;
+}
+
+/**
+ * Rolls randomized individual swimming speed, 2D heading angle, autonomous turn timer,
+ * and burst-glide rhythm for a newly spawned prey entity so fish never move at uniform speed/direction.
+ */
+export function rollIndividualPreyKinematics(
+  rng: () => number = Math.random,
+  preferredHorizontalDir?: number
+): IndividualPreyKinematicsState {
+  // Wide individual speed spread [0.58, 1.52] so even same-species fish swim at distinct speeds
+  const u = rng();
+  const speedMultiplier = Number((0.58 + u * 0.94).toFixed(3));
+
+  const horizDir =
+    typeof preferredHorizontalDir === 'number' && preferredHorizontalDir !== 0
+      ? preferredHorizontalDir > 0
+        ? 1
+        : -1
+      : rng() < 0.5
+      ? 1
+      : -1;
+  const baseHorizAngle = horizDir > 0 ? 0 : Math.PI;
+  // Randomize vertical/diagonal pitch in [-0.78, +0.78] rad (±45 deg)
+  const pitchOffset = (rng() - 0.5) * 1.56;
+  const roamAngle = Math.atan2(
+    Math.sin(baseHorizAngle + pitchOffset),
+    Math.cos(baseHorizAngle + pitchOffset)
+  );
+
+  const roamTurnTimer = Number((1.2 + rng() * 2.6).toFixed(3));
+  const burstCadenceFreq = Number((0.48 + rng() * 0.88).toFixed(3));
+  const evadeJukeSign = rng() < 0.5 ? -1 : 1;
+
+  return {
+    speedMultiplier,
+    roamAngle,
+    roamTurnTimer,
+    burstCadenceFreq,
+    evadeJukeSign,
+    attackCooldownTimer: 0,
+    evadeBurstTimer: 0,
+  };
+}
+
+export interface PreyReactiveKinematicsInput {
+  dt: number;
+  preyX: number;
+  preyY: number;
+  preyVx: number;
+  preyVy: number;
+  preyPhase: number;
+  baseSpeed: number;
+  behavior: string;
+  isHazard?: boolean;
+  isBoss?: boolean;
+  minDepth: number;
+  maxDepth: number;
+  effectivePreyTier: number;
+  effectiveSharkBiteTier: number;
+  sharkX: number;
+  sharkY: number;
+  sharkVx?: number;
+  sharkVy?: number;
+  deltaXToShark: number;
+  distToShark: number;
+  invZoom?: number;
+  frenzyActive?: boolean;
+  isBoosting?: boolean;
+  inJawSuctionZone?: boolean;
+  isTutorialGentle?: boolean;
+  speedMultiplier?: number;
+  roamAngle?: number;
+  roamTurnTimer?: number;
+  burstCadenceFreq?: number;
+  evadeJukeSign?: number;
+  attackCooldownTimer?: number;
+  evadeBurstTimer?: number;
+  telegraphTimer?: number;
+  uidSeed?: number;
+  rng?: () => number;
+}
+
+export interface PreyReactiveKinematicsResult extends IndividualPreyKinematicsState {
+  vx: number;
+  vy: number;
+  angle: number;
+  intent: PreyReactiveIntent;
+  isInflated: boolean;
+  telegraphTimer: number;
+}
+
+/**
+ * Pure per-frame prey movement & tier-reactive AI solver:
+ * 1. Randomized roaming speed (`speedMultiplier` in `[0.58, 1.52]` + burst-glide cadence) & periodic 2D direction changes (`roamAngle`).
+ * 2. Higher-tier active attack (`effectivePreyTier > effectiveSharkBiteTier`): locks onto the player shark within aggro range and lunges to attack.
+ * 3. Lower-tier danger evasion (`effectivePreyTier <= effectiveSharkBiteTier` or threatened by boost/frenzy): triggers lateral juke + burst acceleration away from the shark.
+ */
+export function stepPreyReactiveKinematics(
+  input: PreyReactiveKinematicsInput
+): PreyReactiveKinematicsResult {
+  const dt = Math.max(0, input.dt);
+  const rng = input.rng ?? Math.random;
+  const invZoom = Math.max(1, (input.invZoom ?? 1) * 0.85);
+  const uidSeed = input.uidSeed ?? 0;
+
+  let speedMultiplier =
+    typeof input.speedMultiplier === 'number' && input.speedMultiplier > 0
+      ? input.speedMultiplier
+      : 1.0;
+  let roamAngle =
+    typeof input.roamAngle === 'number'
+      ? input.roamAngle
+      : Math.atan2(input.preyVy, input.preyVx || 1);
+  let roamTurnTimer =
+    typeof input.roamTurnTimer === 'number' ? input.roamTurnTimer : 1.8;
+  const burstCadenceFreq =
+    typeof input.burstCadenceFreq === 'number' && input.burstCadenceFreq > 0
+      ? input.burstCadenceFreq
+      : 0.75;
+  let evadeJukeSign = input.evadeJukeSign === -1 ? -1 : 1;
+  const attackCooldownTimer = Math.max(
+    0,
+    (input.attackCooldownTimer ?? 0) - dt
+  );
+  let evadeBurstTimer = Math.max(0, (input.evadeBurstTimer ?? 0) - dt);
+  let telegraphTimer = Math.max(0, input.telegraphTimer ?? 0);
+
+  // 1. Naval mines / static hazards: subtle underwater bobbing & proximity telegraph
+  if (input.isHazard || input.behavior === 'MINE_HAZARD') {
+    const vx = Math.sin(input.preyPhase * 0.6 + uidSeed) * 10;
+    const vy = Math.cos(input.preyPhase * 0.9 + uidSeed) * 10;
+    if (input.distToShark < 155 * invZoom) {
+      telegraphTimer = 0.4;
+    } else {
+      telegraphTimer = Math.max(0, telegraphTimer - dt);
+    }
+    return {
+      vx,
+      vy,
+      angle: Math.atan2(vy, vx || 1),
+      intent: 'HAZARD_DRIFT',
+      isInflated: false,
+      telegraphTimer,
+      speedMultiplier,
+      roamAngle,
+      roamTurnTimer,
+      burstCadenceFreq,
+      evadeJukeSign,
+      attackCooldownTimer,
+      evadeBurstTimer,
+    };
+  }
+
+  const tierDelta = input.effectivePreyTier - input.effectiveSharkBiteTier;
+  const individualBaseSpeed = Math.max(18, input.baseSpeed * speedMultiplier);
+  const isPuffer = input.behavior === 'PUFFER_INFLATE';
+  const isInflated = isPuffer && input.distToShark < 210 * invZoom;
+
+  // Check if the shark is actively moving toward this prey
+  const toPreyX = -input.deltaXToShark;
+  const toPreyY = input.preyY - input.sharkY;
+  const sharkVx = input.sharkVx ?? 0;
+  const sharkVy = input.sharkVy ?? 0;
+  const sharkSpeed = Math.hypot(sharkVx, sharkVy);
+  const approachDot =
+    sharkSpeed > 15 && input.distToShark > 1
+      ? (sharkVx * toPreyX + sharkVy * toPreyY) /
+        (sharkSpeed * input.distToShark)
+      : 0;
+  const isSharkApproaching = approachDot > 0.25;
+
+  // 2. HIGHER-TIER ACTIVE ATTACK:
+  // Any non-hazard marine creature with effectivePreyTier > effectiveSharkBiteTier (when not in Golden Frenzy or Tutorial Step 1)
+  // actively locks onto and attacks the shark when within aggro perception range.
+  const canActivelyAttack =
+    tierDelta >= 1 &&
+    !input.frenzyActive &&
+    !input.isTutorialGentle &&
+    attackCooldownTimer <= 0;
+  const aggroRange =
+    (270 +
+      Math.min(240, tierDelta * 26) +
+      (input.isBoss ||
+      input.behavior === 'EEL_CHARGER' ||
+      input.behavior === 'HEAVY_CRUISER' ||
+      input.behavior === 'KRAKEN_BOSS'
+        ? 75
+        : 0)) *
+    invZoom;
+
+  if (canActivelyAttack && input.distToShark < aggroRange) {
+    // Predict a slight intercept lead on the shark's current movement
+    const leadSec = Math.min(0.32, input.distToShark / Math.max(160, individualBaseSpeed * 1.6));
+    const targetDx = input.deltaXToShark + sharkVx * leadSec;
+    const targetDy = input.sharkY - input.preyY + sharkVy * leadSec;
+    const attackAngle = Math.atan2(targetDy, targetDx);
+
+    const isCloseStrike = input.distToShark < aggroRange * 0.62;
+    const archetypeLungeBonus =
+      input.behavior === 'EEL_CHARGER'
+        ? 0.35
+        : input.behavior === 'HEAVY_CRUISER' ||
+          input.behavior === 'KRAKEN_BOSS' ||
+          input.isBoss
+        ? 0.24
+        : 0.14;
+    const attackSpeedMult =
+      1.28 +
+      Math.min(0.38, tierDelta * 0.05) +
+      (isCloseStrike ? archetypeLungeBonus : 0);
+    const attackSpeed = Math.max(
+      110,
+      individualBaseSpeed * attackSpeedMult
+    );
+
+    const desiredVx = Math.cos(attackAngle) * attackSpeed;
+    const desiredVy = Math.sin(attackAngle) * attackSpeed;
+    const steerRate = Math.min(1, dt * (isCloseStrike ? 8.5 : 5.8));
+    const vx = input.preyVx + (desiredVx - input.preyVx) * steerRate;
+    const vy = input.preyVy + (desiredVy - input.preyVy) * steerRate;
+    const nextAngle = Math.atan2(vy, vx || 1);
+    if (isCloseStrike && telegraphTimer <= 0) {
+      telegraphTimer = 0.35;
+    }
+
+    return {
+      vx,
+      vy,
+      angle: nextAngle,
+      intent: 'ACTIVE_ATTACK',
+      isInflated,
+      telegraphTimer,
+      speedMultiplier,
+      roamAngle: nextAngle,
+      roamTurnTimer: 1.2,
+      burstCadenceFreq,
+      evadeJukeSign,
+      attackCooldownTimer,
+      evadeBurstTimer: 0,
+    };
+  }
+
+  // 3. LOWER-TIER EVASIVE DODGE IN DANGER:
+  // When effectivePreyTier <= effectiveSharkBiteTier (or threatened by boost armor-crush / golden frenzy),
+  // prey detects danger and performs a sharp lateral juke + burst acceleration away from the shark.
+  const isVulnerableToShark =
+    tierDelta <= 0 ||
+    Boolean(input.frenzyActive) ||
+    (Boolean(input.isBoosting) && tierDelta <= 3);
+  const baseDangerRange =
+    (input.isBoosting || input.frenzyActive ? 315 : 245) *
+    (isSharkApproaching ? 1.24 : 1.0) *
+    invZoom;
+
+  if (
+    isVulnerableToShark &&
+    !input.inJawSuctionZone &&
+    input.distToShark < baseDangerRange
+  ) {
+    if (evadeBurstTimer <= 0) {
+      evadeBurstTimer = Number((0.48 + rng() * 0.44).toFixed(3));
+      // Flip or randomize lateral juke sign so successive dodges zig-zag unpredictably
+      evadeJukeSign = rng() < 0.65 ? -evadeJukeSign : evadeJukeSign;
+    }
+
+    const awayFromSharkAngle = Math.atan2(
+      input.preyY - input.sharkY,
+      -input.deltaXToShark
+    );
+    // Lateral juke angle (±32° ~ ±52°) + rapid tail-weaves so the fish visibly dodges aside rather than swimming in a straight line
+    let jukeOffset =
+      evadeJukeSign *
+      (0.56 + 0.25 * Math.sin(input.preyPhase * 3.4 + uidSeed));
+
+    // Avoid dodging straight into habitat ceiling/floor bounds
+    const habitatMargin = 55;
+    if (
+      input.preyY < input.minDepth + habitatMargin &&
+      Math.sin(awayFromSharkAngle + jukeOffset) < 0
+    ) {
+      jukeOffset = -jukeOffset;
+    } else if (
+      input.preyY > input.maxDepth - habitatMargin &&
+      Math.sin(awayFromSharkAngle + jukeOffset) > 0
+    ) {
+      jukeOffset = -jukeOffset;
+    }
+
+    const evadeAngle = awayFromSharkAngle + jukeOffset;
+    const panicProximity = Math.max(
+      0,
+      Math.min(1, 1 - input.distToShark / Math.max(1, baseDangerRange))
+    );
+    const dodgeSpeedMult = input.isTutorialGentle
+      ? 0.65
+      : (evadeBurstTimer > 0.15 ? 1.52 : 1.32) + panicProximity * 0.28;
+    const dodgeSpeed = Math.max(
+      input.isTutorialGentle ? 38 : 95,
+      individualBaseSpeed * dodgeSpeedMult
+    );
+
+    const desiredVx = Math.cos(evadeAngle) * dodgeSpeed;
+    const desiredVy = Math.sin(evadeAngle) * dodgeSpeed;
+    const dodgeSteerRate = Math.min(1, dt * 9.2);
+    const vx = input.preyVx + (desiredVx - input.preyVx) * dodgeSteerRate;
+    const vy = input.preyVy + (desiredVy - input.preyVy) * dodgeSteerRate;
+    const nextAngle = Math.atan2(vy, vx || 1);
+
+    return {
+      vx,
+      vy,
+      angle: nextAngle,
+      intent: 'EVADE_DODGE',
+      isInflated: isPuffer ? true : isInflated,
+      telegraphTimer,
+      speedMultiplier,
+      roamAngle: nextAngle,
+      roamTurnTimer: Number((0.9 + rng() * 1.4).toFixed(3)),
+      burstCadenceFreq,
+      evadeJukeSign,
+      attackCooldownTimer,
+      evadeBurstTimer,
+    };
+  }
+
+  // 4. FREE RANDOMIZED ROAMING (Varied speeds, diagonal angles, burst-glide cadence & periodic autonomous steering):
+  roamTurnTimer -= dt;
+  if (roamTurnTimer <= 0) {
+    roamTurnTimer = Number((1.3 + rng() * 2.8).toFixed(3));
+    // Nudge individual speed multiplier within [0.58, 1.52] so fish accelerate and decelerate organically
+    const speedDelta = (rng() - 0.5) * 0.34;
+    speedMultiplier = Number(
+      Math.max(0.58, Math.min(1.52, speedMultiplier + speedDelta)).toFixed(3)
+    );
+
+    // 30% chance to turn around horizontally, 70% chance to veer into a new diagonal pitch angle
+    const currentHorizDir = Math.cos(roamAngle) >= 0 ? 1 : -1;
+    const nextHorizDir = rng() < 0.3 ? -currentHorizDir : currentHorizDir;
+    const baseHoriz = nextHorizDir > 0 ? 0 : Math.PI;
+    let nextPitch = (rng() - 0.5) * 1.52; // ±43°
+
+    // Gently bias vertical pitch back into the species' natural depth band if near top/bottom boundaries
+    const depthSpan = Math.max(80, input.maxDepth - input.minDepth);
+    const depthNorm = (input.preyY - input.minDepth) / depthSpan;
+    if (depthNorm < 0.18) {
+      nextPitch = Math.abs(nextPitch) * 0.85 + 0.15;
+    } else if (depthNorm > 0.82) {
+      nextPitch = -Math.abs(nextPitch) * 0.85 - 0.15;
+    }
+
+    roamAngle = Math.atan2(
+      Math.sin(baseHoriz + nextPitch),
+      Math.cos(baseHoriz + nextPitch)
+    );
+  }
+
+  // Burst-and-glide cadence so fish don't move at a robotic constant velocity
+  const cadenceWave = Math.sin(
+    input.preyPhase * burstCadenceFreq + uidSeed * 1.7
+  );
+  const weaveAngleOffset =
+    Math.sin(input.preyPhase * 0.72 + uidSeed) * 0.18 +
+    Math.cos(input.preyPhase * 0.41 + uidSeed) * 0.09;
+  const instantaneousAngle = roamAngle + weaveAngleOffset;
+
+  let targetRoamSpeed =
+    input.baseSpeed * speedMultiplier * (1.0 + 0.24 * cadenceWave);
+  if (input.behavior === 'DRIFT_SWARM') {
+    const bellJet = 0.62 + 0.52 * Math.pow(Math.max(0, Math.sin(input.preyPhase * 1.25 + uidSeed)), 2);
+    targetRoamSpeed = input.baseSpeed * speedMultiplier * bellJet;
+  }
+
+  const desiredVx = Math.cos(instantaneousAngle) * targetRoamSpeed;
+  const desiredVy = Math.sin(instantaneousAngle) * targetRoamSpeed;
+  const roamSteerRate = Math.min(1, dt * 3.6);
+  const vx = input.preyVx + (desiredVx - input.preyVx) * roamSteerRate;
+  const vy = input.preyVy + (desiredVy - input.preyVy) * roamSteerRate;
+  const nextAngle = Math.atan2(vy, vx || 1);
+
+  return {
+    vx,
+    vy,
+    angle: nextAngle,
+    intent: 'ROAM',
+    isInflated,
+    telegraphTimer,
+    speedMultiplier,
+    roamAngle,
+    roamTurnTimer,
+    burstCadenceFreq,
+    evadeJukeSign,
+    attackCooldownTimer,
+    evadeBurstTimer,
+  };
+}
+
+
 
 

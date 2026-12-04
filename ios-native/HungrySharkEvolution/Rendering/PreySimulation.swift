@@ -401,59 +401,17 @@ extension OceanGameScene {
                 mutationVariant: p.mutation
             )
 
-            let dirSign: Double = p.vx >= 0 ? 1.0 : -1.0
-            switch p.config.behavior {
-            case .SCHOOL_FLEE:
-                if dist < 250.0 * senseScale && encounterPreview == .DEVOUR && dist > 1.0 {
-                    let fleeAng = atan2(dy, dx) + sin(p.phase * 1.35) * 0.18
-                    let fleeSpd = worldPreySpeed * 1.42
-                    p.vx += (cos(fleeAng) * fleeSpd - p.vx) * min(1.0, dt * 4.5)
-                    p.vy += (sin(fleeAng) * fleeSpd - p.vy) * min(1.0, dt * 4.5)
-                } else {
-                    let targetY = p.cruiseDepthCenter + sin(p.stateTimer * p.cruiseFreq) * p.cruiseAmpY
-                    let desiredVy = (targetY - p.y) * 0.92 + cos(p.phase * 0.65) * worldPreySpeed * 0.14
-                    let desiredVx = dirSign * worldPreySpeed * (0.92 + 0.12 * sin(p.stateTimer * 0.95))
-                    p.vx += (desiredVx - p.vx) * min(1.0, dt * 3.0)
-                    p.vy += (desiredVy - p.vy) * min(1.0, dt * 3.0)
-                }
-            case .PUFFER_INFLATE:
-                let targetInflate = dist < 195.0 * senseScale ? 1.0 : 0.0
-                p.inflateRatio += (targetInflate - p.inflateRatio) * min(1.0, dt * 4.5)
-                let targetY = p.cruiseDepthCenter + sin(p.stateTimer * 0.65) * (p.cruiseAmpY * 0.65)
-                let desiredVy = (targetY - p.y) * 0.85 + sin(p.phase * 0.6) * 12.0
-                let desiredVx = dirSign * worldPreySpeed * (1.0 - p.inflateRatio * 0.35)
-                p.vx += (desiredVx - p.vx) * min(1.0, dt * 3.0)
-                p.vy += (desiredVy - p.vy) * min(1.0, dt * 3.0)
-            case .EEL_CHARGER:
-                if dist < 310.0 * senseScale && encounterPreview != .DEVOUR && dist > 1.0 {
-                    let atkAng = atan2(-dy, -dx) + sin(p.phase * 1.4) * 0.14
-                    let atkSpd = worldPreySpeed * 1.42
-                    p.vx += (cos(atkAng) * atkSpd - p.vx) * min(1.0, dt * 4.0)
-                    p.vy += (sin(atkAng) * atkSpd - p.vy) * min(1.0, dt * 4.0)
-                } else {
-                    let desiredVy = cos(p.phase * 0.75) * worldPreySpeed * 0.18
-                    let desiredVx = dirSign * worldPreySpeed
-                    p.vx += (desiredVx - p.vx) * min(1.0, dt * 3.0)
-                    p.vy += (desiredVy - p.vy) * min(1.0, dt * 3.0)
-                }
-            case .MINE_HAZARD:
-                p.vx = sin(p.stateTimer * 0.8 + p.phase * 0.2) * 8.0
-                p.vy = cos(p.stateTimer * 1.1 + p.phase * 0.3) * 10.0
-            default:
-                if gait == .MEDUSOID_JET {
-                    let jetPulse = 0.72 + 0.38 * pow(max(0.0, sin(p.phase * 0.65)), 2.0)
-                    let desiredVx = dirSign * worldPreySpeed * jetPulse
-                    let desiredVy = cos(p.stateTimer * 0.75) * 14.0
-                    p.vx += (desiredVx - p.vx) * min(1.0, dt * 3.5)
-                    p.vy += (desiredVy - p.vy) * min(1.0, dt * 3.5)
-                } else {
-                    let targetY = p.cruiseDepthCenter + sin(p.stateTimer * p.cruiseFreq) * p.cruiseAmpY
-                    let desiredVy = (targetY - p.y) * 0.88 + sin(p.phase * 0.6) * worldPreySpeed * 0.14
-                    let desiredVx = dirSign * worldPreySpeed * (0.92 + 0.12 * cos(p.stateTimer * 0.85))
-                    p.vx += (desiredVx - p.vx) * min(1.0, dt * 2.8)
-                    p.vy += (desiredVy - p.vy) * min(1.0, dt * 2.8)
-                }
-            }
+            let effectivePreyTier = GameRules.getEffectivePreyTier(prey: p.config, mutationVariant: p.mutation)
+            let effectiveSharkBiteTier = GameRules.getEffectiveSharkBiteTierAgainstPrey(
+                sharkStats: stats,
+                frenzyActive: vm.frenzyActive
+            )
+            let tierDelta = effectivePreyTier - effectiveSharkBiteTier
+            let isBoostingNow = vm.isBoostingHeld && vm.energy > 2.0
+            let individualBaseSpeed = max(18.0, worldPreySpeed * p.speedMultiplier)
+            let senseZoom = max(1.0, invZoom * 0.85)
+            p.attackCooldownTimer = max(0.0, p.attackCooldownTimer - dt)
+            p.evadeBurstTimer = max(0.0, p.evadeBurstTimer - dt)
 
             let renderedPreyRadius = p.config.radius * visualScale
             let eatHitRadius = max(renderedPreyRadius, 18.0 * stats.worldScale)
@@ -462,6 +420,102 @@ extension OceanGameScene {
             let mouthX = sharkX + cos(sharkAngle) * 28.0 * stats.worldScale
             let mouthY = sharkY + sin(sharkAngle) * 28.0 * stats.worldScale
             let mouthDist = hypot(mouthX - p.x, mouthY - p.y)
+            let inJawSuctionZone = encounterPreview == .DEVOUR && !p.config.isHazard && mouthDist < suctionRadius
+
+            if p.config.isHazard || p.config.behavior == .MINE_HAZARD {
+                p.vx = sin(p.stateTimer * 0.8 + p.phase * 0.2) * 10.0
+                p.vy = cos(p.stateTimer * 1.1 + p.phase * 0.3) * 10.0
+            } else {
+                let targetInflate = (p.config.behavior == .PUFFER_INFLATE && dist < 210.0 * senseZoom) ? 1.0 : 0.0
+                p.inflateRatio += (targetInflate - p.inflateRatio) * min(1.0, dt * 4.5)
+
+                let sharkSpd = hypot(sharkVx, sharkVy)
+                let approachDot = (sharkSpd > 15.0 && dist > 1.0)
+                    ? ((sharkVx * dx + sharkVy * dy) / (sharkSpd * dist))
+                    : 0.0
+                let isSharkApproaching = approachDot > 0.25
+
+                // 1. HIGHER-TIER ACTIVE ATTACK (effectivePreyTier > effectiveSharkBiteTier)
+                let aggroRange = (270.0 + min(240.0, Double(max(0, tierDelta)) * 26.0) +
+                    ((p.config.isBoss || p.config.behavior == .EEL_CHARGER || p.config.behavior == .HEAVY_CRUISER || p.config.behavior == .KRAKEN_BOSS) ? 75.0 : 0.0)) * senseZoom
+                if tierDelta >= 1 && !vm.frenzyActive && p.attackCooldownTimer <= 0 && dist < aggroRange && dist > 1.0 {
+                    let leadSec = min(0.32, dist / max(160.0, individualBaseSpeed * 1.6))
+                    let targetDx = -dx + sharkVx * leadSec
+                    let targetDy = -dy + sharkVy * leadSec
+                    let atkAng = atan2(targetDy, targetDx)
+                    let isCloseStrike = dist < aggroRange * 0.62
+                    let lungeBonus: Double = p.config.behavior == .EEL_CHARGER ? 0.35 : (p.config.isBoss ? 0.24 : 0.14)
+                    let atkMult = 1.28 + min(0.38, Double(tierDelta) * 0.05) + (isCloseStrike ? lungeBonus : 0.0)
+                    let atkSpd = max(110.0, individualBaseSpeed * atkMult)
+                    let steer = min(1.0, dt * (isCloseStrike ? 8.5 : 5.8))
+                    p.vx += (cos(atkAng) * atkSpd - p.vx) * steer
+                    p.vy += (sin(atkAng) * atkSpd - p.vy) * steer
+                    p.roamAngle = atan2(p.vy, p.vx)
+                    p.roamTurnTimer = 1.2
+                }
+                // 2. LOWER-TIER EVASIVE DODGE IN DANGER (effectivePreyTier <= effectiveSharkBiteTier or threatened by boost/frenzy)
+                else if (tierDelta <= 0 || vm.frenzyActive || (isBoostingNow && tierDelta <= 3)) &&
+                        !inJawSuctionZone &&
+                        dist < ((isBoostingNow || vm.frenzyActive ? 315.0 : 245.0) * (isSharkApproaching ? 1.24 : 1.0) * senseZoom) &&
+                        dist > 1.0 {
+                    let dangerRange = (isBoostingNow || vm.frenzyActive ? 315.0 : 245.0) * (isSharkApproaching ? 1.24 : 1.0) * senseZoom
+                    if p.evadeBurstTimer <= 0 {
+                        p.evadeBurstTimer = Double.random(in: 0.48...0.92)
+                        if Double.random(in: 0..<1) < 0.65 {
+                            p.evadeJukeSign = -p.evadeJukeSign
+                        }
+                    }
+                    let awayAng = atan2(dy, dx)
+                    var jukeOffset = p.evadeJukeSign * (0.56 + 0.25 * sin(p.phase * 3.4))
+                    if p.y < p.config.minDepth + 55.0 && sin(awayAng + jukeOffset) < 0 {
+                        jukeOffset = -jukeOffset
+                    } else if p.y > p.config.maxDepth - 55.0 && sin(awayAng + jukeOffset) > 0 {
+                        jukeOffset = -jukeOffset
+                    }
+                    let evadeAng = awayAng + jukeOffset
+                    let panicProx = max(0.0, min(1.0, 1.0 - dist / max(1.0, dangerRange)))
+                    let dodgeMult = (p.evadeBurstTimer > 0.15 ? 1.52 : 1.32) + panicProx * 0.28
+                    let dodgeSpd = max(95.0, individualBaseSpeed * dodgeMult)
+                    let steer = min(1.0, dt * 9.2)
+                    p.vx += (cos(evadeAng) * dodgeSpd - p.vx) * steer
+                    p.vy += (sin(evadeAng) * dodgeSpd - p.vy) * steer
+                    p.roamAngle = atan2(p.vy, p.vx)
+                    p.roamTurnTimer = Double.random(in: 0.9...2.3)
+                }
+                // 3. FREE RANDOMIZED ROAMING (Varied speeds, diagonal angles, burst-glide cadence & periodic autonomous steering)
+                else {
+                    p.roamTurnTimer -= dt
+                    if p.roamTurnTimer <= 0 {
+                        p.roamTurnTimer = Double.random(in: 1.3...4.1)
+                        p.speedMultiplier = max(0.58, min(1.52, p.speedMultiplier + Double.random(in: -0.17...0.17)))
+                        let curHoriz: Double = cos(p.roamAngle) >= 0 ? 1.0 : -1.0
+                        let nextHoriz: Double = Double.random(in: 0..<1) < 0.30 ? -curHoriz : curHoriz
+                        let baseHoriz = nextHoriz > 0 ? 0.0 : Double.pi
+                        var nextPitch = Double.random(in: -0.76...0.76)
+                        let depthSpan = max(80.0, p.config.maxDepth - p.config.minDepth)
+                        let depthNorm = (p.y - p.config.minDepth) / depthSpan
+                        if depthNorm < 0.18 {
+                            nextPitch = abs(nextPitch) * 0.85 + 0.15
+                        } else if depthNorm > 0.82 {
+                            nextPitch = -abs(nextPitch) * 0.85 - 0.15
+                        }
+                        p.roamAngle = atan2(sin(baseHoriz + nextPitch), cos(baseHoriz + nextPitch))
+                    }
+                    let cadenceWave = sin(p.phase * p.burstCadenceFreq)
+                    let weaveOffset = sin(p.phase * 0.72) * 0.18 + cos(p.phase * 0.41) * 0.09
+                    let instAngle = p.roamAngle + weaveOffset
+                    let roamSpeed: Double
+                    if gait == .MEDUSOID_JET {
+                        let jetPulse = 0.62 + 0.52 * pow(max(0.0, sin(p.phase * 1.25)), 2.0)
+                        roamSpeed = individualBaseSpeed * jetPulse
+                    } else {
+                        roamSpeed = individualBaseSpeed * (1.0 + 0.24 * cadenceWave)
+                    }
+                    let steer = min(1.0, dt * 3.6)
+                    p.vx += (cos(instAngle) * roamSpeed - p.vx) * steer
+                    p.vy += (sin(instAngle) * roamSpeed - p.vy) * steer
+                }
+            }
             if vm.gameState == "playing" && encounterPreview == .DEVOUR && mouthDist < suctionRadius && mouthDist > 1.0 {
                 let pullStrength = (1.0 - mouthDist / suctionRadius) * 420.0 * max(1.0, stats.worldScale * 0.55)
                 p.x += ((mouthX - p.x) / mouthDist) * pullStrength * dt
@@ -515,7 +569,6 @@ extension OceanGameScene {
             let postDist = hypot(postDx, postDy)
             let hitRadius = p.config.radius * visualScale + 28.0 * stats.worldScale
 
-            let isBoostingNow = vm.isBoostingHeld && vm.energy > 2.0
             if vm.gameState == "playing" && postDist < hitRadius && !p.isDevoured {
                 if encounterPreview == .DEVOUR {
                     settlePreyKill(
@@ -573,6 +626,7 @@ extension OceanGameScene {
                         vm.hp = max(0, vm.hp - failMetrics.failDamage)
                         invulnTimer = DomainConfigs.economyPredation.combat.invulnerableAfterHitSec
                         cameraShakeTrauma = min(1.0, cameraShakeTrauma + 0.35)
+                        p.attackCooldownTimer = 1.35
                         spawnFloatingText(
                             x: sharkX,
                             y: sharkY - 26.0 * max(1.0, stats.worldScale * 0.5),
@@ -603,6 +657,7 @@ extension OceanGameScene {
                     vm.hp = max(0, vm.hp - failMetrics.failDamage)
                     invulnTimer = DomainConfigs.economyPredation.combat.invulnerableAfterHitSec
                     cameraShakeTrauma = min(1.0, cameraShakeTrauma + 0.48)
+                    p.attackCooldownTimer = 1.35
                     let effTier = GameRules.getEffectivePreyTier(prey: p.config, mutationVariant: p.mutation)
                     spawnFloatingText(
                         x: sharkX,
@@ -618,6 +673,7 @@ extension OceanGameScene {
                         OceanAudioEngine.shared.playHit()
                     }
                     vm.flushTelemetryImmediate(timestamp: currentTime)
+                    p.x += (postDx / max(1.0, postDist)) * 55.0 * max(1.0, stats.worldScale * 0.5)
                 }
             }
 
@@ -643,7 +699,7 @@ extension OceanGameScene {
             p.node.position = CGPoint(x: screenX, y: screenY)
 
             let facingSign: Double = p.vx >= 0 ? 1.0 : -1.0
-            let pitchAngle = max(-0.22, min(0.22, atan2(-p.vy, max(24.0, abs(p.vx))) * 0.42))
+            let pitchAngle = max(-0.46, min(0.46, atan2(-p.vy, max(18.0, abs(p.vx))) * 0.68))
             p.node.xScale = CGFloat(facingSign)
             p.node.yScale = 1.0
             p.node.zRotation = CGFloat(pitchAngle * facingSign)

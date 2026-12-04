@@ -5,6 +5,7 @@ import {
   getPreyRelativeVisualScale,
   isLethalNemesisEncounter,
   NemesisPursuitState,
+  PreyReactiveIntent,
 } from './rules';
 import { getSharkFormById } from './sharkEvolutionConfig';
 import { spriteSheetManager } from './spriteSheetManager';
@@ -587,6 +588,14 @@ export interface PreyEntity {
   nemesisOffScreenTimer?: number;
   nemesisHasEnteredScreen?: boolean;
   nemesisBulletTimeTriggered?: boolean;
+  speedMultiplier?: number;
+  roamAngle?: number;
+  roamTurnTimer?: number;
+  burstCadenceFreq?: number;
+  evadeJukeSign?: number;
+  attackCooldownTimer?: number;
+  evadeBurstTimer?: number;
+  reactiveIntent?: PreyReactiveIntent;
 }
 
 /**
@@ -712,8 +721,8 @@ export function drawPreyEntity(
       ctx.scale(-1, 1);
     }
     const pitch = Math.max(
-      -0.24,
-      Math.min(0.24, Math.atan2(vy, Math.abs(vx) + 28) * 0.42)
+      -0.46,
+      Math.min(0.46, Math.atan2(vy, Math.abs(vx) + 18) * 0.68)
     );
     ctx.rotate(pitch);
   }

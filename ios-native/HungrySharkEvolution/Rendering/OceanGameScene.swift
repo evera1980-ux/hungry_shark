@@ -72,6 +72,13 @@ public final class OceanGameScene: SKScene {
         var cruiseDepthCenter: Double
         let cruiseAmpY: Double
         let cruiseFreq: Double
+        var speedMultiplier: Double
+        var roamAngle: Double
+        var roamTurnTimer: Double
+        let burstCadenceFreq: Double
+        var evadeJukeSign: Double
+        var attackCooldownTimer: Double = 0.0
+        var evadeBurstTimer: Double = 0.0
         var lastWarpTime: TimeInterval = 0
         var offScreenTimer: Double = 0.0
         var isDevoured: Bool = false
@@ -81,8 +88,13 @@ public final class OceanGameScene: SKScene {
             self.node = node
             self.x = x
             self.y = y
-            self.vx = vx
-            self.vy = vy
+            let speedMult = Double.random(in: 0.58...1.52)
+            let baseHoriz = vx >= 0 ? 0.0 : Double.pi
+            let pitchOffset = Double.random(in: -0.78...0.78)
+            let initialAngle = atan2(sin(baseHoriz + pitchOffset), cos(baseHoriz + pitchOffset))
+            let initialSpeed = config.baseSpeed * speedMult
+            self.vx = cos(initialAngle) * initialSpeed
+            self.vy = sin(initialAngle) * initialSpeed
             self.phase = Double.random(in: 0...(Double.pi * 2))
             self.stateTimer = Double.random(in: 0...4.0)
             self.armorHp = GameRules.getRequiredArmorHits(prey: config, mutationVariant: mutation)
@@ -91,6 +103,11 @@ public final class OceanGameScene: SKScene {
             self.cruiseDepthCenter = max(config.minDepth + 35.0, min(config.maxDepth - 35.0, y))
             self.cruiseAmpY = Double.random(in: 12.0...26.0)
             self.cruiseFreq = Double.random(in: 0.36...0.68)
+            self.speedMultiplier = speedMult
+            self.roamAngle = initialAngle
+            self.roamTurnTimer = Double.random(in: 1.2...3.8)
+            self.burstCadenceFreq = Double.random(in: 0.48...1.36)
+            self.evadeJukeSign = Bool.random() ? 1.0 : -1.0
         }
     }
 

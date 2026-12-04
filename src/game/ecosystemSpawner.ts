@@ -8,6 +8,7 @@ import { GAME_CONFIG, PreyTierConfig, WORLD_AND_PROGRESSION_CONFIG } from './con
 import { PREY_SPAWNER_RULES } from './preyDatabase140';
 import economyPredationJson from '../../shared/configs/economy_predation_config.json';
 import { PreyEntity } from './canvasRenderer';
+import { rollIndividualPreyKinematics } from './rules';
 import { infiniteWorldManager } from './infiniteWorldManager';
 import { infiniteProgressionManager } from './infiniteProgressionManager';
 import { proceduralOceanWorld, getFloorDepthAt, worldYToMeterDepth } from './worldGenerationSystem';
@@ -327,14 +328,19 @@ export class EcosystemSpawner {
         Math.min(Math.min(anchor.config.maxDepth, shallowMateCap), rawMateY)
       );
 
+      const mateKinematics = rollIndividualPreyKinematics(
+        rng,
+        anchor.vx >= 0 ? 1 : -1
+      );
+      const mateSpeed = anchor.config.baseSpeed * mateKinematics.speedMultiplier;
       const entity = this.pool.pop() ?? ({} as PreyEntity);
       entity.uid = this.nextUid++;
       entity.config = anchor.config;
       entity.x = mateX;
       entity.y = mateY;
-      entity.vx = anchor.vx * (0.94 + rng() * 0.12);
-      entity.vy = anchor.vy + (rng() - 0.5) * 8;
-      entity.angle = anchor.angle;
+      entity.vx = Math.cos(mateKinematics.roamAngle) * mateSpeed;
+      entity.vy = Math.sin(mateKinematics.roamAngle) * mateSpeed;
+      entity.angle = mateKinematics.roamAngle;
       entity.phase = rng() * Math.PI * 2;
       entity.telegraphTimer = 0;
       entity.isInflated = false;
@@ -348,6 +354,14 @@ export class EcosystemSpawner {
       entity.nemesisOffScreenTimer = 0;
       entity.nemesisHasEnteredScreen = false;
       entity.nemesisBulletTimeTriggered = false;
+      entity.speedMultiplier = mateKinematics.speedMultiplier;
+      entity.roamAngle = mateKinematics.roamAngle;
+      entity.roamTurnTimer = mateKinematics.roamTurnTimer;
+      entity.burstCadenceFreq = mateKinematics.burstCadenceFreq;
+      entity.evadeJukeSign = mateKinematics.evadeJukeSign;
+      entity.attackCooldownTimer = 0;
+      entity.evadeBurstTimer = 0;
+      entity.reactiveIntent = 'ROAM';
 
       activePreys.push(entity);
       return entity;
@@ -442,6 +456,7 @@ export class EcosystemSpawner {
         ? 'NONE'
         : rolledMutation;
 
+    const kinematics = rollIndividualPreyKinematics(rng, moveDir);
     const speedBoost =
       (mutationVariant === 'ABYSS_BEHEMOTH'
         ? economyPredationJson.mutations.abyssBehemoth.speedBoostMult
@@ -450,8 +465,11 @@ export class EcosystemSpawner {
         WORLD_AND_PROGRESSION_CONFIG.timeDifficulty.spawnScoreScalingCap,
         infiniteProgressionManager.globalDifficultyMultiplier
       );
-    const vx = moveDir * chosenTier.baseSpeed * speedBoost;
-    const vy = (rng() - 0.5) * 16;
+    const initialSpeed =
+      chosenTier.baseSpeed * kinematics.speedMultiplier * speedBoost;
+    headingAngle = kinematics.roamAngle;
+    const vx = Math.cos(headingAngle) * initialSpeed;
+    const vy = Math.sin(headingAngle) * initialSpeed;
 
     // 结合宏观区域场 (`BiomeManager.evaluateMacroZone`) 的聚集度与 Poisson Disk Sampling 生成成簇群落伴游鱼
     const macroEval = proceduralOceanWorld.biomeManager.evaluateMacroZone(
@@ -531,6 +549,14 @@ export class EcosystemSpawner {
     entity.nemesisOffScreenTimer = 0;
     entity.nemesisHasEnteredScreen = false;
     entity.nemesisBulletTimeTriggered = false;
+    entity.speedMultiplier = kinematics.speedMultiplier;
+    entity.roamAngle = kinematics.roamAngle;
+    entity.roamTurnTimer = kinematics.roamTurnTimer;
+    entity.burstCadenceFreq = kinematics.burstCadenceFreq;
+    entity.evadeJukeSign = kinematics.evadeJukeSign;
+    entity.attackCooldownTimer = 0;
+    entity.evadeBurstTimer = 0;
+    entity.reactiveIntent = 'ROAM';
 
     activePreys.push(entity);
     return entity;

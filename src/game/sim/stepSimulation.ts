@@ -20,6 +20,7 @@ import {
   isLethalNemesisEncounter,
   MIN_RENDER_ZOOM_FLOOR,
   resolvePreyEncounter,
+  stepPreyReactiveKinematics,
   WORLD_CONFIG,
 } from '../rules';
 import {
@@ -922,124 +923,66 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               }
             }
           } else {
-          switch (prey.config.behavior) {
-            case 'DRIFT_SWARM': {
-              // Pulsing jellyfish bell-jet propulsion + horizontal current weave
-              const pulse = Math.sin(prey.phase * 1.6 + uidSeed);
-              prey.vx = dirSign * worldPreySpeed * (0.65 + 0.35 * Math.cos(prey.phase * 0.7));
-              prey.vy = (pulse > 0 ? -pulse * 36 : -pulse * 18) + Math.cos(prey.phase * 0.85) * 14;
-              break;
-            }
-            case 'SCHOOL_FLEE': {
-              // Gentle flee during Tutorial Step 1 or Lv.1 so new players effortlessly catch their first small fish
-              const fleeMult =
-                tutorialStepRef.current === 'EAT_SMALL_FISH' || shark.level <= 1
-                  ? 0.55
-                  : 1.2;
-              if (
-                distToShark < 210 * aiDistScale &&
-                shark.stats.biteTier >= effectivePreyTier &&
-                !inJawSuctionZone
-              ) {
-                const fleeAngle =
-                  Math.atan2(prey.y - shark.y, prey.x - shark.x) +
-                  Math.sin(prey.phase * 2.4 + uidSeed) * 0.28;
-                prey.vx = Math.cos(fleeAngle) * worldPreySpeed * fleeMult;
-                prey.vy = Math.sin(fleeAngle) * worldPreySpeed * fleeMult;
-              } else {
-                // Natural gentle horizontal schooling trajectory when undisturbed
-                const cruiseSpeed =
-                  worldPreySpeed * (0.92 + 0.1 * Math.sin(prey.phase * 0.7 + uidSeed));
-                const curvePitch =
-                  Math.sin(prey.phase * 0.75 + uidSeed) * 0.12 +
-                  Math.cos(prey.phase * 0.42 + uidSeed) * 0.06;
-                prey.vx = dirSign * Math.cos(curvePitch) * cruiseSpeed;
-                prey.vy = Math.sin(curvePitch) * cruiseSpeed;
-              }
-              break;
-            }
-            case 'PUFFER_INFLATE': {
-              prey.isInflated = distToShark < 190 * aiDistScale;
-              if (prey.isInflated && !inJawSuctionZone) {
-                const fleeAngle =
-                  Math.atan2(prey.y - shark.y, prey.x - shark.x) +
-                  Math.sin(prey.phase * 1.4) * 0.14;
-                prey.vx = Math.cos(fleeAngle) * worldPreySpeed * 1.15;
-                prey.vy = Math.sin(fleeAngle) * worldPreySpeed * 1.15;
-              } else {
-                // Gentle buoyant cruising trajectory
-                prey.vx = dirSign * worldPreySpeed * (0.9 + 0.1 * Math.cos(prey.phase * 0.65));
-                prey.vy =
-                  Math.sin(prey.phase * 0.85 + uidSeed) * 14 +
-                  Math.cos(prey.phase * 0.5) * 6;
-              }
-              break;
-            }
-            case 'SUB_PATROL': {
-              prey.vx = dirSign * worldPreySpeed * (0.94 + 0.06 * Math.sin(prey.phase * 0.5));
-              prey.vy = Math.cos(prey.phase * 0.65 + uidSeed) * 18;
-              break;
-            }
-            case 'EEL_CHARGER': {
-              // Shallow Sanctuary Protection: eels never actively charge at players swimming in the shallow zone (<= 520m)
-              if (shark.y <= 520 || prey.y <= 520) {
-                prey.telegraphTimer = 0;
-                prey.vx = dirSign * worldPreySpeed * 0.9;
-                prey.vy = Math.sin(prey.phase * 0.95 + uidSeed) * 16;
-                break;
-              }
-              if (distToShark < 290 * aiDistScale && prey.telegraphTimer <= 0) {
-                prey.telegraphTimer = 0.55;
-              }
-              if (prey.telegraphTimer > 0) {
-                prey.telegraphTimer -= simDt;
-                if (prey.telegraphTimer <= 0) {
-                  const atkAngle = Math.atan2(shark.y - prey.y, shark.x - prey.x);
-                  prey.vx = Math.cos(atkAngle) * worldPreySpeed * 1.85;
-                  prey.vy = Math.sin(atkAngle) * worldPreySpeed * 1.85;
-                }
-              } else {
-                // Smooth horizontal glide while patrolling
-                prey.vy = Math.sin(prey.phase * 1.05 + uidSeed) * 18;
-              }
-              break;
-            }
-            case 'MINE_HAZARD': {
-              prey.vx = Math.sin(prey.phase * 0.6 + uidSeed) * 10;
-              prey.vy = Math.cos(prey.phase * 0.9 + uidSeed) * 10;
-              if (distToShark < 150 * aiDistScale) {
-                prey.telegraphTimer = 0.4;
-              } else {
-                prey.telegraphTimer = Math.max(0, prey.telegraphTimer - simDt);
-              }
-              break;
-            }
-            case 'HEAVY_CRUISER':
-            case 'KRAKEN_BOSS': {
-              if (distToShark < 420 * aiDistScale) {
-                const dirAngle = Math.atan2(shark.y - prey.y, shark.x - prey.x);
-                const isAggressiveApex =
-                  shark.y > 520 &&
-                  prey.y > 520 &&
-                  (prey.config.isBoss ||
-                    prey.mutationVariant === 'ABYSS_BEHEMOTH' ||
-                    shark.stats.biteTier < effectivePreyTier);
-                const mult =
-                  shark.frenzyTimer > 0
-                    ? -0.75
-                    : isAggressiveApex
-                    ? 1.08
-                    : -0.75;
-                prey.vx = Math.cos(dirAngle) * worldPreySpeed * mult;
-                prey.vy = Math.sin(dirAngle) * worldPreySpeed * mult;
-              } else {
-                // Smooth horizontal glide when patrolling
-                prey.vx = dirSign * worldPreySpeed * (0.92 + 0.08 * Math.cos(prey.phase * 0.55));
-                prey.vy = Math.sin(prey.phase * 0.75 + uidSeed) * 16;
-              }
-              break;
-            }
-          }
+            const behemothSpeedMult =
+              prey.mutationVariant === 'ABYSS_BEHEMOTH'
+                ? ECONOMY_PREDATION_CONFIG.mutations.abyssBehemoth
+                    .speedBoostMult
+                : 1.0;
+            const deltaXToShark = infiniteWorldManager.getShortestDeltaX(
+              prey.x,
+              shark.x
+            );
+            const isTutorialGentle =
+              tutorialStepRef.current === 'EAT_SMALL_FISH';
+            const kinStep = stepPreyReactiveKinematics({
+              dt: simDt,
+              preyX: prey.x,
+              preyY: prey.y,
+              preyVx: prey.vx,
+              preyVy: prey.vy,
+              preyPhase: prey.phase,
+              baseSpeed: prey.config.baseSpeed * behemothSpeedMult,
+              behavior: prey.config.behavior,
+              isHazard: prey.config.isHazard,
+              isBoss: prey.config.isBoss,
+              minDepth: Math.max(25, prey.config.minDepth),
+              maxDepth: prey.config.maxDepth,
+              effectivePreyTier,
+              effectiveSharkBiteTier,
+              sharkX: shark.x,
+              sharkY: shark.y,
+              sharkVx: shark.vx,
+              sharkVy: shark.vy,
+              deltaXToShark,
+              distToShark,
+              invZoom,
+              frenzyActive: shark.frenzyTimer > 0,
+              isBoosting,
+              inJawSuctionZone,
+              isTutorialGentle,
+              speedMultiplier: prey.speedMultiplier,
+              roamAngle: prey.roamAngle,
+              roamTurnTimer: prey.roamTurnTimer,
+              burstCadenceFreq: prey.burstCadenceFreq,
+              evadeJukeSign: prey.evadeJukeSign,
+              attackCooldownTimer: prey.attackCooldownTimer,
+              evadeBurstTimer: prey.evadeBurstTimer,
+              telegraphTimer: prey.telegraphTimer,
+              uidSeed,
+            });
+            prey.vx = kinStep.vx;
+            prey.vy = kinStep.vy;
+            prey.angle = kinStep.angle;
+            prey.isInflated = kinStep.isInflated;
+            prey.telegraphTimer = kinStep.telegraphTimer;
+            prey.speedMultiplier = kinStep.speedMultiplier;
+            prey.roamAngle = kinStep.roamAngle;
+            prey.roamTurnTimer = kinStep.roamTurnTimer;
+            prey.burstCadenceFreq = kinStep.burstCadenceFreq;
+            prey.evadeJukeSign = kinStep.evadeJukeSign;
+            prey.attackCooldownTimer = kinStep.attackCooldownTimer;
+            prey.evadeBurstTimer = kinStep.evadeBurstTimer;
+            prey.reactiveIntent = kinStep.intent;
           }
 
           // Advance prey swimming phase dynamically coupled to actual instantaneous speed (fleeing/charging fish beat their tails faster)
@@ -1092,9 +1035,11 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           if (prey.y < minHabitatY) {
             prey.y = minHabitatY;
             prey.vy = Math.abs(prey.vy) * 0.65;
+            prey.roamAngle = Math.atan2(Math.abs(Math.sin(prey.roamAngle ?? 0)) + 0.18, Math.cos(prey.roamAngle ?? 0));
           } else if (prey.y > maxHabitatY) {
             prey.y = maxHabitatY;
             prey.vy = -Math.abs(prey.vy) * 0.65;
+            prey.roamAngle = Math.atan2(-Math.abs(Math.sin(prey.roamAngle ?? 0)) - 0.18, Math.cos(prey.roamAngle ?? 0));
           }
           // 猎物遵守完整阶梯海床碰撞，但可通过已被巨鲨撞碎的破口区间
           const preySeabedCollision = resolveSeabedCollision(
@@ -1112,6 +1057,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             );
             prey.y = preySeabedCollision.engineY;
             prey.vy = preySeabedCollision.vy;
+            prey.roamAngle = Math.atan2(prey.vy, prey.vx || 1);
           }
 
           // Check collision with Shark Mouth / Front-Body in 1:1 world space
@@ -1485,6 +1431,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.vy = Math.sin(bounceAngle) * outcome.knockbackForce * invZoom;
               shark.x += Math.cos(bounceAngle) * 18 * invZoom;
               shark.y += Math.sin(bounceAngle) * 18 * invZoom;
+              prey.attackCooldownTimer = 1.35;
+              prey.roamAngle = bounceAngle + Math.PI;
+              prey.vx = -Math.cos(bounceAngle) * Math.max(85, prey.config.baseSpeed * 0.9);
+              prey.vy = -Math.sin(bounceAngle) * Math.max(85, prey.config.baseSpeed * 0.9);
 
               soundFX.playHit();
               spawnFloatText(

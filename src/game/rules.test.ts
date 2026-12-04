@@ -35,6 +35,8 @@ import {
   getRequiredArmorHits,
   isLethalNemesisEncounter,
   resolvePreyEncounter,
+  rollIndividualPreyKinematics,
+  stepPreyReactiveKinematics,
   addEvolutionProgress,
   getDepthZone,
   getParallaxLayerGrowthScales,
@@ -5401,5 +5403,131 @@ test('Apex Nemesis Pursuit & Instant-Kill Challenge System: ΔT >= 6 instant-kil
     ECONOMY_PREDATION_CONFIG.nemesisPursuit.nemesisVisualScaleMult
   );
 });
+
+test('Prey Movement & Tier-Reactive AI: randomized speed/direction, higher-tier active attack & lower-tier danger dodge', () => {
+  // 1. Randomized speed multiplier [0.58, 1.52] and diagonal 2D roaming direction
+  let seed = 13579;
+  const detRng = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const samples = Array.from({ length: 16 }, () =>
+    rollIndividualPreyKinematics(detRng)
+  );
+  const speeds = samples.map((s) => s.speedMultiplier);
+  const minSpd = Math.min(...speeds);
+  const maxSpd = Math.max(...speeds);
+  assert.ok(
+    maxSpd - minSpd >= 0.45,
+    `Prey individual speed multiplier must have wide spread across [0.58, 1.52] (min=${minSpd}, max=${maxSpd})`
+  );
+  const verticalSines = samples.map((s) => Math.abs(Math.sin(s.roamAngle)));
+  assert.ok(
+    Math.max(...verticalSines) >= 0.25,
+    'Prey initial roaming angles must include diagonal upward/downward trajectories rather than flat horizontal lines'
+  );
+
+  // 2. Autonomous roaming turn timer shifts direction and speed multiplier when undisturbed
+  const roamStep = stepPreyReactiveKinematics({
+    dt: 0.2,
+    preyX: 500,
+    preyY: 400,
+    preyVx: 70,
+    preyVy: 0,
+    preyPhase: 1.2,
+    baseSpeed: 75,
+    behavior: 'SCHOOL_FLEE',
+    minDepth: 100,
+    maxDepth: 900,
+    effectivePreyTier: 4,
+    effectiveSharkBiteTier: 4,
+    sharkX: 2500,
+    sharkY: 400,
+    deltaXToShark: 2000,
+    distToShark: 2000,
+    speedMultiplier: 1.0,
+    roamAngle: 0,
+    roamTurnTimer: 0.05, // expires on this step
+    rng: detRng,
+  });
+  assert.equal(roamStep.intent, 'ROAM');
+  assert.ok(roamStep.roamTurnTimer >= 1.2, 'Expired roamTurnTimer must reset to a new random interval');
+  assert.notEqual(roamStep.roamAngle, 0, 'Expired roamTurnTimer must pick a new randomized roaming heading');
+
+  // 3. Higher-tier prey (effectivePreyTier > effectiveSharkBiteTier) actively locks on and attacks the shark
+  const attackStep = stepPreyReactiveKinematics({
+    dt: 0.16,
+    preyX: 600,
+    preyY: 600,
+    preyVx: -60, // initially swimming left (away from shark at x=780)
+    preyVy: 0,
+    preyPhase: 0.5,
+    baseSpeed: 80,
+    behavior: 'SCHOOL_FLEE', // even standard species attack when higher tier than player
+    minDepth: 200,
+    maxDepth: 1200,
+    effectivePreyTier: 8,
+    effectiveSharkBiteTier: 4, // ΔT = +4 higher tier
+    sharkX: 780,
+    sharkY: 640,
+    deltaXToShark: 180,
+    distToShark: Math.hypot(180, 40),
+    speedMultiplier: 1.1,
+    roamAngle: Math.PI,
+    roamTurnTimer: 2.0,
+    rng: detRng,
+  });
+  assert.equal(
+    attackStep.intent,
+    'ACTIVE_ATTACK',
+    'Higher-tier prey within aggro range must switch to ACTIVE_ATTACK'
+  );
+  assert.ok(
+    attackStep.vx > 0 && attackStep.vy > 0,
+    `Attacking prey must turn toward the shark at (+180, +40), got vx=${attackStep.vx.toFixed(1)}, vy=${attackStep.vy.toFixed(1)}`
+  );
+
+  // 4. Lower-tier prey (effectivePreyTier <= effectiveSharkBiteTier) performs evasive lateral dodge in danger
+  const evadeStep = stepPreyReactiveKinematics({
+    dt: 0.16,
+    preyX: 600,
+    preyY: 500,
+    preyVx: 50, // initially swimming right toward shark at x=740
+    preyVy: 0,
+    preyPhase: 0.8,
+    baseSpeed: 70,
+    behavior: 'SCHOOL_FLEE',
+    minDepth: 100,
+    maxDepth: 1200,
+    effectivePreyTier: 2,
+    effectiveSharkBiteTier: 5, // lower tier than shark
+    sharkX: 740,
+    sharkY: 500,
+    sharkVx: -180, // shark approaching the prey
+    sharkVy: 0,
+    deltaXToShark: 140,
+    distToShark: 140,
+    speedMultiplier: 1.0,
+    roamAngle: 0,
+    roamTurnTimer: 2.0,
+    evadeJukeSign: 1,
+    evadeBurstTimer: 0,
+    rng: detRng,
+  });
+  assert.equal(
+    evadeStep.intent,
+    'EVADE_DODGE',
+    'Lower-tier prey approached by a higher-tier shark must switch to EVADE_DODGE'
+  );
+  assert.ok(
+    evadeStep.evadeBurstTimer > 0,
+    'Evasive dodge must trigger an active dodge burst timer'
+  );
+  assert.ok(
+    evadeStep.vx < 0 && Math.abs(evadeStep.vy) > 15,
+    `Dodging prey must dart away from the shark (vx < 0) with a lateral juke component (|vy| > 15), got vx=${evadeStep.vx.toFixed(1)}, vy=${evadeStep.vy.toFixed(1)}`
+  );
+});
+
 
 
