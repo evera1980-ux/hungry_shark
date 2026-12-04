@@ -887,6 +887,57 @@ class SoundSystem {
     crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
     this.connectAndSchedule(ctx, crack, crackGain, now + 0.015, now + 0.15);
   }
+
+  /** Deep-sea sub-bass Leviathan roar telegraph when an Apex Nemesis locks onto the player */
+  public playNemesisRoar(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Sub-bass abyssal growl sweep (86Hz -> 31Hz over 0.72s)
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sawtooth';
+    sub.frequency.setValueAtTime(86, now);
+    sub.frequency.exponentialRampToValueAtTime(48, now + 0.25);
+    sub.frequency.exponentialRampToValueAtTime(31, now + 0.72);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.28, now + 0.06);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+    this.connectAndSchedule(ctx, sub, subGain, now, now + 0.76);
+
+    // 2. Detuned resonant harmonic overtone (128Hz -> 44Hz)
+    const overtone = ctx.createOscillator();
+    const overGain = ctx.createGain();
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(128, now + 0.02);
+    overtone.frequency.exponentialRampToValueAtTime(44, now + 0.68);
+    overGain.gain.setValueAtTime(0.001, now + 0.02);
+    overGain.gain.linearRampToValueAtTime(0.22, now + 0.09);
+    overGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    this.connectAndSchedule(ctx, overtone, overGain, now + 0.02, now + 0.72);
+  }
+
+  /** Dual-thump sub-bass heartbeat when close-call bullet-time slow motion triggers */
+  public playNemesisHeartbeat(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const offsets = [0, 0.16];
+    offsets.forEach((offset, idx) => {
+      const thump = ctx.createOscillator();
+      const gain = ctx.createGain();
+      thump.type = 'sine';
+      const start = now + offset;
+      thump.frequency.setValueAtTime(idx === 0 ? 92 : 78, start);
+      thump.frequency.exponentialRampToValueAtTime(32, start + 0.12);
+      gain.gain.setValueAtTime(idx === 0 ? 0.3 : 0.24, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.13);
+      this.connectAndSchedule(ctx, thump, gain, start, start + 0.14);
+    });
+  }
 }
 
 export const soundFX = new SoundSystem();
+

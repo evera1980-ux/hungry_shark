@@ -6,15 +6,18 @@ import {
   CAMERA_ZOOM_MIN,
   collectPickupEntity,
   computeHuntingHeatBuff,
+  computeNemesisThreatHeatStep,
   ECONOMY_PREDATION_CONFIG,
   getDepthZone,
   getDebugPreySizeMultiplier,
   getEffectivePreyTier,
+  getEffectiveSharkBiteTierAgainstPrey,
   getGeneSurgeCost,
   getGoldOverdriveCost,
   getPreyRelativeVisualScale,
   getRequiredArmorHits,
   getXpRequiredForLevel,
+  isLethalNemesisEncounter,
   MIN_RENDER_ZOOM_FLOOR,
   resolvePreyEncounter,
   WORLD_CONFIG,
@@ -220,11 +223,22 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           prey.x = infiniteWorldManager.wrapEntityX(prey.x + prey.vx * dt * 0.5);
         }
       } else if (gameStateRef.current === 'playing' && !isPausedOrOverlay) {
-        // Hitstop decay
+        // Hitstop & Close-Call Bullet-Time decay
         if (shark.hitstopTimer > 0) {
           shark.hitstopTimer = Math.max(0, shark.hitstopTimer - dt);
         }
-        const simDt = shark.hitstopTimer > 0 ? dt * 0.12 : dt;
+        if (sim.nemesisBulletTimeTimer > 0) {
+          sim.nemesisBulletTimeTimer = Math.max(
+            0,
+            sim.nemesisBulletTimeTimer - dt
+          );
+        }
+        const bulletTimeScale =
+          sim.nemesisBulletTimeTimer > 0
+            ? ECONOMY_PREDATION_CONFIG.nemesisPursuit.bulletTime.timeScale
+            : 1.0;
+        const simDt =
+          shark.hitstopTimer > 0 ? dt * 0.12 : dt * bulletTimeScale;
 
         // Timers
         if (shark.hitFlashTimer > 0) {
@@ -693,6 +707,52 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           curViewportBounds
         );
 
+        // 模块 N：深海巨物天敌追击与连击/驻留热度触发器 (Apex Nemesis Threat Heat)
+        const hasActiveNemesis = sim.preyList.some(
+          (p) => Boolean(p.isNemesis) && p.nemesisState !== 'DISENGAGING'
+        );
+        const nemesisStep = computeNemesisThreatHeatStep({
+          dt: simDt,
+          worldY: shark.y,
+          sharkNormalBiteTier: shark.stats.normalBiteTier ?? shark.stats.biteTier,
+          comboCount: shark.comboCount,
+          currentHeat: sim.nemesisThreatHeat,
+          sameLayerDwellSec: sim.nemesisSameLayerDwellSec,
+          prevLayerIndex: sim.nemesisCurrentLayerIndex,
+          cooldownTimer: sim.nemesisCooldownTimer,
+          hasActiveNemesis,
+        });
+        sim.nemesisThreatHeat = nemesisStep.nextHeat;
+        sim.nemesisSameLayerDwellSec = nemesisStep.nextSameLayerDwellSec;
+        sim.nemesisCurrentLayerIndex = nemesisStep.nextLayerIndex;
+        sim.nemesisCooldownTimer = nemesisStep.nextCooldownTimer;
+
+        if (
+          nemesisStep.shouldSpawnNemesis &&
+          tutorialStepRef.current === 'DONE'
+        ) {
+          const spawnedNemesis = ecosystemSpawner.spawnNemesisOffScreen(
+            sim.preyList,
+            shark.x,
+            shark.y,
+            nemesisStep.targetNemesisTier,
+            curViewportBounds,
+            Math.random
+          );
+          if (spawnedNemesis) {
+            soundFX.playNemesisRoar();
+            shark.cameraShakeTrauma = Math.max(shark.cameraShakeTrauma, 0.55);
+            spawnFloatText(
+              shark.x,
+              shark.y - 52 * worldScale,
+              'float_nemesis_incoming',
+              `T${spawnedNemesis.nemesisEffectiveTier ?? spawnedNemesis.config.tier}`,
+              '#ef4444',
+              1.38
+            );
+          }
+        }
+
         // Mouth & Front-Body hitbox in 1:1 world space (scaled by worldScale)
         const mouthX = shark.x + Math.cos(shark.angle) * 32 * worldScale;
         const mouthY = shark.y + Math.sin(shark.angle) * 32 * worldScale;
@@ -708,19 +768,31 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           if (prey.devoured) continue;
 
           // 1:1 单一世界坐标判定：视觉绘制与物理碰撞共享完全一致的 (prey.x, prey.y) 与 visualPreyScale
-          const distToShark = Math.hypot(shark.x - prey.x, shark.y - prey.y);
+          const isNemesisEntity = Boolean(prey.isNemesis);
+          const distToShark = Math.hypot(
+            infiniteWorldManager.getShortestDeltaX(prey.x, shark.x),
+            shark.y - prey.y
+          );
           const visualPreyScale = getPreyRelativeVisualScale(
             prey.config,
             shark.stats,
             prey.mutationVariant,
-            shark.frenzyTimer > 0
+            shark.frenzyTimer > 0,
+            isNemesisEntity
           );
           const effectivePreyTier = getEffectivePreyTier(
             prey.config,
-            prey.mutationVariant
+            prey.mutationVariant,
+            isNemesisEntity,
+            prey.nemesisEffectiveTier
+          );
+          const effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+            shark.stats,
+            shark.frenzyTimer > 0,
+            isNemesisEntity
           );
           const canEatNow =
-            (shark.frenzyTimer > 0 || shark.stats.biteTier >= effectivePreyTier) &&
+            effectiveSharkBiteTier >= effectivePreyTier &&
             (!prey.config.isHazard || Boolean(shark.stats.canEatMines));
           const renderedPreyRadius = prey.config.radius * visualPreyScale;
           // Generous jaw suction & bite floor on shrunk edible fish so eating small prey stays responsive
@@ -735,10 +807,121 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           const inJawSuctionZone =
             canEatNow && !prey.config.isHazard && distToMouthPre < suctionRadius;
 
-          // Distinct AI Behavior Policies per Prey Archetype (natural 1:1 world speeds)
+          // Distinct AI Behavior Policies per Prey Archetype (or Apex Nemesis Pursuit State Machine)
           const dirSign = prey.vx >= 0 ? 1 : -1;
           const uidSeed = (prey.uid % 17) * 0.37;
           const worldPreySpeed = prey.config.baseSpeed;
+          if (isNemesisEntity) {
+            const nemCfg = ECONOMY_PREDATION_CONFIG.nemesisPursuit;
+            const dxCam = Math.abs(
+              infiniteWorldManager.getShortestDeltaX(sim.camera.x, prey.x)
+            );
+            const dyCam = Math.abs(prey.y - sim.camera.y);
+            const inViewportNow =
+              dxCam <= curHalfViewW * 1.06 && dyCam <= curHalfViewH * 1.06;
+
+            if (prey.nemesisState === 'WARNING_LOCK') {
+              prey.telegraphTimer = Math.max(
+                0,
+                (prey.telegraphTimer ?? nemCfg.warningDurationSec) - simDt
+              );
+              const lockAngle = Math.atan2(
+                shark.y - prey.y,
+                infiniteWorldManager.getShortestDeltaX(prey.x, shark.x)
+              );
+              prey.angle = lockAngle;
+              const creepSpeed = shark.stats.moveSpeed * 0.38 * invZoom;
+              prey.vx = Math.cos(lockAngle) * creepSpeed;
+              prey.vy = Math.sin(lockAngle) * creepSpeed;
+              if (inViewportNow) {
+                prey.nemesisHasEnteredScreen = true;
+              }
+              if (prey.telegraphTimer <= 0) {
+                prey.nemesisState = 'PURSUING';
+                prey.nemesisPursuitTimer = 0;
+                prey.nemesisOffScreenTimer = 0;
+                soundFX.playNemesisRoar();
+              }
+            } else if (prey.nemesisState === 'PURSUING') {
+              prey.nemesisPursuitTimer =
+                (prey.nemesisPursuitTimer ?? 0) + simDt;
+              if (inViewportNow) {
+                prey.nemesisHasEnteredScreen = true;
+                prey.nemesisOffScreenTimer = 0;
+              } else if (
+                prey.nemesisHasEnteredScreen ||
+                (prey.nemesisPursuitTimer ?? 0) >= 2.2
+              ) {
+                prey.nemesisOffScreenTimer =
+                  (prey.nemesisOffScreenTimer ?? 0) + simDt;
+              }
+
+              const escapedOffScreen =
+                (prey.nemesisOffScreenTimer ?? 0) >=
+                nemCfg.offScreenDisengageSec;
+              const enteredShallowSanctuary =
+                shark.y <= nemCfg.shallowSanctuaryMaxY;
+              const timedOut =
+                (prey.nemesisPursuitTimer ?? 0) >=
+                nemCfg.maxPursuitDurationSec;
+
+              if (
+                escapedOffScreen ||
+                enteredShallowSanctuary ||
+                timedOut
+              ) {
+                prey.nemesisState = 'DISENGAGING';
+                sim.nemesisCooldownTimer = nemCfg.baseCooldownSec;
+                const escapeBonus =
+                  nemCfg.escapeSurvivalScoreBase +
+                  effectivePreyTier * nemCfg.escapeSurvivalScorePerTier;
+                shark.score += escapeBonus;
+                spawnFloatText(
+                  shark.x,
+                  shark.y - 44 * worldScale,
+                  'float_nemesis_escaped',
+                  `+${escapeBonus}`,
+                  '#38bdf8',
+                  1.26
+                );
+              } else {
+                const desiredAngle = Math.atan2(
+                  shark.y - prey.y,
+                  infiniteWorldManager.getShortestDeltaX(prey.x, shark.x)
+                );
+                let angleDiff = desiredAngle - prey.angle;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                const maxTurnStep = nemCfg.turnRateRadPerSec * simDt;
+                if (Math.abs(angleDiff) <= maxTurnStep) {
+                  prey.angle = desiredAngle;
+                } else {
+                  prey.angle += Math.sign(angleDiff) * maxTurnStep;
+                }
+                const chaseSpeed =
+                  shark.stats.moveSpeed * nemCfg.pursuitSpeedRatio * invZoom;
+                prey.vx = Math.cos(prey.angle) * chaseSpeed;
+                prey.vy = Math.sin(prey.angle) * chaseSpeed;
+              }
+            } else {
+              // DISENGAGING: retreat outward and despawn once off-screen
+              const retreatAngle = Math.atan2(
+                prey.y - shark.y,
+                infiniteWorldManager.getShortestDeltaX(shark.x, prey.x)
+              );
+              const retreatSpeed = shark.stats.moveSpeed * 1.35 * invZoom;
+              prey.angle = retreatAngle;
+              prey.vx = Math.cos(retreatAngle) * retreatSpeed;
+              prey.vy = Math.sin(retreatAngle) * retreatSpeed;
+              if (
+                dxCam > curHalfViewW * 1.18 ||
+                dyCam > curHalfViewH * 1.18
+              ) {
+                sim.preyList.splice(i, 1);
+                continue;
+              }
+            }
+          } else {
           switch (prey.config.behavior) {
             case 'DRIFT_SWARM': {
               // Pulsing jellyfish bell-jet propulsion + horizontal current weave
@@ -857,6 +1040,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               break;
             }
           }
+          }
 
           // Advance prey swimming phase dynamically coupled to actual instantaneous speed (fleeing/charging fish beat their tails faster)
           const preySpeedRatio = Math.max(
@@ -887,6 +1071,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             shark.frenzyTimer > 0 &&
             prey.config.tier <= 12 &&
             !prey.config.isHazard &&
+            !isNemesisEntity &&
             distToShark < Math.min(260, shark.stats.magnetRadius * 0.55) * invZoom
           ) {
             const pullAngle = Math.atan2(mouthY - prey.y, mouthX - prey.x);
@@ -899,9 +1084,11 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           prey.x = infiniteWorldManager.wrapEntityX(prey.x + prey.vx * simDt);
           prey.y += prey.vy * simDt;
 
-          // Strictly keep every fish within its natural biological depth habitat [minDepth, maxDepth] and above physical seabed
-          const minHabitatY = Math.max(25, prey.config.minDepth);
-          const maxHabitatY = prey.config.maxDepth;
+          // Strictly keep every fish within its natural biological depth habitat [minDepth, maxDepth] (Nemesis can pursue anywhere below shallow sanctuary)
+          const minHabitatY = isNemesisEntity
+            ? ECONOMY_PREDATION_CONFIG.nemesisPursuit.shallowSanctuaryMaxY + 15
+            : Math.max(25, prey.config.minDepth);
+          const maxHabitatY = isNemesisEntity ? 19850 : prey.config.maxDepth;
           if (prey.y < minHabitatY) {
             prey.y = minHabitatY;
             prey.vy = Math.abs(prey.vy) * 0.65;
@@ -931,7 +1118,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           const canBoostCrushNow =
             isBoosting &&
             !prey.config.isHazard &&
-            effectivePreyTier <= shark.stats.biteTier + 3;
+            effectivePreyTier <= effectiveSharkBiteTier + 3;
           const canBiteConnect = canEatNow || canBoostCrushNow;
           const distToMouth = Math.hypot(mouthX - prey.x, mouthY - prey.y);
           const distToFrontBody = Math.hypot(frontBodyX - prey.x, frontBodyY - prey.y);
@@ -942,14 +1129,54 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
             ? mouthRadius * 1.18 + eatHitRadius * 1.02
             : mouthRadius * 0.84 + renderedPreyRadius * 0.72;
 
-          if (effectiveHitDist < hitThreshold) {
+          // Close-Call Bullet-Time Dodge Trigger for Lethal Nemesis
+          const isLethalNemesisNow =
+            isNemesisEntity &&
+            prey.nemesisState === 'PURSUING' &&
+            isLethalNemesisEncounter(
+              shark.stats,
+              prey.config,
+              shark.frenzyTimer > 0,
+              prey.mutationVariant ?? 'NONE',
+              true,
+              prey.nemesisEffectiveTier
+            );
+          if (
+            isLethalNemesisNow &&
+            !prey.nemesisBulletTimeTriggered &&
+            effectiveHitDist >= hitThreshold &&
+            effectiveHitDist <
+              hitThreshold *
+                ECONOMY_PREDATION_CONFIG.nemesisPursuit.bulletTime
+                  .triggerDistMult
+          ) {
+            prey.nemesisBulletTimeTriggered = true;
+            sim.nemesisBulletTimeTimer =
+              ECONOMY_PREDATION_CONFIG.nemesisPursuit.bulletTime.durationSec;
+            soundFX.playNemesisHeartbeat();
+            spawnFloatText(
+              shark.x,
+              shark.y - 44 * worldScale,
+              'float_nemesis_dodge_now',
+              '',
+              '#fde047',
+              1.32
+            );
+          }
+
+          if (
+            effectiveHitDist < hitThreshold &&
+            (!isNemesisEntity || prey.nemesisState !== 'DISENGAGING')
+          ) {
             const outcome = resolvePreyEncounter(
               shark.stats,
               prey.config,
               shark.frenzyTimer > 0,
               isBoosting,
               prey.mutationVariant ?? 'NONE',
-              infiniteProgressionManager.globalDifficultyMultiplier
+              infiniteProgressionManager.globalDifficultyMultiplier,
+              isNemesisEntity,
+              prey.nemesisEffectiveTier
             );
 
             if (outcome.canDevour) {
@@ -1196,6 +1423,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               }
 
               // Recycle devoured prey into EcosystemSpawner pool and respawn off-screen
+              if (isNemesisEntity) {
+                sim.nemesisCooldownTimer =
+                  ECONOMY_PREDATION_CONFIG.nemesisPursuit.baseCooldownSec;
+              }
               ecosystemSpawner.recycleAndRespawn(
                 sim.preyList,
                 i,
@@ -1207,11 +1438,38 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 curViewportBounds
               );
             } else {
-              // Oversized Prey or Active Mine Hazard -> Respect 0.55s Invulnerability Frames (i-frames)
+              // Oversized Prey, Active Mine Hazard, or Lethal Instant-Kill Nemesis
               const bounceAngle = Math.atan2(shark.y - prey.y, shark.x - prey.x);
               if (shark.invulnerableTimer > 0) {
                 shark.x += Math.cos(bounceAngle) * 10 * invZoom;
                 shark.y += Math.sin(bounceAngle) * 10 * invZoom;
+                continue;
+              }
+
+              if (outcome.isLethalNemesisKill) {
+                // Direct Instant-Kill on Lethal Apex Nemesis contact (ΔT >= 6)
+                shark.hp = 0;
+                shark.hitFlashTimer = 0.45;
+                shark.invulnerableTimer = 0.8;
+                shark.hitstopTimer = 0.18;
+                shark.cameraShakeTrauma = 1.0;
+                shark.vx =
+                  Math.cos(bounceAngle) * outcome.knockbackForce * invZoom;
+                shark.vy =
+                  Math.sin(bounceAngle) * outcome.knockbackForce * invZoom;
+                prey.nemesisState = 'DISENGAGING';
+                sim.nemesisCooldownTimer =
+                  ECONOMY_PREDATION_CONFIG.nemesisPursuit.baseCooldownSec;
+                soundFX.playNemesisRoar();
+                soundFX.playHit();
+                spawnFloatText(
+                  shark.x,
+                  shark.y - 32 * worldScale,
+                  'float_nemesis_instant_kill',
+                  `T${effectivePreyTier}`,
+                  '#ef4444',
+                  1.42
+                );
                 continue;
               }
 

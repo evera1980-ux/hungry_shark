@@ -376,6 +376,46 @@ public struct CombatEconomyConfig: Decodable, Sendable {
     public let predatorKnockbackForce: Double
 }
 
+public struct NemesisHeatGainConfig: Decodable, Sendable {
+    public let basePerSec: Double
+    public let perHeatLevelPerSec: Double
+    public let sameLayerDwellGraceSec: Double
+    public let sameLayerDwellBonusPerSec: Double
+    public let overDepthTierDeltaThreshold: Int
+    public let overDepthRateMultiplier: Double
+    public let shallowDecayPerSec: Double
+}
+
+public struct NemesisBulletTimeConfig: Decodable, Sendable {
+    public let triggerDistMult: Double
+    public let durationSec: Double
+    public let timeScale: Double
+}
+
+public struct NemesisPursuitConfig: Decodable, Sendable {
+    public let enabled: Bool
+    public let lethalTierDelta: Int
+    public let frenzyBiteTierBonus: Int
+    public let nemesisTierOffset: Int
+    public let nemesisVisualScaleMult: Double
+    public let shallowSanctuaryMaxY: Double
+    public let triggerThreshold: Double
+    public let baseCooldownSec: Double
+    public let warningDurationSec: Double
+    public let pursuitSpeedRatio: Double
+    public let turnRateRadPerSec: Double
+    public let offScreenDisengageSec: Double
+    public let maxPursuitDurationSec: Double
+    public let escapeSurvivalScoreBase: Int
+    public let escapeSurvivalScorePerTier: Int
+    public let counterKillCoinMult: Double
+    public let counterKillGeneMult: Double
+    public let counterKillScoreMult: Double
+    public let layerMaxNemesisTier: [Int]
+    public let heatGain: NemesisHeatGainConfig
+    public let bulletTime: NemesisBulletTimeConfig
+}
+
 public struct EconomyPredationConfig: Decodable, Sendable {
     public let schemaVersion: Int
     public let frenzy: FrenzyEconomyConfig
@@ -388,6 +428,7 @@ public struct EconomyPredationConfig: Decodable, Sendable {
     public let huntingHeatTiers: HuntingHeatTiersConfig
     public let activeSkills: ActiveSkillsConfig
     public let combat: CombatEconomyConfig
+    public let nemesisPursuit: NemesisPursuitConfig
 }
 
 public struct CrownTierConfigEntry: Decodable, Sendable {

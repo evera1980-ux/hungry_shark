@@ -13,6 +13,57 @@ public enum EncounterOutcome: String, Sendable {
     case ARMOR_CRUSH
     case NEED_BOOST
     case DAMAGE
+    case LETHAL_NEMESIS
+}
+
+public enum NemesisPursuitState: String, Codable, Sendable {
+    case NONE
+    case WARNING_LOCK
+    case PURSUING
+    case DISENGAGING
+}
+
+public struct NemesisThreatStepInput: Sendable {
+    public let dt: Double
+    public let worldY: Double
+    public let sharkBiteTier: Int
+    public let comboCount: Int
+    public let prevThreatHeat: Double
+    public let prevSameLayerDwellSec: Double
+    public let prevLayerIndex: Int
+    public let cooldownTimer: Double
+    public let hasActiveNemesis: Bool
+
+    public init(
+        dt: Double,
+        worldY: Double,
+        sharkBiteTier: Int,
+        comboCount: Int,
+        prevThreatHeat: Double,
+        prevSameLayerDwellSec: Double,
+        prevLayerIndex: Int,
+        cooldownTimer: Double,
+        hasActiveNemesis: Bool
+    ) {
+        self.dt = dt
+        self.worldY = worldY
+        self.sharkBiteTier = sharkBiteTier
+        self.comboCount = comboCount
+        self.prevThreatHeat = prevThreatHeat
+        self.prevSameLayerDwellSec = prevSameLayerDwellSec
+        self.prevLayerIndex = prevLayerIndex
+        self.cooldownTimer = cooldownTimer
+        self.hasActiveNemesis = hasActiveNemesis
+    }
+}
+
+public struct NemesisThreatStepOutput: Sendable {
+    public let threatHeat: Double
+    public let sameLayerDwellSec: Double
+    public let currentLayerIndex: Int
+    public let cooldownTimer: Double
+    public let shouldSpawnNemesis: Bool
+    public let targetNemesisTier: Int
 }
 
 public struct ParallaxLayerGrowthScales: Sendable {
@@ -136,6 +187,7 @@ public struct PredationSettlementMetrics: Sendable {
     public let knockbackForce: Double
     public let floatTextKey: String
     public let isCrit: Bool
+    public let isLethalNemesisKill: Bool
 }
 
 public struct DailyMissionSlotState: Codable, Sendable, Equatable {
@@ -1060,7 +1112,8 @@ public enum GameRules {
     public static func getPreyRelativeVisualScale(
         prey: PreyTierConfig,
         sharkStats: ComputedSharkStats,
-        mutationVariant: PreyMutationVariant = .NONE
+        mutationVariant: PreyMutationVariant = .NONE,
+        isNemesis: Bool = false
     ) -> Double {
         let sharkParityScale = (sharkEquivalentRadius * sharkStats.worldScale) / max(1.0, prey.radius)
         let sharkLengthM = max(0.6, sharkStats.realBodyLengthM)
@@ -1068,7 +1121,10 @@ public enum GameRules {
         let realRatio = preyLengthM / sharkLengthM
 
         let behemothScale = DomainConfigs.economyPredation.mutations.abyssBehemoth.visualScaleMult
-        let behemothMult = mutationVariant == .ABYSS_BEHEMOTH ? behemothScale : 1.0
+        let nemesisScale = DomainConfigs.economyPredation.nemesisPursuit.nemesisVisualScaleMult
+        let behemothMult = isNemesis
+            ? nemesisScale
+            : (mutationVariant == .ABYSS_BEHEMOTH ? behemothScale : 1.0)
         let bossMult = prey.isBoss ? 1.2 : 1.0
         let targetRatio = realRatio * behemothMult * bossMult
 
@@ -1109,12 +1165,58 @@ public enum GameRules {
 
     public static func getEffectivePreyTier(
         prey: PreyTierConfig,
-        mutationVariant: PreyMutationVariant = .NONE
+        mutationVariant: PreyMutationVariant = .NONE,
+        isNemesis: Bool = false,
+        nemesisTierOverride: Int? = nil
     ) -> Int {
+        if isNemesis {
+            if let overrideTier = nemesisTierOverride, overrideTier > 0 {
+                return min(54, max(1, overrideTier))
+            }
+            return min(54, prey.tier + DomainConfigs.economyPredation.nemesisPursuit.nemesisTierOffset)
+        }
         if mutationVariant == .ABYSS_BEHEMOTH {
             return min(50, prey.tier + DomainConfigs.economyPredation.mutations.abyssBehemoth.effectiveTierOffset)
         }
         return prey.tier
+    }
+
+    public static func getEffectiveSharkBiteTierAgainstPrey(
+        sharkStats: ComputedSharkStats,
+        frenzyActive: Bool,
+        isNemesis: Bool = false
+    ) -> Int {
+        let baseNormal = sharkStats.normalBiteTier
+        if !frenzyActive {
+            return sharkStats.biteTier
+        }
+        if isNemesis {
+            return min(54, baseNormal + DomainConfigs.economyPredation.nemesisPursuit.frenzyBiteTierBonus)
+        }
+        return max(48, sharkStats.biteTier)
+    }
+
+    public static func isLethalNemesisEncounter(
+        sharkStats: ComputedSharkStats,
+        prey: PreyTierConfig,
+        frenzyActive: Bool,
+        mutationVariant: PreyMutationVariant = .NONE,
+        isNemesis: Bool = false,
+        nemesisTierOverride: Int? = nil
+    ) -> Bool {
+        guard isNemesis else { return false }
+        let effectivePreyTier = getEffectivePreyTier(
+            prey: prey,
+            mutationVariant: mutationVariant,
+            isNemesis: true,
+            nemesisTierOverride: nemesisTierOverride
+        )
+        let effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+            sharkStats: sharkStats,
+            frenzyActive: frenzyActive,
+            isNemesis: true
+        )
+        return (effectivePreyTier - effectiveSharkBiteTier) >= DomainConfigs.economyPredation.nemesisPursuit.lethalTierDelta
     }
 
     public static func getRequiredArmorHits(
@@ -1128,23 +1230,38 @@ public enum GameRules {
         return cfg.normalHitsRequired
     }
 
-    /// Collision encounter resolution (DEVOUR vs ARMOR_CRUSH vs NEED_BOOST vs DAMAGE)
+    /// Collision encounter resolution (DEVOUR vs ARMOR_CRUSH vs NEED_BOOST vs DAMAGE vs LETHAL_NEMESIS)
     public static func resolvePreyEncounter(
         prey: PreyTierConfig,
         sharkStats: ComputedSharkStats,
         isBoosting: Bool,
         frenzyActive: Bool,
-        mutationVariant: PreyMutationVariant = .NONE
+        mutationVariant: PreyMutationVariant = .NONE,
+        isNemesis: Bool = false,
+        nemesisTierOverride: Int? = nil
     ) -> EncounterOutcome {
-        if frenzyActive { return .DEVOUR }
+        if frenzyActive && !isNemesis { return .DEVOUR }
         if prey.isHazard {
-            return sharkStats.canEatMines ? .DEVOUR : .DAMAGE
+            return (sharkStats.canEatMines || frenzyActive) ? .DEVOUR : .DAMAGE
         }
         let crushCfg = DomainConfigs.economyPredation.armorCrush
-        let effectiveTier = getEffectivePreyTier(prey: prey, mutationVariant: mutationVariant)
-        let tierDiff = effectiveTier - sharkStats.biteTier
+        let effectiveTier = getEffectivePreyTier(
+            prey: prey,
+            mutationVariant: mutationVariant,
+            isNemesis: isNemesis,
+            nemesisTierOverride: nemesisTierOverride
+        )
+        let effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+            sharkStats: sharkStats,
+            frenzyActive: frenzyActive,
+            isNemesis: isNemesis
+        )
+        let tierDiff = effectiveTier - effectiveSharkBiteTier
         if tierDiff <= 0 {
             return .DEVOUR
+        }
+        if isNemesis && tierDiff >= DomainConfigs.economyPredation.nemesisPursuit.lethalTierDelta {
+            return .LETHAL_NEMESIS
         }
         if tierDiff >= crushCfg.armorBandMinDelta && tierDiff <= crushCfg.armorBandMaxDelta {
             return isBoosting ? .ARMOR_CRUSH : .NEED_BOOST
@@ -1163,6 +1280,7 @@ public enum GameRules {
         globalDifficultyMultiplier: Double,
         comboScoreMultiplier: Double,
         genePityMissStreak: inout Int,
+        isNemesis: Bool = false,
         rng: () -> Double = { Double.random(in: 0..<1) }
     ) -> PredationSettlementMetrics {
         let frenzyCfg = DomainConfigs.economyPredation.frenzy
@@ -1171,10 +1289,27 @@ public enum GameRules {
         let xpCfg = DomainConfigs.economyPredation.xpMultipliers
         let geneDropCfg = DomainConfigs.economyPredation.predationGeneDrop
         let combatCfg = DomainConfigs.economyPredation.combat
+        let nemCfg = DomainConfigs.economyPredation.nemesisPursuit
+
+        if encounter == .LETHAL_NEMESIS {
+            let instantKillDamage = max(999999.0, (sharkStats.maxHp * 2.0).rounded())
+            return PredationSettlementMetrics(
+                hpDelta: -instantKillDamage,
+                xpGain: 0,
+                scoreGain: 0,
+                coinGain: 0,
+                geneGain: 0,
+                failDamage: instantKillDamage,
+                knockbackForce: (combatCfg.predatorKnockbackForce * 1.45 * sharkStats.knockbackMultiplier).rounded(),
+                floatTextKey: "float_nemesis_instant_kill",
+                isCrit: false,
+                isLethalNemesisKill: true
+            )
+        }
 
         let isArmorCrush = encounter == .ARMOR_CRUSH && !frenzyActive
         if encounter == .DEVOUR || encounter == .ARMOR_CRUSH {
-            let isCrit = frenzyActive || isBoosting || isArmorCrush || prey.tier >= 10 || mutationVariant != .NONE
+            let isCrit = frenzyActive || isBoosting || isArmorCrush || isNemesis || prey.tier >= 10 || mutationVariant != .NONE
             let frenzyCoinMult = frenzyActive ? frenzyCfg.coinMultiplier : 1.0
             let frenzyGeneMult = frenzyActive ? frenzyCfg.geneMultiplier : 1.0
             let frenzyScoreMult = frenzyActive ? frenzyCfg.scoreMultiplier : 1.0
@@ -1183,19 +1318,27 @@ public enum GameRules {
             let crushGeneMult = isArmorCrush ? crushCfg.geneMult : 1.0
             let crushScoreMult = isArmorCrush ? crushCfg.scoreMult : 1.0
 
-            let mutCoinMult: Double = mutationVariant == .GOLDEN_SWARM
-                ? mutCfg.golden.coinMult
-                : (mutationVariant == .ABYSS_BEHEMOTH ? mutCfg.abyssBehemoth.coinMult : 1.0)
-            let mutGeneMult: Double = mutationVariant == .ABYSS_BEHEMOTH
-                ? mutCfg.abyssBehemoth.geneMult
-                : (mutationVariant == .GOLDEN_SWARM ? mutCfg.golden.geneMult : 1.0)
-            let mutScoreMult: Double = mutationVariant == .GOLDEN_SWARM
-                ? mutCfg.golden.scoreMult
-                : (mutationVariant == .ABYSS_BEHEMOTH ? mutCfg.abyssBehemoth.scoreMult : 1.0)
+            let mutCoinMult: Double = isNemesis
+                ? nemCfg.counterKillCoinMult
+                : (mutationVariant == .GOLDEN_SWARM
+                    ? mutCfg.golden.coinMult
+                    : (mutationVariant == .ABYSS_BEHEMOTH ? mutCfg.abyssBehemoth.coinMult : 1.0))
+            let mutGeneMult: Double = isNemesis
+                ? nemCfg.counterKillGeneMult
+                : (mutationVariant == .ABYSS_BEHEMOTH
+                    ? mutCfg.abyssBehemoth.geneMult
+                    : (mutationVariant == .GOLDEN_SWARM ? mutCfg.golden.geneMult : 1.0))
+            let mutScoreMult: Double = isNemesis
+                ? nemCfg.counterKillScoreMult
+                : (mutationVariant == .GOLDEN_SWARM
+                    ? mutCfg.golden.scoreMult
+                    : (mutationVariant == .ABYSS_BEHEMOTH ? mutCfg.abyssBehemoth.scoreMult : 1.0))
 
             let xpMult: Double
             if frenzyActive {
                 xpMult = xpCfg.frenzy
+            } else if isNemesis {
+                xpMult = xpCfg.behemoth * 1.5
             } else if mutationVariant == .GOLDEN_SWARM {
                 xpMult = xpCfg.golden
             } else if isArmorCrush {
@@ -1224,7 +1367,7 @@ public enum GameRules {
             var geneGain = 0
             let rawGeneBase = Double(prey.geneValue) * frenzyGeneMult * crushGeneMult * mutGeneMult * bossBonus
             if rawGeneBase > 0 && prey.geneValue > 0 {
-                let isSpecial = prey.isBoss || isArmorCrush || mutationVariant == .GOLDEN_SWARM || mutationVariant == .ABYSS_BEHEMOTH
+                let isSpecial = isNemesis || prey.isBoss || isArmorCrush || mutationVariant == .GOLDEN_SWARM || mutationVariant == .ABYSS_BEHEMOTH
                 if isSpecial && geneDropCfg.specialGuaranteed {
                     genePityMissStreak = 0
                     geneGain = max(geneDropCfg.minGenesWhenGuaranteed, Int((rawGeneBase * geneYield).rounded()))
@@ -1242,7 +1385,8 @@ public enum GameRules {
             }
 
             let floatTextKey: String
-            if prey.isBoss { floatTextKey = "float_boss_kill" }
+            if isNemesis { floatTextKey = "float_nemesis_counter_kill" }
+            else if prey.isBoss { floatTextKey = "float_boss_kill" }
             else if prey.isHazard { floatTextKey = "float_mine_crunch" }
             else if isArmorCrush { floatTextKey = "float_armor_crush" }
             else if frenzyActive || mutationVariant == .GOLDEN_SWARM { floatTextKey = "float_gold_rush" }
@@ -1258,15 +1402,16 @@ public enum GameRules {
                 failDamage: 0,
                 knockbackForce: 0,
                 floatTextKey: floatTextKey,
-                isCrit: isCrit
+                isCrit: isCrit,
+                isLethalNemesisKill: false
             )
         }
 
         let crushBand = encounter == .NEED_BOOST
-        let behemothFailMult = mutationVariant == .ABYSS_BEHEMOTH ? mutCfg.abyssBehemoth.failDamageMult : 1.0
+        let behemothFailMult = (isNemesis || mutationVariant == .ABYSS_BEHEMOTH) ? mutCfg.abyssBehemoth.failDamageMult : 1.0
         let maxHpPenalty: Double = prey.isHazard
             ? (sharkStats.maxHp * 0.14).rounded()
-            : ((prey.tier >= 30 || mutationVariant == .ABYSS_BEHEMOTH) ? (sharkStats.maxHp * 0.08).rounded() : 0.0)
+            : ((isNemesis || prey.tier >= 30 || mutationVariant == .ABYSS_BEHEMOTH) ? (sharkStats.maxHp * 0.08).rounded() : 0.0)
         let needBoostDamping = crushBand ? combatCfg.armorFailDamageFactor : 1.0
         let mineExtraMult = prey.isHazard ? 1.4 : 1.0
         let rawFail = (prey.damageOnFail * needBoostDamping * mineExtraMult * behemothFailMult * max(1.0, globalDifficultyMultiplier)).rounded() + maxHpPenalty
@@ -1283,7 +1428,131 @@ public enum GameRules {
             failDamage: scaledFail,
             knockbackForce: knockback,
             floatTextKey: prey.isHazard ? "float_mine_hit" : (crushBand ? "float_need_boost" : "float_too_big"),
-            isCrit: false
+            isCrit: false,
+            isLethalNemesisKill: false
+        )
+    }
+
+    // MARK: - Apex Nemesis Threat Heat & Layer Target Tier (1:1 Parity with Web src/game/rules.ts)
+
+    public static func getOceanDepthLayerIndex(worldY: Double) -> Int {
+        let sanctuaryY = DomainConfigs.economyPredation.nemesisPursuit.shallowSanctuaryMaxY
+        if worldY <= sanctuaryY { return 0 }
+        if worldY <= 2000.0 { return 1 }
+        if worldY <= 6000.0 { return 2 }
+        if worldY <= 10000.0 { return 3 }
+        if worldY <= 16000.0 { return 4 }
+        return 5
+    }
+
+    public static func computeTargetDepthBaseTier(worldY: Double) -> Double {
+        let depth = max(25.0, worldY)
+        let sanctuaryY = DomainConfigs.economyPredation.nemesisPursuit.shallowSanctuaryMaxY
+        if depth <= sanctuaryY {
+            return 1.0 + ((depth - 25.0) / max(1.0, sanctuaryY - 25.0)) * 8.5
+        } else if depth <= 2000.0 {
+            return 9.5 + ((depth - sanctuaryY) / max(1.0, 2000.0 - sanctuaryY)) * 6.5
+        } else if depth <= 6000.0 {
+            return 16.0 + ((depth - 2000.0) / 4000.0) * 10.0
+        } else if depth <= 10000.0 {
+            return 26.0 + ((depth - 6000.0) / 4000.0) * 10.0
+        } else if depth <= 16000.0 {
+            return 36.0 + ((depth - 10000.0) / 6000.0) * 7.0
+        }
+        return 43.0 + min(1.0, (depth - 16000.0) / 4000.0) * 5.0
+    }
+
+    public static func computeNemesisTargetTierForDepth(worldY: Double) -> Int {
+        let cfg = DomainConfigs.economyPredation.nemesisPursuit
+        let layerIdx = getOceanDepthLayerIndex(worldY: worldY)
+        if layerIdx <= 0 { return 0 }
+        let baseTier = computeTargetDepthBaseTier(worldY: worldY)
+        let rawNemesisTier = Int((baseTier + Double(cfg.nemesisTierOffset)).rounded())
+        let layerCap = layerIdx < cfg.layerMaxNemesisTier.count ? cfg.layerMaxNemesisTier[layerIdx] : 54
+        return max(10, min(layerCap, rawNemesisTier))
+    }
+
+    public static func computeNemesisThreatHeatStep(_ input: NemesisThreatStepInput) -> NemesisThreatStepOutput {
+        let cfg = DomainConfigs.economyPredation.nemesisPursuit
+        let safeDt = max(0.0, input.dt)
+        let nextCooldown = max(0.0, input.cooldownTimer - safeDt)
+        let layerIdx = getOceanDepthLayerIndex(worldY: input.worldY)
+        let targetNemesisTier = computeNemesisTargetTierForDepth(worldY: input.worldY)
+
+        if !cfg.enabled {
+            return NemesisThreatStepOutput(
+                threatHeat: 0,
+                sameLayerDwellSec: 0,
+                currentLayerIndex: layerIdx,
+                cooldownTimer: nextCooldown,
+                shouldSpawnNemesis: false,
+                targetNemesisTier: targetNemesisTier
+            )
+        }
+
+        if layerIdx == 0 {
+            let decayed = max(0.0, input.prevThreatHeat - cfg.heatGain.shallowDecayPerSec * safeDt)
+            return NemesisThreatStepOutput(
+                threatHeat: decayed,
+                sameLayerDwellSec: 0,
+                currentLayerIndex: 0,
+                cooldownTimer: nextCooldown,
+                shouldSpawnNemesis: false,
+                targetNemesisTier: 0
+            )
+        }
+
+        var threatHeat = input.prevThreatHeat
+        var sameLayerDwellSec = input.prevSameLayerDwellSec
+        if input.prevLayerIndex != layerIdx {
+            sameLayerDwellSec = safeDt
+        } else {
+            sameLayerDwellSec += safeDt
+        }
+
+        if input.hasActiveNemesis || nextCooldown > 0 {
+            return NemesisThreatStepOutput(
+                threatHeat: min(cfg.triggerThreshold - 1.0, threatHeat),
+                sameLayerDwellSec: sameLayerDwellSec,
+                currentLayerIndex: layerIdx,
+                cooldownTimer: nextCooldown,
+                shouldSpawnNemesis: false,
+                targetNemesisTier: targetNemesisTier
+            )
+        }
+
+        let heatBuff = computeHuntingHeatBuff(comboCount: input.comboCount)
+        let comboRate = cfg.heatGain.basePerSec + Double(heatBuff.heatLevel) * cfg.heatGain.perHeatLevelPerSec
+        let dwellOverflow = max(0.0, sameLayerDwellSec - cfg.heatGain.sameLayerDwellGraceSec)
+        let dwellRate = dwellOverflow > 0.0
+            ? cfg.heatGain.sameLayerDwellBonusPerSec * min(2.4, 1.0 + dwellOverflow / 14.0)
+            : 0.0
+        let depthBaseTier = computeTargetDepthBaseTier(worldY: input.worldY)
+        let overDepthMult = (depthBaseTier - Double(input.sharkBiteTier)) >= Double(cfg.heatGain.overDepthTierDeltaThreshold)
+            ? cfg.heatGain.overDepthRateMultiplier
+            : 1.0
+
+        let heatDelta = (comboRate + dwellRate) * overDepthMult * safeDt
+        let nextHeat = min(cfg.triggerThreshold, threatHeat + heatDelta)
+
+        if nextHeat >= cfg.triggerThreshold {
+            return NemesisThreatStepOutput(
+                threatHeat: 0,
+                sameLayerDwellSec: 0,
+                currentLayerIndex: layerIdx,
+                cooldownTimer: cfg.baseCooldownSec,
+                shouldSpawnNemesis: true,
+                targetNemesisTier: targetNemesisTier
+            )
+        }
+
+        return NemesisThreatStepOutput(
+            threatHeat: nextHeat,
+            sameLayerDwellSec: sameLayerDwellSec,
+            currentLayerIndex: layerIdx,
+            cooldownTimer: nextCooldown,
+            shouldSpawnNemesis: false,
+            targetNemesisTier: targetNemesisTier
         )
     }
 

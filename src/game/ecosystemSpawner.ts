@@ -166,10 +166,13 @@ export class EcosystemSpawner {
   ): void {
     const targetCount = Math.max(0, Math.round(this.maxActivePreys));
     while (activePreys.length > targetCount) {
-      let farthestIdx = activePreys.length - 1;
+      let farthestIdx = -1;
       let maxDistSq = -1;
       for (let i = 0; i < activePreys.length; i++) {
         const p = activePreys[i];
+        if (p.isNemesis && p.nemesisState !== 'DISENGAGING') {
+          continue;
+        }
         const dx = infiniteWorldManager.getShortestDeltaX(sharkX, p.x);
         const dy = p.y - sharkY;
         const dSq = dx * dx + dy * dy;
@@ -177,6 +180,9 @@ export class EcosystemSpawner {
           maxDistSq = dSq;
           farthestIdx = i;
         }
+      }
+      if (farthestIdx < 0) {
+        break;
       }
       const [removed] = activePreys.splice(farthestIdx, 1);
       if (removed) {
@@ -229,6 +235,9 @@ export class EcosystemSpawner {
       : this.spawnRadius * PREY_SPAWNER_RULES.cullRadiusMultiplier;
     for (let i = activePreys.length - 1; i >= 0; i--) {
       const prey = activePreys[i];
+      if (prey.isNemesis && prey.nemesisState !== 'DISENGAGING') {
+        continue;
+      }
       const dx = infiniteWorldManager.getShortestDeltaX(sharkX, prey.x);
       const dy = prey.y - sharkY;
       const dist = Math.hypot(dx, dy);
@@ -332,6 +341,13 @@ export class EcosystemSpawner {
       entity.scaleMultiplier = scaleMultiplier;
       entity.mutationVariant = 'NONE';
       entity.devoured = false;
+      entity.isNemesis = false;
+      entity.nemesisState = 'NONE';
+      entity.nemesisEffectiveTier = undefined;
+      entity.nemesisPursuitTimer = 0;
+      entity.nemesisOffScreenTimer = 0;
+      entity.nemesisHasEnteredScreen = false;
+      entity.nemesisBulletTimeTriggered = false;
 
       activePreys.push(entity);
       return entity;
@@ -508,6 +524,133 @@ export class EcosystemSpawner {
     entity.mutationVariant = mutationVariant;
     entity.armorHp = armorHits;
     entity.devoured = false;
+    entity.isNemesis = false;
+    entity.nemesisState = 'NONE';
+    entity.nemesisEffectiveTier = undefined;
+    entity.nemesisPursuitTimer = 0;
+    entity.nemesisOffScreenTimer = 0;
+    entity.nemesisHasEnteredScreen = false;
+    entity.nemesisBulletTimeTriggered = false;
+
+    activePreys.push(entity);
+    return entity;
+  }
+
+  /**
+   * 在当前水深层视口边缘生成一只巨物天敌 (Apex Nemesis)：
+   * - 严禁在 0~520m 阳光浅滩安全区生成
+   * - 优先选取当前水深栖息带内的高阶掠食者/巨兽物种，赋予 `nemesisEffectiveTier = targetNemesisTier`
+   * - 初始状态为 `WARNING_LOCK` (1.0s 锁定咆哮期)，随后转入 `PURSUING`
+   */
+  public spawnNemesisOffScreen(
+    activePreys: PreyEntity[],
+    sharkX: number,
+    sharkY: number,
+    targetNemesisTier: number,
+    viewportBounds?: ViewportSpawnBounds,
+    rng: () => number = Math.random
+  ): PreyEntity | null {
+    if (sharkY <= economyPredationJson.nemesisPursuit.shallowSanctuaryMaxY) {
+      return null;
+    }
+
+    const allPreys = GAME_CONFIG.preyTiers.filter(
+      (p) => !p.isHazard && Boolean(p.externalPngUrl)
+    );
+    if (allPreys.length === 0) return null;
+
+    const depth = Math.max(540, sharkY);
+    const habitatCandidates = allPreys.filter(
+      (p) =>
+        depth >= p.minDepth - 450 &&
+        depth <= p.maxDepth + 450 &&
+        p.tier >= Math.max(10, targetNemesisTier - 10)
+    );
+    const poolCandidates =
+      habitatCandidates.length > 0
+        ? habitatCandidates
+        : allPreys.filter((p) => p.tier >= Math.max(10, targetNemesisTier - 10));
+    const finalCandidates =
+      poolCandidates.length > 0 ? poolCandidates : allPreys;
+
+    // Sort candidates by closeness to targetNemesisTier and pick among top apex predators
+    const sorted = [...finalCandidates].sort((a, b) => {
+      const aApexBonus =
+        a.isBoss ||
+        a.behavior === 'HEAVY_CRUISER' ||
+        a.behavior === 'KRAKEN_BOSS' ||
+        a.behavior === 'EEL_CHARGER'
+          ? -2.5
+          : 0;
+      const bApexBonus =
+        b.isBoss ||
+        b.behavior === 'HEAVY_CRUISER' ||
+        b.behavior === 'KRAKEN_BOSS' ||
+        b.behavior === 'EEL_CHARGER'
+          ? -2.5
+          : 0;
+      return (
+        Math.abs(a.tier - targetNemesisTier) +
+        aApexBonus -
+        (Math.abs(b.tier - targetNemesisTier) + bApexBonus)
+      );
+    });
+    const topCount = Math.min(4, sorted.length);
+    const chosenConfig =
+      sorted[Math.min(topCount - 1, Math.floor(rng() * topCount))];
+    if (!chosenConfig) return null;
+
+    const halfW = Math.max(760, viewportBounds?.halfW ?? 860);
+    const halfH = Math.max(420, viewportBounds?.halfH ?? 480);
+    const camX = viewportBounds?.cameraX ?? sharkX;
+    const camY = viewportBounds?.cameraY ?? sharkY;
+    const sVx = viewportBounds?.sharkVx ?? 0;
+    const effZoom = Math.max(0.14, viewportBounds?.renderZoom ?? 1.0);
+
+    const spawnOnLeft = sVx > 35 ? false : sVx < -35 ? true : rng() < 0.5;
+    const edgeMargin = (75 + rng() * 55) / effZoom;
+    const rawX = spawnOnLeft
+      ? camX - halfW - edgeMargin
+      : camX + halfW + edgeMargin;
+    const spawnX = infiniteWorldManager.wrapEntityX(rawX);
+
+    let spawnY = Math.max(545, camY + (rng() - 0.35) * (halfH * 0.95));
+    const floorY = getFloorDepthAt(spawnX);
+    if (spawnY > floorY - chosenConfig.radius - 45) {
+      spawnY = Math.max(545, floorY - chosenConfig.radius - 45);
+    }
+
+    const toSharkAngle = Math.atan2(
+      sharkY - spawnY,
+      infiniteWorldManager.getShortestDeltaX(spawnX, sharkX)
+    );
+    const initialSpeed = Math.max(220, chosenConfig.baseSpeed * 1.15);
+
+    const entity = this.pool.pop() ?? ({} as PreyEntity);
+    entity.uid = this.nextUid++;
+    entity.config = chosenConfig;
+    entity.x = spawnX;
+    entity.y = spawnY;
+    entity.vx = Math.cos(toSharkAngle) * initialSpeed;
+    entity.vy = Math.sin(toSharkAngle) * initialSpeed;
+    entity.angle = toSharkAngle;
+    entity.phase = rng() * Math.PI * 2;
+    entity.telegraphTimer = economyPredationJson.nemesisPursuit.warningDurationSec;
+    entity.isInflated = false;
+    entity.scaleMultiplier = this.getScaleMultiplier();
+    entity.mutationVariant = 'ABYSS_BEHEMOTH';
+    entity.armorHp = economyPredationJson.armorCrush.bossOrBehemothHitsRequired;
+    entity.devoured = false;
+    entity.isNemesis = true;
+    entity.nemesisState = 'WARNING_LOCK';
+    entity.nemesisEffectiveTier = Math.max(
+      chosenConfig.tier,
+      Math.round(targetNemesisTier)
+    );
+    entity.nemesisPursuitTimer = 0;
+    entity.nemesisOffScreenTimer = 0;
+    entity.nemesisHasEnteredScreen = false;
+    entity.nemesisBulletTimeTriggered = false;
 
     activePreys.push(entity);
     return entity;

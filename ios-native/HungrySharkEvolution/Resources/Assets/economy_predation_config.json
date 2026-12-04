@@ -176,5 +176,40 @@
     "armorFailDamageFactor": 0.85,
     "mineKnockbackForce": 440,
     "predatorKnockbackForce": 320
+  },
+  "nemesisPursuit": {
+    "enabled": true,
+    "lethalTierDelta": 6,
+    "frenzyBiteTierBonus": 6,
+    "nemesisTierOffset": 6,
+    "nemesisVisualScaleMult": 1.35,
+    "shallowSanctuaryMaxY": 520,
+    "triggerThreshold": 100,
+    "baseCooldownSec": 22,
+    "warningDurationSec": 1.0,
+    "pursuitSpeedRatio": 1.12,
+    "turnRateRadPerSec": 2.45,
+    "offScreenDisengageSec": 0.55,
+    "maxPursuitDurationSec": 18,
+    "escapeSurvivalScoreBase": 500,
+    "escapeSurvivalScorePerTier": 45,
+    "counterKillCoinMult": 2.5,
+    "counterKillGeneMult": 2.5,
+    "counterKillScoreMult": 3.0,
+    "layerMaxNemesisTier": [0, 18, 28, 38, 46, 54],
+    "heatGain": {
+      "basePerSec": 1.8,
+      "perHeatLevelPerSec": 1.6,
+      "sameLayerDwellGraceSec": 8,
+      "sameLayerDwellBonusPerSec": 2.6,
+      "overDepthTierDeltaThreshold": 4,
+      "overDepthRateMultiplier": 2.0,
+      "shallowDecayPerSec": 14.0
+    },
+    "bulletTime": {
+      "triggerDistMult": 1.85,
+      "timeScale": 0.38,
+      "durationSec": 0.45
+    }
   }
 }

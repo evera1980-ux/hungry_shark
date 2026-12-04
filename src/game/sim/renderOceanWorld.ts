@@ -1,6 +1,11 @@
 import { GAME_CONFIG } from '../config';
 import { Lang, translate } from '../i18n';
-import { ECONOMY_PREDATION_CONFIG, MIN_RENDER_ZOOM_FLOOR } from '../rules';
+import {
+  ECONOMY_PREDATION_CONFIG,
+  getEffectivePreyTier,
+  isLethalNemesisEncounter,
+  MIN_RENDER_ZOOM_FLOOR,
+} from '../rules';
 import { spriteSheetManager } from '../spriteSheetManager';
 import {
   drawOffScreenRadarIndicators,
@@ -392,6 +397,110 @@ export function renderOceanWorld(params: RenderOceanWorldParams): void {
           shark.frenzyTimer > 0,
           now
         );
+
+        // Render Screen-Space Apex Nemesis Crimson Vignette & Top Alert Banner (Zero Pointer Interference)
+        const activeNemesis = sim.preyList.find(
+          (p) => Boolean(p.isNemesis) && p.nemesisState !== 'DISENGAGING'
+        );
+        if (activeNemesis) {
+          const nemTier = getEffectivePreyTier(
+            activeNemesis.config,
+            activeNemesis.mutationVariant,
+            true,
+            activeNemesis.nemesisEffectiveTier
+          );
+          const isLethal = isLethalNemesisEncounter(
+            shark.stats,
+            activeNemesis.config,
+            shark.frenzyTimer > 0,
+            activeNemesis.mutationVariant ?? 'NONE',
+            true,
+            activeNemesis.nemesisEffectiveTier
+          );
+          const worldDist = Math.hypot(
+            shark.x - activeNemesis.x,
+            shark.y - activeNemesis.y
+          );
+          const proximityFactor = Math.max(
+            0,
+            Math.min(1, 1 - (worldDist * renderZoom) / 720)
+          );
+          const bulletBoost = sim.nemesisBulletTimeTimer > 0 ? 0.22 : 0;
+          const pulse =
+            0.65 +
+            0.35 *
+              Math.sin(
+                now * (sim.nemesisBulletTimeTimer > 0 ? 0.018 : 0.0095)
+              );
+          const edgeAlpha = Math.min(
+            0.56,
+            (0.18 + proximityFactor * 0.24 + bulletBoost) * pulse
+          );
+
+          const vigGrad = ctx.createRadialGradient(
+            viewW * 0.5,
+            viewH * 0.5,
+            Math.min(viewW, viewH) * 0.3,
+            viewW * 0.5,
+            viewH * 0.5,
+            Math.hypot(viewW, viewH) * 0.55
+          );
+          vigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          if (isLethal) {
+            vigGrad.addColorStop(
+              0.65,
+              `rgba(185, 28, 28, ${(edgeAlpha * 0.45).toFixed(3)})`
+            );
+            vigGrad.addColorStop(
+              1,
+              `rgba(220, 38, 38, ${edgeAlpha.toFixed(3)})`
+            );
+          } else {
+            vigGrad.addColorStop(
+              0.65,
+              `rgba(217, 119, 6, ${(edgeAlpha * 0.35).toFixed(3)})`
+            );
+            vigGrad.addColorStop(
+              1,
+              `rgba(245, 158, 11, ${(edgeAlpha * 0.85).toFixed(3)})`
+            );
+          }
+          ctx.fillStyle = vigGrad;
+          ctx.fillRect(0, 0, viewW, viewH);
+
+          // Top-center compact warning strip (below top status bar)
+          const bannerText = translate(
+            isLethal
+              ? 'hud_nemesis_alert_banner'
+              : 'hud_nemesis_counter_banner',
+            lang,
+            { tier: nemTier }
+          );
+          ctx.font = '800 12px "Outfit", "Noto Sans SC", sans-serif';
+          const textW = ctx.measureText(bannerText).width;
+          const boxW = Math.min(viewW - 32, Math.max(240, textW + 28));
+          const boxH = 26;
+          const boxX = (viewW - boxW) * 0.5;
+          const boxY = 66;
+
+          ctx.fillStyle = isLethal
+            ? 'rgba(69, 10, 10, 0.86)'
+            : 'rgba(69, 26, 3, 0.86)';
+          ctx.strokeStyle = isLethal
+            ? `rgba(248, 113, 113, ${(0.65 + 0.35 * pulse).toFixed(3)})`
+            : `rgba(251, 191, 36, ${(0.65 + 0.35 * pulse).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isLethal ? '#fecaca' : '#fef08a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(bannerText, viewW * 0.5, boxY + boxH * 0.5 + 0.5);
+          ctx.textBaseline = 'alphabetic';
+        }
         ctx.restore();
       }
 

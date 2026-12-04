@@ -681,6 +681,11 @@ export default function App() {
       sim.breachedTerraceCells.clear();
       sim.shallowDepletionTimer = 0;
       sim.deepDiveTargetMeters = null;
+      sim.nemesisThreatHeat = 0;
+      sim.nemesisSameLayerDwellSec = 0;
+      sim.nemesisCurrentLayerIndex = 0;
+      sim.nemesisCooldownTimer = 10;
+      sim.nemesisBulletTimeTimer = 0;
 
       clearAllInputs();
 
@@ -834,6 +839,61 @@ export default function App() {
       startNewRun(false);
     }
   }, [gameState, startNewRun]);
+
+  useEffect(() => {
+    const win = window as unknown as {
+      render_game_to_text?: () => string;
+    };
+    win.render_game_to_text = () => {
+      const sim = simRef.current;
+      const shark = sim.shark;
+      const activeNemesis = sim.preyList.find(
+        (p) => p.isNemesis && p.nemesisState !== 'DISENGAGING'
+      );
+      return JSON.stringify({
+        mode: gameStateRef.current,
+        shark: {
+          x: Math.round(shark.x),
+          y: Math.round(shark.y),
+          hp: Math.round(shark.hp),
+          maxHp: Math.round(shark.stats.maxHp),
+          level: shark.level,
+          biteTier: shark.stats.biteTier,
+          normalBiteTier: shark.stats.normalBiteTier,
+          score: shark.score,
+          comboCount: shark.comboCount,
+          frenzyTimer: Number(shark.frenzyTimer.toFixed(2)),
+        },
+        nemesis: {
+          threatHeat: Number(sim.nemesisThreatHeat.toFixed(1)),
+          dwellSec: Number(sim.nemesisSameLayerDwellSec.toFixed(1)),
+          layerIndex: sim.nemesisCurrentLayerIndex,
+          cooldownTimer: Number(sim.nemesisCooldownTimer.toFixed(1)),
+          bulletTimeTimer: Number(sim.nemesisBulletTimeTimer.toFixed(2)),
+          activeEntity: activeNemesis
+            ? {
+                uid: activeNemesis.uid,
+                speciesId: activeNemesis.config.id,
+                state: activeNemesis.nemesisState,
+                effectiveTier: activeNemesis.nemesisEffectiveTier,
+                x: Math.round(activeNemesis.x),
+                y: Math.round(activeNemesis.y),
+                pursuitTimer: Number(
+                  (activeNemesis.nemesisPursuitTimer ?? 0).toFixed(2)
+                ),
+                offScreenTimer: Number(
+                  (activeNemesis.nemesisOffScreenTimer ?? 0).toFixed(2)
+                ),
+              }
+            : null,
+        },
+        activePreyCount: sim.preyList.length,
+      });
+    };
+    return () => {
+      delete win.render_game_to_text;
+    };
+  }, []);
 
   const getCurrentProgressContext = useCallback(() => {
     const inRun =

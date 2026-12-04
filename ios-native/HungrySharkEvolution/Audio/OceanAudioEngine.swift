@@ -377,6 +377,14 @@ public final class OceanAudioEngine {
         playBuffer(key: "wheel_detent", volume: 0.36, rate: rate)
     }
 
+    public func playNemesisRoar() {
+        playBuffer(key: "nemesis_roar", volume: 0.96, rate: 1.0)
+    }
+
+    public func playNemesisHeartbeat() {
+        playBuffer(key: "nemesis_heartbeat", volume: 0.94, rate: 1.0)
+    }
+
     private func playBuffer(key: String, volume: Float, rate: Float) {
         guard !isMuted && !isBackgrounded && !isInterrupted else { return }
         guard ensureEngineRunning(), let buf = buffers[key], !sfxVoices.isEmpty else { return }
@@ -421,6 +429,60 @@ public final class OceanAudioEngine {
         buffers["frenzy"] = makeArpeggioBuffer(notes: [392.0, 493.88, 587.33, 783.99, 987.77], stagger: 0.042, noteDur: 0.26)
         buffers["ui_tick"] = makeSweepBuffer(duration: 0.036, startHz: 780.0, endHz: 420.0, peakAmp: 0.28, isTriangle: false)
         buffers["wheel_detent"] = makeSweepBuffer(duration: 0.016, startHz: 1120.0, endHz: 340.0, peakAmp: 0.22, isTriangle: true)
+        buffers["nemesis_roar"] = makeNemesisRoarBuffer()
+        buffers["nemesis_heartbeat"] = makeNemesisHeartbeatBuffer()
+    }
+
+    private func makeNemesisRoarBuffer() -> AVAudioPCMBuffer? {
+        let duration = 0.72
+        guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
+        let n = Int(buf.frameLength)
+        var sawPhase = 0.0
+        var triPhase = 0.0
+        for i in 0..<n {
+            let t = Double(i) / sampleRate
+            let prog = min(1.0, t / 0.68)
+            let sawHz = 86.0 * pow(31.0 / 86.0, prog)
+            let triHz = 128.0 * pow(44.0 / 128.0, prog)
+            sawPhase += sawHz / sampleRate
+            triPhase += triHz / sampleRate
+            let env: Double
+            if t < 0.08 {
+                env = 0.001 + (0.34 - 0.001) * (t / 0.08)
+            } else {
+                env = 0.34 * pow(0.001 / 0.34, min(1.0, (t - 0.08) / 0.64))
+            }
+            let raw = sawWave(sawPhase) * 0.6 + triWave(triPhase) * 0.4
+            ch[i] = Float(max(-0.95, min(0.95, raw * env * 1.4)))
+        }
+        return buf
+    }
+
+    private func makeNemesisHeartbeatBuffer() -> AVAudioPCMBuffer? {
+        let duration = 0.36
+        guard let buf = allocateBuffer(duration: duration), let ch = buf.floatChannelData?[0] else { return nil }
+        let n = Int(buf.frameLength)
+        var phase1 = 0.0
+        var phase2 = 0.0
+        for i in 0..<n {
+            let t = Double(i) / sampleRate
+            var sample = 0.0
+            if t <= 0.14 {
+                let hz = 92.0 * pow(32.0 / 92.0, min(1.0, t / 0.12))
+                phase1 += hz / sampleRate
+                let env = 0.32 * pow(0.001 / 0.32, min(1.0, t / 0.135))
+                sample += sin(2.0 * .pi * phase1) * env
+            }
+            if t >= 0.145 && t <= 0.285 {
+                let lt = t - 0.145
+                let hz = 78.0 * pow(32.0 / 78.0, min(1.0, lt / 0.12))
+                phase2 += hz / sampleRate
+                let env = 0.26 * pow(0.001 / 0.26, min(1.0, lt / 0.135))
+                sample += sin(2.0 * .pi * phase2) * env
+            }
+            ch[i] = Float(max(-0.95, min(0.95, sample * 1.5)))
+        }
+        return buf
     }
 
     private func allocateBuffer(duration: Double) -> AVAudioPCMBuffer? {

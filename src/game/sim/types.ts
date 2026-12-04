@@ -241,6 +241,16 @@ export interface SharkSimState {
   shallowDepletionTimer: number;
   /** 浅海空海时向 HUD 展示的建议下潜目标深度 (m)，有猎物时为 null */
   deepDiveTargetMeters: number | null;
+  /** 天敌追击威胁热度值 (0..100，满 100 召唤当前水深层巨物天敌) */
+  nemesisThreatHeat: number;
+  /** 在同一水深层持续停留累计时长 (s) */
+  nemesisSameLayerDwellSec: number;
+  /** 上一帧所在水深层索引 (0..5) */
+  nemesisCurrentLayerIndex: number;
+  /** 天敌脱战或被反杀后的冷却保护计时器 (s) */
+  nemesisCooldownTimer: number;
+  /** 近身擦肩慢镜头闪避计时器 (s) */
+  nemesisBulletTimeTimer: number;
 }
 
 export interface HudDomBarRefs {
@@ -490,6 +500,11 @@ export function createInitialSimState(metaSave: SharkMetaSaveData): SharkSimStat
     breachedTerraceCells: new Set<string>(),
     shallowDepletionTimer: 0,
     deepDiveTargetMeters: null,
+    nemesisThreatHeat: 0,
+    nemesisSameLayerDwellSec: 0,
+    nemesisCurrentLayerIndex: 0,
+    nemesisCooldownTimer: 10,
+    nemesisBulletTimeTimer: 0,
   };
 }
 

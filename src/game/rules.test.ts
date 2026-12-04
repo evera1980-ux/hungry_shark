@@ -26,7 +26,14 @@ import {
   computeTrueCameraZoom,
   computeEvolvedSharkStats,
   computeHuntingHeatBuff,
+  computeNemesisTargetTierForDepth,
+  computeNemesisThreatHeatStep,
+  getEffectivePreyTier,
+  getEffectiveSharkBiteTierAgainstPrey,
+  getOceanDepthLayerIndex,
+  getPreyRelativeVisualScale,
   getRequiredArmorHits,
+  isLethalNemesisEncounter,
   resolvePreyEncounter,
   addEvolutionProgress,
   getDepthZone,
@@ -312,11 +319,9 @@ test('InfiniteProgressionManager increases globalDifficultyMultiplier by +0.05 e
 });
 
 import {
-  getEffectivePreyTier,
   getDebugPreySizeMultiplier,
   getGeneSurgeCost,
   getGoldOverdriveCost,
-  getPreyRelativeVisualScale,
   setDebugPreySizeMultiplier,
 } from './rules';
 
@@ -5229,3 +5234,172 @@ test('Dev Economy Audit Logger: non-blocking side-branch snapshot diffing, preda
     setEconomyAuditLoggerEnabled(prevEnabled);
   }
 });
+
+test('Apex Nemesis Pursuit & Instant-Kill Challenge System: ΔT >= 6 instant-kill, growth/frenzy counter-kill, combo/dwell threat heat & shallow sanctuary safety', () => {
+  const apexPreyCfg = GAME_CONFIG.preyTiers.find((p) => !p.isHazard && p.tier >= 18)!;
+
+  // 1. Shallow Sanctuary (worldY <= 520px) never spawns a Nemesis and decays threat heat rapidly
+  const shallowStep = computeNemesisThreatHeatStep({
+    dt: 2.0,
+    worldY: 320,
+    sharkNormalBiteTier: 2,
+    comboCount: 18,
+    currentHeat: 60,
+    sameLayerDwellSec: 15,
+    prevLayerIndex: 1,
+    cooldownTimer: 0,
+    hasActiveNemesis: false,
+  });
+  assert.equal(shallowStep.nextLayerIndex, 0);
+  assert.equal(shallowStep.shouldSpawnNemesis, false);
+  assert.ok(shallowStep.nextHeat < 60, 'Shallow sanctuary must decay nemesisThreatHeat');
+  assert.equal(computeNemesisTargetTierForDepth(320), 0);
+
+  // 2. Layer-capped Nemesis target tiers across 5 ocean depth layers
+  assert.equal(getOceanDepthLayerIndex(1200), 1);
+  assert.equal(getOceanDepthLayerIndex(4000), 2);
+  assert.equal(getOceanDepthLayerIndex(8000), 3);
+  assert.equal(getOceanDepthLayerIndex(13000), 4);
+  assert.equal(getOceanDepthLayerIndex(18000), 5);
+  assert.ok(computeNemesisTargetTierForDepth(1200) <= 18);
+  assert.ok(computeNemesisTargetTierForDepth(4000) <= 28);
+  assert.ok(computeNemesisTargetTierForDepth(8000) <= 38);
+  assert.ok(computeNemesisTargetTierForDepth(13000) <= 46);
+  assert.ok(computeNemesisTargetTierForDepth(18000) <= 54);
+
+  // 3. Combo heat + dwell time + over-depth diving accumulates threat heat to trigger threshold (100)
+  let heat = 0;
+  let dwell = 0;
+  let layer = 1;
+  let cd = 0;
+  let spawned = false;
+  for (let sec = 0; sec < 25; sec++) {
+    const step = computeNemesisThreatHeatStep({
+      dt: 1.0,
+      worldY: 3200, // Layer 2 twilight zone
+      sharkNormalBiteTier: 4, // Over-depth diving (target base tier > 16, delta >= 4 -> 2.0x heat gain)
+      comboCount: 16, // Heat Lv.4
+      currentHeat: heat,
+      sameLayerDwellSec: dwell,
+      prevLayerIndex: layer,
+      cooldownTimer: cd,
+      hasActiveNemesis: false,
+    });
+    heat = step.nextHeat;
+    dwell = step.nextSameLayerDwellSec;
+    layer = step.nextLayerIndex;
+    cd = step.nextCooldownTimer;
+    if (step.shouldSpawnNemesis) {
+      spawned = true;
+      assert.equal(step.nextHeat, 0, 'Spawning Nemesis resets threat heat to 0');
+      assert.equal(
+        step.nextCooldownTimer,
+        ECONOMY_PREDATION_CONFIG.nemesisPursuit.baseCooldownSec
+      );
+      break;
+    }
+  }
+  assert.equal(spawned, true, 'High combo + dwell in over-depth layer must trigger Nemesis spawn');
+
+  // 4. Dynamic Tier-Delta Instant-Kill Rule (ΔT >= 6 -> LETHAL_NEMESIS instant kill)
+  const earlyShark = computeEvolvedSharkStats(1, 'shark_02_coral_hunter', 1, false); // normalBiteTier = 3
+  const nemesisTier18 = 18;
+  assert.equal(
+    isLethalNemesisEncounter(earlyShark, apexPreyCfg, false, 'ABYSS_BEHEMOTH', true, nemesisTier18),
+    true,
+    'T18 Nemesis vs T3 shark (ΔT = 15 >= 6) must be lethal'
+  );
+  const lethalOutcome = resolvePreyEncounter(
+    earlyShark,
+    apexPreyCfg,
+    false,
+    false,
+    'ABYSS_BEHEMOTH',
+    1.0,
+    true,
+    nemesisTier18
+  );
+  assert.equal(lethalOutcome.canDevour, false);
+  assert.equal(lethalOutcome.isLethalNemesisKill, true);
+  assert.equal(lethalOutcome.encounterState, 'LETHAL_NEMESIS');
+  assert.equal(lethalOutcome.floatTextKey, 'float_nemesis_instant_kill');
+  assert.ok(
+    Math.abs(lethalOutcome.hpDelta) >= earlyShark.maxHp * 2,
+    'Lethal Nemesis must deal instant-kill damage exceeding full shark HP'
+  );
+
+  // 5. Growth / Evolution Counter-Kill Rule: once shark grows so ΔT <= 0 (or within boost armor crush ΔT 1..3), Nemesis is no longer lethal and can be counter-killed for 2.5x coin/gene & 3.0x score
+  const grownShark = {
+    ...earlyShark,
+    biteTier: 18,
+    normalBiteTier: 18,
+  };
+  assert.equal(
+    isLethalNemesisEncounter(grownShark, apexPreyCfg, false, 'ABYSS_BEHEMOTH', true, nemesisTier18),
+    false,
+    'T18 Nemesis vs grown T18 shark (ΔT = 0 < 6) is no longer lethal'
+  );
+  const counterOutcome = resolvePreyEncounter(
+    grownShark,
+    apexPreyCfg,
+    false,
+    true,
+    'ABYSS_BEHEMOTH',
+    1.0,
+    true,
+    nemesisTier18
+  );
+  const normalBehemothOutcome = resolvePreyEncounter(
+    grownShark,
+    apexPreyCfg,
+    false,
+    true,
+    'ABYSS_BEHEMOTH',
+    1.0,
+    false
+  );
+  assert.equal(counterOutcome.canDevour, true);
+  assert.equal(counterOutcome.isLethalNemesisKill, false);
+  assert.equal(counterOutcome.floatTextKey, 'float_nemesis_counter_kill');
+  assert.ok(
+    counterOutcome.scoreGain > normalBehemothOutcome.scoreGain,
+    'Counter-killing a Nemesis must grant 3.0x score multiplier (> 2.5x normal Behemoth)'
+  );
+
+  // 6. Golden Frenzy against Nemesis grants +6T bonus rather than unconditional T48 instant devour
+  const midSharkFrenzy = {
+    ...earlyShark,
+    biteTier: 48,
+    normalBiteTier: 13,
+  };
+  assert.equal(
+    getEffectiveSharkBiteTierAgainstPrey(midSharkFrenzy, true, true),
+    19,
+    'Frenzy grants +6T over normalBiteTier (13 + 6 = 19) against a Nemesis'
+  );
+  const frenzyCounterOutcome = resolvePreyEncounter(
+    midSharkFrenzy,
+    apexPreyCfg,
+    true,
+    true,
+    'ABYSS_BEHEMOTH',
+    1.0,
+    true,
+    nemesisTier18
+  );
+  assert.equal(
+    frenzyCounterOutcome.canDevour,
+    true,
+    'T13 shark activating Golden Frenzy (effective T19) can counter-kill a T18 Nemesis'
+  );
+
+  // 7. Visual scale and hitbox single-source-of-truth contract for Nemesis (1.35x over Abyss Behemoth baseline)
+  const behemothScale = getPreyRelativeVisualScale(apexPreyCfg, earlyShark, 'ABYSS_BEHEMOTH', false, false);
+  const nemesisScale = getPreyRelativeVisualScale(apexPreyCfg, earlyShark, 'ABYSS_BEHEMOTH', false, true);
+  assert.equal(
+    Number((nemesisScale / behemothScale).toFixed(2)),
+    ECONOMY_PREDATION_CONFIG.nemesisPursuit.nemesisVisualScaleMult
+  );
+});
+
+

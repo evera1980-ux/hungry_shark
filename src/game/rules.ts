@@ -137,10 +137,27 @@ export function computeTrueCameraZoom(realBodyLengthM: number): number {
   );
 }
 
+export type NemesisPursuitState =
+  | 'NONE'
+  | 'WARNING_LOCK'
+  | 'PURSUING'
+  | 'DISENGAGING';
+
 export function getEffectivePreyTier(
   prey: PreyTierConfig,
-  mutationVariant: PreyMutationVariant = 'NONE'
+  mutationVariant: PreyMutationVariant = 'NONE',
+  isNemesis: boolean = false,
+  nemesisTierOverride?: number
 ): number {
+  if (isNemesis) {
+    if (typeof nemesisTierOverride === 'number' && nemesisTierOverride > 0) {
+      return Math.min(54, Math.round(nemesisTierOverride));
+    }
+    return Math.min(
+      54,
+      prey.tier + economyPredationJson.nemesisPursuit.nemesisTierOffset
+    );
+  }
   if (mutationVariant === 'ABYSS_BEHEMOTH') {
     return Math.min(
       50,
@@ -148,6 +165,54 @@ export function getEffectivePreyTier(
     );
   }
   return prey.tier;
+}
+
+export function getEffectiveSharkBiteTierAgainstPrey(
+  sharkStats: Pick<ComputedSharkStats, 'biteTier'> &
+    Partial<Pick<ComputedSharkStats, 'normalBiteTier'>>,
+  frenzyActive: boolean,
+  isNemesis: boolean = false
+): number {
+  if (!isNemesis) {
+    return frenzyActive
+      ? worldAndProgressionJson.upgradeProgression.maxBiteTier
+      : sharkStats.biteTier;
+  }
+  const normalTier = sharkStats.normalBiteTier ?? sharkStats.biteTier;
+  if (frenzyActive) {
+    return Math.min(
+      worldAndProgressionJson.upgradeProgression.maxBiteTier,
+      normalTier + economyPredationJson.nemesisPursuit.frenzyBiteTierBonus
+    );
+  }
+  return normalTier;
+}
+
+export function isLethalNemesisEncounter(
+  sharkStats: Pick<ComputedSharkStats, 'biteTier'> &
+    Partial<Pick<ComputedSharkStats, 'normalBiteTier'>>,
+  prey: PreyTierConfig,
+  frenzyActive: boolean = false,
+  mutationVariant: PreyMutationVariant = 'NONE',
+  isNemesis: boolean = false,
+  nemesisTierOverride?: number
+): boolean {
+  if (!isNemesis || prey.isHazard) return false;
+  const effectivePreyTier = getEffectivePreyTier(
+    prey,
+    mutationVariant,
+    true,
+    nemesisTierOverride
+  );
+  const effectiveSharkTier = getEffectiveSharkBiteTierAgainstPrey(
+    sharkStats,
+    frenzyActive,
+    true
+  );
+  return (
+    effectivePreyTier - effectiveSharkTier >=
+    economyPredationJson.nemesisPursuit.lethalTierDelta
+  );
 }
 
 export function getRequiredArmorHits(
@@ -193,7 +258,8 @@ export function getPreyRelativeVisualScale(
       >
     >,
   mutationVariant: PreyMutationVariant = 'NONE',
-  _frenzyActive: boolean = false
+  _frenzyActive: boolean = false,
+  isNemesis: boolean = false
 ): number {
   // Single-scale world space: anchor prey directly to shark's worldScale (falling back to scale for legacy partial inputs)
   const sharkWorldScale = sharkStats.worldScale ?? sharkStats.scale ?? 1.0;
@@ -211,8 +277,11 @@ export function getPreyRelativeVisualScale(
       ? economyPredationJson.mutations.abyssBehemoth.visualScaleMult
       : 1.0;
   const bossMult = prey.isBoss ? 1.2 : 1.0;
+  const nemesisMult = isNemesis
+    ? economyPredationJson.nemesisPursuit.nemesisVisualScaleMult
+    : 1.0;
   // 100% 真实生物体长比例：世界空间与屏幕空间绘制尺寸比例严格由 (preyLengthM / sharkLengthM) 决定
-  const targetRatio = realRatio * behemothMult * bossMult;
+  const targetRatio = realRatio * behemothMult * bossMult * nemesisMult;
 
   return Number(
     (sharkParityScale * targetRatio * debugPreySizeMultiplier).toFixed(3)
@@ -720,7 +789,13 @@ export function computeEvolvedSharkStats(
 export interface EncounterOutcome {
   canDevour: boolean;
   isArmorCrush?: boolean;
-  encounterState?: 'DEVOUR' | 'ARMOR_CRUSH' | 'NEED_BOOST' | 'DEADLY_PREDATOR';
+  isLethalNemesisKill?: boolean;
+  encounterState?:
+    | 'DEVOUR'
+    | 'ARMOR_CRUSH'
+    | 'NEED_BOOST'
+    | 'DEADLY_PREDATOR'
+    | 'LETHAL_NEMESIS';
   hpDelta: number;
   xpGain: number;
   scoreGain: number;
@@ -737,15 +812,46 @@ export function resolvePreyEncounter(
   frenzyActive: boolean,
   isBoosting: boolean,
   mutationVariant: PreyMutationVariant = 'NONE',
-  globalDifficultyMultiplier: number = 1.0
+  globalDifficultyMultiplier: number = 1.0,
+  isNemesis: boolean = false,
+  nemesisTierOverride?: number
 ): EncounterOutcome {
-  const effectiveTier = getEffectivePreyTier(prey, mutationVariant);
-  const tierDiff = effectiveTier - sharkStats.biteTier;
+  const effectiveTier = getEffectivePreyTier(
+    prey,
+    mutationVariant,
+    isNemesis,
+    nemesisTierOverride
+  );
+  const effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+    sharkStats,
+    frenzyActive,
+    isNemesis
+  );
+  const tierDiff = effectiveTier - effectiveSharkBiteTier;
   const crushCfg = economyPredationJson.armorCrush;
   const frenzyCfg = economyPredationJson.frenzy;
   const mutCfg = economyPredationJson.mutations;
   const xpCfg = economyPredationJson.xpMultipliers;
   const combatCfg = economyPredationJson.combat;
+  const nemesisCfg = economyPredationJson.nemesisPursuit;
+
+  // Dynamic Tier-Delta Instant-Kill Rule for Pursuing Apex Nemesis (effectivePreyTier - effectiveSharkBiteTier >= 6)
+  if (isNemesis && !prey.isHazard && tierDiff >= nemesisCfg.lethalTierDelta) {
+    return {
+      canDevour: false,
+      isArmorCrush: false,
+      isLethalNemesisKill: true,
+      encounterState: 'LETHAL_NEMESIS',
+      hpDelta: -Math.max(999999, Math.round(sharkStats.maxHp * 2)),
+      xpGain: 0,
+      scoreGain: 0,
+      geneGain: 0,
+      coinGain: 0,
+      knockbackForce: Math.round(combatCfg.predatorKnockbackForce * 1.5),
+      floatTextKey: 'float_nemesis_instant_kill',
+      isCrit: false,
+    };
+  }
 
   const isArmorCrushBand =
     !prey.isHazard &&
@@ -763,10 +869,13 @@ export function resolvePreyEncounter(
 
   const canDevour = prey.isHazard
     ? frenzyActive || Boolean(sharkStats.canEatMines)
+    : isNemesis
+    ? predatorGate
     : frenzyActive || predatorGate;
 
   if (canDevour) {
     const isCrit =
+      isNemesis ||
       frenzyActive ||
       isBoosting ||
       isArmorCrush ||
@@ -800,8 +909,13 @@ export function resolvePreyEncounter(
         ? mutCfg.abyssBehemoth.scoreMult
         : 1.0;
 
+    const nemesisCoinMult = isNemesis ? nemesisCfg.counterKillCoinMult : 1.0;
+    const nemesisGeneMult = isNemesis ? nemesisCfg.counterKillGeneMult : 1.0;
+    const nemesisScoreMult = isNemesis ? nemesisCfg.counterKillScoreMult : 1.0;
+
     let floatTextKey = 'float_devour';
-    if (prey.isBoss) floatTextKey = 'float_boss_kill';
+    if (isNemesis) floatTextKey = 'float_nemesis_counter_kill';
+    else if (prey.isBoss) floatTextKey = 'float_boss_kill';
     else if (prey.isHazard) floatTextKey = 'float_mine_crunch';
     else if (isArmorCrush) floatTextKey = 'float_armor_crush';
     else if (frenzyActive || mutationVariant === 'GOLDEN_MUTANT')
@@ -815,11 +929,11 @@ export function resolvePreyEncounter(
       ? xpCfg.golden
       : isArmorCrush
       ? xpCfg.armorCrush
-      : mutationVariant === 'ABYSS_BEHEMOTH'
+      : mutationVariant === 'ABYSS_BEHEMOTH' || isNemesis
       ? xpCfg.behemoth
       : xpCfg.normal;
     const dampedXpGain =
-      prey.xpValue > 0 ? Math.max(1, Math.round(prey.xpValue * xpMult)) : 0;
+      prey.xpValue > 0 ? Math.max(1, Math.round(prey.xpValue * xpMult * (isNemesis ? 1.5 : 1.0))) : 0;
 
     const scoreMult = sharkStats.scoreMultiplier ?? 1.0;
     const bossBonus = prey.isBoss ? sharkStats.bossRewardMultiplier ?? 1.0 : 1.0;
@@ -831,23 +945,35 @@ export function resolvePreyEncounter(
     return {
       canDevour: true,
       isArmorCrush,
+      isLethalNemesisKill: false,
       encounterState: isArmorCrush ? 'ARMOR_CRUSH' : 'DEVOUR',
-      hpDelta: Math.round(prey.hpRestore * healMult),
+      hpDelta: Math.round(prey.hpRestore * healMult * (isNemesis ? 1.5 : 1.0)),
       xpGain: dampedXpGain,
       scoreGain: Math.round(
         prey.scoreValue *
           frenzyScoreMult *
           crushScoreMult *
           mutScoreMult *
+          nemesisScoreMult *
           scoreMult *
           bossBonus *
           goldenSpecialBonus
       ),
       geneGain: Math.round(
-        prey.geneValue * frenzyGeneMult * crushGeneMult * mutGeneMult * bossBonus
+        prey.geneValue *
+          frenzyGeneMult *
+          crushGeneMult *
+          mutGeneMult *
+          nemesisGeneMult *
+          bossBonus
       ),
       coinGain: Math.round(
-        prey.coinValue * frenzyCoinMult * crushCoinMult * mutCoinMult * bossBonus
+        prey.coinValue *
+          frenzyCoinMult *
+          crushCoinMult *
+          mutCoinMult *
+          nemesisCoinMult *
+          bossBonus
       ),
       knockbackForce: 0,
       floatTextKey,
@@ -856,10 +982,12 @@ export function resolvePreyEncounter(
   }
 
   const behemothDamageMult =
-    mutationVariant === 'ABYSS_BEHEMOTH' ? mutCfg.abyssBehemoth.failDamageMult : 1.0;
+    mutationVariant === 'ABYSS_BEHEMOTH' || isNemesis
+      ? mutCfg.abyssBehemoth.failDamageMult
+      : 1.0;
   const maxHpPercentPenalty = prey.isHazard
     ? Math.round(sharkStats.maxHp * 0.14)
-    : prey.tier >= 30 || mutationVariant === 'ABYSS_BEHEMOTH'
+    : prey.tier >= 30 || mutationVariant === 'ABYSS_BEHEMOTH' || isNemesis
     ? Math.round(sharkStats.maxHp * 0.08)
     : 0;
   const needBoostDamping = isArmorCrushBand ? combatCfg.armorFailDamageFactor : 1.0;
@@ -891,6 +1019,7 @@ export function resolvePreyEncounter(
   return {
     canDevour: false,
     isArmorCrush: false,
+    isLethalNemesisKill: false,
     encounterState: isArmorCrushBand ? 'NEED_BOOST' : 'DEADLY_PREDATOR',
     hpDelta: -scaledFailDamage,
     xpGain: 0,
@@ -1240,5 +1369,222 @@ export function computeHuntingHeatBuff(
     energyRegenBonus: active.energyRegenPerSec,
   };
 }
+
+/**
+ * Returns the 5-layer bathymetric depth layer index (0 = Shallow Sanctuary <=520px, 1..5 = 5 deep hunting zones).
+ */
+export function getOceanDepthLayerIndex(worldY: number): number {
+  const y = Math.max(0, worldY);
+  if (y <= economyPredationJson.nemesisPursuit.shallowSanctuaryMaxY) return 0;
+  if (y <= 2000) return 1;
+  if (y <= 6000) return 2;
+  if (y <= 10000) return 3;
+  if (y <= 16000) return 4;
+  return 5;
+}
+
+/**
+ * Computes the continuous baseline prey tier for a given worldY coordinate (25..20000px).
+ */
+export function computeTargetDepthBaseTier(worldY: number): number {
+  const y = Math.max(25, worldY);
+  if (y <= 520) {
+    return 1.0 + ((y - 25) / 495) * 8.5;
+  }
+  if (y <= 2000) {
+    return 9.5 + ((y - 520) / 1480) * 6.5;
+  }
+  if (y <= 6000) {
+    return 16.0 + ((y - 2000) / 4000) * 10.0;
+  }
+  if (y <= 10000) {
+    return 26.0 + ((y - 6000) / 4000) * 10.0;
+  }
+  if (y <= 16000) {
+    return 36.0 + ((y - 10000) / 6000) * 7.0;
+  }
+  return 43.0 + Math.min(1.0, (y - 16000) / 4000) * 5.0;
+}
+
+/**
+ * Computes the effective tier of an Apex Nemesis spawned at `worldY`.
+ * Capped per depth layer (`layerMaxNemesisTier`: Layer 1 -> T18, Layer 2 -> T28, Layer 3 -> T38, Layer 4 -> T46, Layer 5 -> T54)
+ * so a player shark that is still in or below that layer's standard tier faces a >= +6T instant-kill megafauna,
+ * while a player who grows/evolves sufficiently can return to that layer and counter-kill it!
+ */
+export function computeNemesisTargetTierForDepth(worldY: number): number {
+  const cfg = economyPredationJson.nemesisPursuit;
+  const layerIdx = getOceanDepthLayerIndex(worldY);
+  if (layerIdx <= 0) return 0;
+  const baseTier = computeTargetDepthBaseTier(worldY);
+  const layerCap = cfg.layerMaxNemesisTier[layerIdx] ?? 54;
+  const layerMinFloor =
+    layerIdx === 1
+      ? 14
+      : layerIdx === 2
+      ? 22
+      : layerIdx === 3
+      ? 32
+      : layerIdx === 4
+      ? 41
+      : 48;
+  return Math.min(
+    layerCap,
+    Math.max(layerMinFloor, Math.round(baseTier + cfg.nemesisTierOffset))
+  );
+}
+
+export interface NemesisThreatHeatInput {
+  currentHeat?: number;
+  prevThreatHeat?: number;
+  sameLayerDwellSec?: number;
+  prevSameLayerDwellSec?: number;
+  prevLayerIndex: number;
+  worldY: number;
+  sharkNormalBiteTier?: number;
+  sharkBiteTier?: number;
+  comboCount: number;
+  cooldownTimer: number;
+  hasActiveNemesis: boolean;
+  dt: number;
+}
+
+export interface NemesisThreatHeatStepResult {
+  nextHeat: number;
+  threatHeat: number;
+  nextSameLayerDwellSec: number;
+  sameLayerDwellSec: number;
+  nextLayerIndex: number;
+  currentLayerIndex: number;
+  nextCooldownTimer: number;
+  cooldownTimer: number;
+  shouldSpawnNemesis: boolean;
+  targetNemesisTier: number;
+}
+
+/**
+ * Pure deterministic step for Combo-Heat + Layer-Dwell driven Apex Nemesis spawning.
+ */
+export function computeNemesisThreatHeatStep(
+  input: NemesisThreatHeatInput
+): NemesisThreatHeatStepResult {
+  const cfg = economyPredationJson.nemesisPursuit;
+  const dt = Math.max(0, input.dt);
+  const currentHeat = input.currentHeat ?? input.prevThreatHeat ?? 0;
+  const sameLayerDwellSec =
+    input.sameLayerDwellSec ?? input.prevSameLayerDwellSec ?? 0;
+  const sharkNormalBiteTier =
+    input.sharkNormalBiteTier ?? input.sharkBiteTier ?? 1;
+  const nextCooldown = Math.max(0, input.cooldownTimer - dt);
+  const layerIdx = getOceanDepthLayerIndex(input.worldY);
+
+  if (!cfg.enabled || input.hasActiveNemesis) {
+    const targetTier = computeNemesisTargetTierForDepth(input.worldY);
+    return {
+      nextHeat: 0,
+      threatHeat: 0,
+      nextSameLayerDwellSec: sameLayerDwellSec,
+      sameLayerDwellSec,
+      nextLayerIndex: layerIdx,
+      currentLayerIndex: layerIdx,
+      nextCooldownTimer: nextCooldown,
+      cooldownTimer: nextCooldown,
+      shouldSpawnNemesis: false,
+      targetNemesisTier: targetTier,
+    };
+  }
+
+  // Shallow sanctuary (<= 520m) rapidly decays threat heat and never spawns a Nemesis
+  if (layerIdx === 0) {
+    const decayed = Number(
+      Math.max(0, currentHeat - cfg.heatGain.shallowDecayPerSec * dt).toFixed(2)
+    );
+    return {
+      nextHeat: decayed,
+      threatHeat: decayed,
+      nextSameLayerDwellSec: 0,
+      sameLayerDwellSec: 0,
+      nextLayerIndex: 0,
+      currentLayerIndex: 0,
+      nextCooldownTimer: nextCooldown,
+      cooldownTimer: nextCooldown,
+      shouldSpawnNemesis: false,
+      targetNemesisTier: 0,
+    };
+  }
+
+  const nextDwellSec =
+    layerIdx === input.prevLayerIndex ? sameLayerDwellSec + dt : dt;
+
+  if (nextCooldown > 0) {
+    const targetTier = computeNemesisTargetTierForDepth(input.worldY);
+    return {
+      nextHeat: currentHeat,
+      threatHeat: currentHeat,
+      nextSameLayerDwellSec: nextDwellSec,
+      sameLayerDwellSec: nextDwellSec,
+      nextLayerIndex: layerIdx,
+      currentLayerIndex: layerIdx,
+      nextCooldownTimer: nextCooldown,
+      cooldownTimer: nextCooldown,
+      shouldSpawnNemesis: false,
+      targetNemesisTier: targetTier,
+    };
+  }
+
+  const heatLevel = computeHuntingHeatBuff(input.comboCount).heatLevel;
+  const comboRate =
+    cfg.heatGain.basePerSec + heatLevel * cfg.heatGain.perHeatLevelPerSec;
+  const dwellOverflow = Math.max(
+    0,
+    nextDwellSec - cfg.heatGain.sameLayerDwellGraceSec
+  );
+  const dwellRate =
+    dwellOverflow > 0
+      ? cfg.heatGain.sameLayerDwellBonusPerSec *
+        Math.min(2.4, 1 + dwellOverflow / 14)
+      : 0;
+
+  const depthBaseTier = computeTargetDepthBaseTier(input.worldY);
+  const isOverDepth =
+    depthBaseTier - sharkNormalBiteTier >=
+    cfg.heatGain.overDepthTierDeltaThreshold;
+  const overDepthMult = isOverDepth ? cfg.heatGain.overDepthRateMultiplier : 1.0;
+
+  const rawNextHeat =
+    currentHeat + (comboRate + dwellRate) * overDepthMult * dt;
+  const targetNemesisTier = computeNemesisTargetTierForDepth(input.worldY);
+
+  if (rawNextHeat >= cfg.triggerThreshold) {
+    return {
+      nextHeat: 0,
+      threatHeat: 0,
+      nextSameLayerDwellSec: 0,
+      sameLayerDwellSec: 0,
+      nextLayerIndex: layerIdx,
+      currentLayerIndex: layerIdx,
+      nextCooldownTimer: cfg.baseCooldownSec,
+      cooldownTimer: cfg.baseCooldownSec,
+      shouldSpawnNemesis: true,
+      targetNemesisTier,
+    };
+  }
+
+  const roundedHeat = Number(rawNextHeat.toFixed(2));
+  const roundedDwell = Number(nextDwellSec.toFixed(2));
+  return {
+    nextHeat: roundedHeat,
+    threatHeat: roundedHeat,
+    nextSameLayerDwellSec: roundedDwell,
+    sameLayerDwellSec: roundedDwell,
+    nextLayerIndex: layerIdx,
+    currentLayerIndex: layerIdx,
+    nextCooldownTimer: 0,
+    cooldownTimer: 0,
+    shouldSpawnNemesis: false,
+    targetNemesisTier,
+  };
+}
+
 
 

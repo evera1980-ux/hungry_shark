@@ -1,7 +1,10 @@
 import { PreyTierConfig } from './config';
 import {
   getEffectivePreyTier,
+  getEffectiveSharkBiteTierAgainstPrey,
   getPreyRelativeVisualScale,
+  isLethalNemesisEncounter,
+  NemesisPursuitState,
 } from './rules';
 import { getSharkFormById } from './sharkEvolutionConfig';
 import { spriteSheetManager } from './spriteSheetManager';
@@ -577,6 +580,13 @@ export interface PreyEntity {
   mutationVariant?: PreyMutationVariant;
   armorHp?: number;
   devoured?: boolean;
+  isNemesis?: boolean;
+  nemesisState?: NemesisPursuitState;
+  nemesisEffectiveTier?: number;
+  nemesisPursuitTimer?: number;
+  nemesisOffScreenTimer?: number;
+  nemesisHasEnteredScreen?: boolean;
+  nemesisBulletTimeTriggered?: boolean;
 }
 
 /**
@@ -604,11 +614,24 @@ export function drawPreyEntity(
     phase,
     isInflated,
     mutationVariant = 'NONE',
+    isNemesis = false,
+    nemesisState = 'NONE',
+    nemesisEffectiveTier,
   } = prey;
-  const effectiveTier = getEffectivePreyTier(config, mutationVariant);
+  const effectiveTier = getEffectivePreyTier(
+    config,
+    mutationVariant,
+    isNemesis,
+    nemesisEffectiveTier
+  );
+  const effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+    { biteTier: sharkBiteTier, normalBiteTier: sharkBiteTier },
+    frenzyActive,
+    isNemesis
+  );
   const canEatWithoutFrenzy = config.isHazard
     ? canEatMines
-    : sharkBiteTier >= effectiveTier;
+    : effectiveSharkBiteTier >= effectiveTier;
   const visualScale = getPreyRelativeVisualScale(
     config,
     {
@@ -621,7 +644,8 @@ export function drawPreyEntity(
       realBodyLengthM,
     },
     mutationVariant,
-    frenzyActive
+    frenzyActive,
+    isNemesis
   );
   // Keep inflated edible pufferfish strictly smaller than the shark (<= 0.72x shark size), while giant puffers preserve their menacing size even during Gold Frenzy
   const inflateMult = isInflated ? (canEatWithoutFrenzy ? 1.12 : 1.24) : 1.0;
@@ -629,6 +653,50 @@ export function drawPreyEntity(
 
   ctx.save();
   ctx.translate(x, y);
+
+  if (isNemesis && nemesisState !== 'DISENGAGING') {
+    const isLethal = isLethalNemesisEncounter(
+      { biteTier: sharkBiteTier, normalBiteTier: sharkBiteTier },
+      config,
+      frenzyActive,
+      mutationVariant,
+      true,
+      nemesisEffectiveTier
+    );
+    const pulse = 0.75 + 0.25 * Math.sin(phase * 3.6);
+    const ringRadius = r * 0.94;
+    const auraGrad = ctx.createRadialGradient(
+      0,
+      0,
+      ringRadius * 0.25,
+      0,
+      0,
+      ringRadius * 1.12
+    );
+    if (isLethal) {
+      auraGrad.addColorStop(0, 'rgba(239, 68, 68, 0.04)');
+      auraGrad.addColorStop(0.75, `rgba(239, 68, 68, ${(0.18 * pulse).toFixed(3)})`);
+      auraGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else {
+      auraGrad.addColorStop(0, 'rgba(245, 158, 11, 0.04)');
+      auraGrad.addColorStop(0.75, `rgba(245, 158, 11, ${(0.18 * pulse).toFixed(3)})`);
+      auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    }
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius * 1.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = isLethal
+      ? `rgba(248, 113, 113, ${(0.62 * pulse).toFixed(3)})`
+      : `rgba(251, 191, 36, ${(0.62 * pulse).toFixed(3)})`;
+    ctx.lineWidth = Math.max(2, 2.5 * Math.sqrt(sharkScale));
+    ctx.setLineDash([10 * Math.sqrt(sharkScale), 7 * Math.sqrt(sharkScale)]);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // Pure natural creature rendering — zero artificial outer circles/rings or T{N} text labels!
   // Visual Size === Devourability Contract guarantees edible fish are <= 64% of shark size
@@ -737,15 +805,37 @@ export function drawOffScreenRadarIndicators(
     const screenDx = sx - halfW;
     const screenDy = sy - halfH;
     const worldDist = Math.hypot(prey.x - camera.x, prey.y - camera.y);
-    if (worldDist > maxRadarDist || worldDist < 40) continue;
+    const isActiveNemesis =
+      Boolean(prey.isNemesis) && prey.nemesisState !== 'DISENGAGING';
+    if (
+      worldDist > (isActiveNemesis ? maxRadarDist * 1.45 : maxRadarDist) ||
+      worldDist < 40
+    ) {
+      continue;
+    }
 
     const effectiveTier = getEffectivePreyTier(
       prey.config,
-      prey.mutationVariant
+      prey.mutationVariant,
+      Boolean(prey.isNemesis),
+      prey.nemesisEffectiveTier
     );
-    const canEat = frenzyActive || sharkBiteTier >= effectiveTier;
+    const effectiveSharkBiteTier = getEffectiveSharkBiteTierAgainstPrey(
+      { biteTier: sharkBiteTier, normalBiteTier: sharkBiteTier },
+      frenzyActive,
+      Boolean(prey.isNemesis)
+    );
+    const canEat = effectiveSharkBiteTier >= effectiveTier;
 
-    if (
+    if (isActiveNemesis) {
+      dangerMarkers.push({
+        prey,
+        kind: 'DANGER',
+        worldDist: worldDist * 0.25, // top priority sort
+        screenDx,
+        screenDy,
+      });
+    } else if (
       prey.mutationVariant === 'GOLDEN_MUTANT' &&
       canEat &&
       !prey.config.isHazard &&
@@ -838,7 +928,8 @@ export function drawOffScreenRadarIndicators(
     placedPositions.push({ x: edgeX, y: edgeY });
 
     const borderColor = kind === 'GOLDEN' ? '#fde047' : '#f43f5e';
-    const distMeters = Math.max(5, Math.round(worldDist / 12));
+    const trueWorldDist = Math.hypot(prey.x - camera.x, prey.y - camera.y);
+    const distMeters = Math.max(5, Math.round(trueWorldDist / 12));
     const pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.008);
 
     ctx.save();
@@ -879,6 +970,12 @@ export function drawOffScreenRadarIndicators(
     }
 
     // Distance pill label
+    const effectiveRadarTier = getEffectivePreyTier(
+      prey.config,
+      prey.mutationVariant,
+      Boolean(prey.isNemesis),
+      prey.nemesisEffectiveTier
+    );
     ctx.font = '700 10px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
@@ -888,7 +985,9 @@ export function drawOffScreenRadarIndicators(
     ctx.strokeRect(-26, 13, 52, 14);
     ctx.fillStyle = borderColor;
     const labelText =
-      kind === 'DANGER' ? `T${prey.config.tier} ${distMeters}m` : `${distMeters}m`;
+      kind === 'DANGER'
+        ? `T${effectiveRadarTier} ${distMeters}m`
+        : `${distMeters}m`;
     ctx.fillText(labelText, 0, 23);
 
     ctx.restore();
