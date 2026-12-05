@@ -401,7 +401,7 @@ extension GameRules {
             ))
         }
 
-        // 2. Multi-Tier Seabed Terrace Outcrops across all 9 tiers (tierIndex = 0..8)
+        // 2. Multi-Tier Seabed Terrace Outcrops across all 5 tiers (tierIndex = 0..4)
         let terraceSlotCount = 2
         let terraceSlotSpan = chunkWidth / Double(terraceSlotCount)
         for tierIdx in 0..<seabedTerraceTiers.count {
@@ -409,7 +409,7 @@ extension GameRules {
             var prevTerraceVariant = -1
             for i in 0..<terraceSlotCount {
                 let h1 = hash1D(chunkIndex * 11 + i, salt: 911 + saltOffset)
-                if tierIdx >= 4 && h1 < 0.32 { continue }
+                if tierIdx >= 3 && h1 < 0.32 { continue }
                 let h2 = hash1D(chunkIndex * 17 + i, salt: 919 + saltOffset)
                 let h3 = hash1D(chunkIndex * 23 + i, salt: 929 + saltOffset)
                 let worldX = chunkStartX + (Double(i) + 0.16 + h1 * 0.68) * terraceSlotSpan

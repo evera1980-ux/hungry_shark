@@ -47,73 +47,41 @@ enum SeabedTerrainConstants {
         GameRules.SeabedTerraceTierSpec(
             tierIndex: 0, stripId: "coral_reef",
             baseRidgeY: 414.0, minRidgeY: 332.0, maxRidgeY: 496.0, maxVisualRimY: 648.0,
-            archTargetBaseY: 708.0, archMaxDepthY: 736.0, cellWidth: 1600.0, seamPhaseOffsetX: 0.0,
-            skipZeroSeam: true, openingHalfWidth: 232.0, bowlHalfWidth: 416.0, bowlDropDepth: 148.0,
+            archTargetBaseY: 708.0, archMaxDepthY: 736.0, cellWidth: 2000.0, seamPhaseOffsetX: 0.0,
+            skipZeroSeam: true, openingHalfWidth: 348.0, bowlHalfWidth: 600.0, bowlDropDepth: 148.0,
             minMainFloorForOpening: 680.0, graftStartMainY: 560.0, graftEndMainY: 880.0, graftFuseMainY: 760.0, seedSalt: 613,
             shatterLengthM: 8.0
         ),
         GameRules.SeabedTerraceTierSpec(
             tierIndex: 1, stripId: "rocky_shelf",
-            baseRidgeY: 1220.0, minRidgeY: 1130.0, maxRidgeY: 1310.0, maxVisualRimY: 1475.0,
-            archTargetBaseY: 1512.0, archMaxDepthY: 1545.0, cellWidth: 1800.0, seamPhaseOffsetX: 800.0,
-            skipZeroSeam: false, openingHalfWidth: 248.0, bowlHalfWidth: 440.0, bowlDropDepth: 156.0,
-            minMainFloorForOpening: 1500.0, graftStartMainY: 1370.0, graftEndMainY: 1710.0, graftFuseMainY: 1575.0, seedSalt: 1619,
-            shatterLengthM: 12.0
+            baseRidgeY: 2050.0, minRidgeY: 1920.0, maxRidgeY: 2180.0, maxVisualRimY: 2350.0,
+            archTargetBaseY: 2392.0, archMaxDepthY: 2430.0, cellWidth: 2400.0, seamPhaseOffsetX: 1200.0,
+            skipZeroSeam: false, openingHalfWidth: 390.0, bowlHalfWidth: 670.0, bowlDropDepth: 164.0,
+            minMainFloorForOpening: 2380.0, graftStartMainY: 2240.0, graftEndMainY: 2620.0, graftFuseMainY: 2465.0, seedSalt: 1619,
+            shatterLengthM: 15.0
         ),
         GameRules.SeabedTerraceTierSpec(
-            tierIndex: 2, stripId: "rocky_shelf",
-            baseRidgeY: 2220.0, minRidgeY: 2120.0, maxRidgeY: 2320.0, maxVisualRimY: 2495.0,
-            archTargetBaseY: 2532.0, archMaxDepthY: 2568.0, cellWidth: 2000.0, seamPhaseOffsetX: 350.0,
-            skipZeroSeam: false, openingHalfWidth: 266.0, bowlHalfWidth: 468.0, bowlDropDepth: 164.0,
-            minMainFloorForOpening: 2520.0, graftStartMainY: 2380.0, graftEndMainY: 2750.0, graftFuseMainY: 2600.0, seedSalt: 2633,
-            shatterLengthM: 18.0
+            tierIndex: 2, stripId: "underwater_canyon",
+            baseRidgeY: 4600.0, minRidgeY: 4440.0, maxRidgeY: 4760.0, maxVisualRimY: 4945.0,
+            archTargetBaseY: 4988.0, archMaxDepthY: 5030.0, cellWidth: 2800.0, seamPhaseOffsetX: 500.0,
+            skipZeroSeam: false, openingHalfWidth: 450.0, bowlHalfWidth: 760.0, bowlDropDepth: 180.0,
+            minMainFloorForOpening: 4970.0, graftStartMainY: 4820.0, graftEndMainY: 5260.0, graftFuseMainY: 5070.0, seedSalt: 2633,
+            shatterLengthM: 24.0
         ),
         GameRules.SeabedTerraceTierSpec(
             tierIndex: 3, stripId: "underwater_canyon",
-            baseRidgeY: 3460.0, minRidgeY: 3350.0, maxRidgeY: 3570.0, maxVisualRimY: 3755.0,
-            archTargetBaseY: 3792.0, archMaxDepthY: 3832.0, cellWidth: 2200.0, seamPhaseOffsetX: 1100.0,
-            skipZeroSeam: false, openingHalfWidth: 284.0, bowlHalfWidth: 496.0, bowlDropDepth: 172.0,
-            minMainFloorForOpening: 3780.0, graftStartMainY: 3630.0, graftEndMainY: 4030.0, graftFuseMainY: 3865.0, seedSalt: 3671,
-            shatterLengthM: 26.0
+            baseRidgeY: 8500.0, minRidgeY: 8310.0, maxRidgeY: 8690.0, maxVisualRimY: 8890.0,
+            archTargetBaseY: 8932.0, archMaxDepthY: 8980.0, cellWidth: 3300.0, seamPhaseOffsetX: 1800.0,
+            skipZeroSeam: false, openingHalfWidth: 525.0, bowlHalfWidth: 880.0, bowlDropDepth: 198.0,
+            minMainFloorForOpening: 8910.0, graftStartMainY: 8750.0, graftEndMainY: 9240.0, graftFuseMainY: 9025.0, seedSalt: 3671,
+            shatterLengthM: 34.0
         ),
         GameRules.SeabedTerraceTierSpec(
-            tierIndex: 4, stripId: "underwater_canyon",
-            baseRidgeY: 5040.0, minRidgeY: 4910.0, maxRidgeY: 5170.0, maxVisualRimY: 5365.0,
-            archTargetBaseY: 5402.0, archMaxDepthY: 5446.0, cellWidth: 2400.0, seamPhaseOffsetX: 600.0,
-            skipZeroSeam: false, openingHalfWidth: 302.0, bowlHalfWidth: 524.0, bowlDropDepth: 180.0,
-            minMainFloorForOpening: 5390.0, graftStartMainY: 5230.0, graftEndMainY: 5660.0, graftFuseMainY: 5480.0, seedSalt: 4723,
-            shatterLengthM: 36.0
-        ),
-        GameRules.SeabedTerraceTierSpec(
-            tierIndex: 5, stripId: "underwater_canyon",
-            baseRidgeY: 7060.0, minRidgeY: 6910.0, maxRidgeY: 7210.0, maxVisualRimY: 7420.0,
-            archTargetBaseY: 7456.0, archMaxDepthY: 7506.0, cellWidth: 2600.0, seamPhaseOffsetX: 1500.0,
-            skipZeroSeam: false, openingHalfWidth: 324.0, bowlHalfWidth: 560.0, bowlDropDepth: 192.0,
-            minMainFloorForOpening: 7440.0, graftStartMainY: 7270.0, graftEndMainY: 7740.0, graftFuseMainY: 7545.0, seedSalt: 5801,
-            shatterLengthM: .infinity
-        ),
-        GameRules.SeabedTerraceTierSpec(
-            tierIndex: 6, stripId: "underwater_canyon",
-            baseRidgeY: 9640.0, minRidgeY: 9470.0, maxRidgeY: 9810.0, maxVisualRimY: 10030.0,
-            archTargetBaseY: 10066.0, archMaxDepthY: 10122.0, cellWidth: 2900.0, seamPhaseOffsetX: 700.0,
-            skipZeroSeam: false, openingHalfWidth: 350.0, bowlHalfWidth: 604.0, bowlDropDepth: 206.0,
-            minMainFloorForOpening: 10050.0, graftStartMainY: 9880.0, graftEndMainY: 10380.0, graftFuseMainY: 10165.0, seedSalt: 6883,
-            shatterLengthM: .infinity
-        ),
-        GameRules.SeabedTerraceTierSpec(
-            tierIndex: 7, stripId: "deep_abyss",
-            baseRidgeY: 12900.0, minRidgeY: 12710.0, maxRidgeY: 13090.0, maxVisualRimY: 13324.0,
-            archTargetBaseY: 13360.0, archMaxDepthY: 13422.0, cellWidth: 3200.0, seamPhaseOffsetX: 1900.0,
-            skipZeroSeam: false, openingHalfWidth: 380.0, bowlHalfWidth: 652.0, bowlDropDepth: 222.0,
-            minMainFloorForOpening: 13340.0, graftStartMainY: 13160.0, graftEndMainY: 13700.0, graftFuseMainY: 13470.0, seedSalt: 7949,
-            shatterLengthM: .infinity
-        ),
-        GameRules.SeabedTerraceTierSpec(
-            tierIndex: 8, stripId: "deep_abyss",
-            baseRidgeY: 16900.0, minRidgeY: 16690.0, maxRidgeY: 17110.0, maxVisualRimY: 17360.0,
-            archTargetBaseY: 17396.0, archMaxDepthY: 17464.0, cellWidth: 3600.0, seamPhaseOffsetX: 900.0,
-            skipZeroSeam: false, openingHalfWidth: 416.0, bowlHalfWidth: 710.0, bowlDropDepth: 240.0,
-            minMainFloorForOpening: 17370.0, graftStartMainY: 17180.0, graftEndMainY: 17760.0, graftFuseMainY: 17515.0, seedSalt: 9013,
+            tierIndex: 4, stripId: "deep_abyss",
+            baseRidgeY: 14200.0, minRidgeY: 13980.0, maxRidgeY: 14420.0, maxVisualRimY: 14640.0,
+            archTargetBaseY: 14685.0, archMaxDepthY: 14740.0, cellWidth: 3800.0, seamPhaseOffsetX: 900.0,
+            skipZeroSeam: false, openingHalfWidth: 624.0, bowlHalfWidth: 1020.0, bowlDropDepth: 224.0,
+            minMainFloorForOpening: 14660.0, graftStartMainY: 14480.0, graftEndMainY: 15040.0, graftFuseMainY: 14790.0, seedSalt: 4723,
             shatterLengthM: .infinity
         )
     ]

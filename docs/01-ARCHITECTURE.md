@@ -79,6 +79,6 @@
 - **世界生成 (`src/game/world/*` 11 无环子模块 / `TerrainSystem.swift` & `SeabedTerraceSystem.swift`)**：
   - `worldCore`：Chunk `[3000×1500]` 左闭右开坐标、`WorldSeedService` 按 `'terrain' | 'flora' | 'fauna' | 'poi' | 'ambient'` 隔离随机流与稳定 ID。
   - `biomeSystem`：5 类水平宏区 `O(1)` 闭式选择 + $C^2$ 五次混合；`depthScale.ts` 5 层深度带（`worldY 0..20,000px ⇄ 0..11,000m`）。
-  - `terrainSystem`：`getFloorDepthAt` / `getTerrainSlopeAt`（`<= 2.4`）、Chunk 接缝恒等、`SEABED_TERRACE_TIERS`（9 级阶梯海床 + Tier 0~4 破壁与双向防穿透碰撞），渲染/碰撞/锚点单源共享。
+  - `terrainSystem`：`getFloorDepthAt` / `getTerrainSlopeAt`（`<= 2.4`）、Chunk 接缝恒等、`SEABED_TERRACE_TIERS`（5 级两倍宽间距阶梯海床 `414..14200px` + 1.5 倍宽下潜洞口 + Tier 0~3 破壁与双向防穿透碰撞），渲染/碰撞/锚点单源共享。
   - `ecologyAndPoi` & `chunkStateAndPersistence` & `chunkLifecycleManager`：15 类生态对象、5 类跨 Chunk 唯一 POI、2ms 帧预算队列与 LRU 缓存；`seabedRenderer` / `worldRenderer` / `worldAssetRegistry` 负责 Catmull-Rom 细分海床与 4 层复合珊瑚礁渲染。
 - **生态刷新 (`ecosystemSpawner.ts` & `PreySimulation.swift`)**：`prey_ecology_config.json` `spawnerRules` 控制同屏上限与群落生成；屏外刷怪 80% 朝屏内游入；85% 原生深度带过滤；`<= 520px` 阳光浅滩永久屏蔽水雷、主动掠食者、`Nemesis` 与深海巨兽。

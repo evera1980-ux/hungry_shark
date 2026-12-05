@@ -124,22 +124,20 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(GameRules.worldYToMeterDepth(1000.0), 100.0, accuracy: 0.5)
     }
 
-    // MARK: - 4. 9-Tier Seabed Terraces & Giant Shark Shatter Physics
+    // MARK: - 4. 5-Tier Wide-Corridor Seabed Terraces & Giant Shark Shatter Physics
 
     func testSeabedTerracesAndShatterThresholds() {
         let tiers = GameRules.seabedTerraceTiers
-        XCTAssertEqual(tiers.count, 9)
+        XCTAssertEqual(tiers.count, 5)
 
-        let expectedShatterLengths: [Double] = [8.0, 12.0, 18.0, 26.0, 36.0]
-        for idx in 0..<5 {
+        let expectedShatterLengths: [Double] = [8.0, 15.0, 24.0, 34.0]
+        for idx in 0..<4 {
             XCTAssertEqual(tiers[idx].shatterLengthM, expectedShatterLengths[idx], accuracy: 0.001)
             XCTAssertFalse(GameRules.canSharkShatterTerrace(tierIndex: idx, sharkLengthM: expectedShatterLengths[idx] - 0.1))
             XCTAssertTrue(GameRules.canSharkShatterTerrace(tierIndex: idx, sharkLengthM: expectedShatterLengths[idx]))
         }
-        for idx in 5..<9 {
-            XCTAssertTrue(tiers[idx].shatterLengthM.isInfinite)
-            XCTAssertFalse(GameRules.canSharkShatterTerrace(tierIndex: idx, sharkLengthM: 120.0))
-        }
+        XCTAssertTrue(tiers[4].shatterLengthM.isInfinite)
+        XCTAssertFalse(GameRules.canSharkShatterTerrace(tierIndex: 4, sharkLengthM: 120.0))
 
         // Locate a present solid span on Tier 0 coral reef and confirm breach + bypass
         var sampleWorldX = 0.0

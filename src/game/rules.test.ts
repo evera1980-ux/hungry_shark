@@ -3031,18 +3031,18 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
   }
 
   // 6. Continuous Shallow Seabed with Receding Arched Downward Cave Openings:
-  // Across cell seam X = 3200m (and -3200m), the visual seabed rim (visualRimY) is C1 continuous with zero breaks,
+  // Across cell seam X = 4000m (and -4000m), the visual seabed rim (visualRimY) is C1 continuous with zero breaks,
   // curves downward into a concave cave mouth (+110m ~ +160m deeper at the seam center than at the shoulders),
   // and opens physical collision (active === false, isDiveOpening === true) inside the downward cave mouth!
-  for (const seamX of [-3200, 1600, 3200, 4800]) {
-    const leftShoulder = getShallowCoralAtollAt(seamX - 420, WorldConfig);
+  for (const seamX of [-4000, 2000, 4000, 6000]) {
+    const leftShoulder = getShallowCoralAtollAt(seamX - 600, WorldConfig);
     const centerCave = getShallowCoralAtollAt(seamX, WorldConfig);
-    const rightShoulder = getShallowCoralAtollAt(seamX + 420, WorldConfig);
+    const rightShoulder = getShallowCoralAtollAt(seamX + 600, WorldConfig);
     const leftOfSeam = getShallowCoralAtollAt(seamX - 1, WorldConfig);
     const rightOfSeam = getShallowCoralAtollAt(seamX + 1, WorldConfig);
 
-    assert.equal(leftShoulder.active, true, `Left shoulder at X=${seamX - 420} must be solid shallow seabed`);
-    assert.equal(rightShoulder.active, true, `Right shoulder at X=${seamX + 420} must be solid shallow seabed`);
+    assert.equal(leftShoulder.active, true, `Left shoulder at X=${seamX - 600} must be solid shallow seabed`);
+    assert.equal(rightShoulder.active, true, `Right shoulder at X=${seamX + 600} must be solid shallow seabed`);
     assert.equal(centerCave.active, false, `Cave mouth center at X=${seamX} must be open for downward diving`);
     assert.equal(centerCave.isDiveOpening, true, `Cave mouth center at X=${seamX} must be marked as dive opening`);
 
@@ -3055,16 +3055,16 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
     const shoulderAvgY = ((leftShoulder.visualRimY ?? leftShoulder.topFloorY) + (rightShoulder.visualRimY ?? rightShoulder.topFloorY)) * 0.5;
     const caveDrop = (centerCave.visualRimY ?? centerCave.topFloorY) - shoulderAvgY;
     assert.ok(
-      caveDrop >= 95,
-      `Downward cave opening at X=${seamX} must curve downward into a recessed arc (expected drop >= 95m, got ${caveDrop.toFixed(1)}m)`
+      caveDrop >= 80,
+      `Downward cave opening at X=${seamX} must curve downward into a recessed arc (expected drop >= 80m, got ${caveDrop.toFixed(1)}m)`
     );
   }
 
-  // 7. Full-Depth 9-Tier Non-Uniformly Spaced Continuous Seabed Terraces (SEABED_TERRACE_TIERS, tierIndex = 0..8):
+  // 7. Full-Depth 5-Tier Wide-Corridor Continuous Seabed Terraces (SEABED_TERRACE_TIERS, tierIndex = 0..4):
   // Verify that vertical spacing (both center-to-center deltaY and clear-water corridor height) strictly increases with depth,
-  // and that every mid-layer and deep-abyss tier (1..8) provides continuous seabed reference points, staggered downward cave openings,
+  // and that every mid-layer and deep-abyss tier (1..4) provides continuous seabed reference points, staggered downward cave openings,
   // two-sided collision, and unobstructed inter-tier horizontal swimming corridors!
-  assert.equal(SEABED_TERRACE_TIERS.length, 9);
+  assert.equal(SEABED_TERRACE_TIERS.length, 5);
 
   let prevDeltaY = 0;
   let prevCorridorGap = 0;
@@ -3078,19 +3078,19 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
       `Vertical spacing deltaY between Tier ${i} and Tier ${i + 1} (${deltaY}m) must strictly increase with depth (prev=${prevDeltaY}m)`
     );
     assert.ok(
-      corridorGap > prevCorridorGap && corridorGap >= 380,
+      corridorGap > prevCorridorGap && corridorGap >= 1100,
       `Clear corridor height between Tier ${i} and Tier ${i + 1} (${corridorGap}m) must strictly increase with depth (prev=${prevCorridorGap}m)`
     );
     prevDeltaY = deltaY;
     prevCorridorGap = corridorGap;
   }
 
-  // Directly underneath Tier 0's downward cave opening at X = 3200m, Tier 1 (~1220m) has a solid seabed reference point!
-  const tier1UnderTier0Cave = getSeabedTerraceAt(3200, 1, WorldConfig);
+  // Directly underneath Tier 0's downward cave opening at X = 4000m, Tier 1 (~2050m) has a solid seabed reference point!
+  const tier1UnderTier0Cave = getSeabedTerraceAt(4000, 1, WorldConfig);
   assert.equal(
     tier1UnderTier0Cave.active,
     true,
-    'Tier 1 mid-layer seabed directly underneath Tier 0 cave opening (X=3200m) must be solid so diving sharks have a clear terrain reference point'
+    'Tier 1 mid-layer seabed directly underneath Tier 0 cave opening (X=4000m) must be solid so diving sharks have a clear terrain reference point'
   );
 
   for (let tIdx = 1; tIdx < SEABED_TERRACE_TIERS.length; tIdx++) {
@@ -3157,8 +3157,8 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
     assert.equal(midUnderCol.hitAtollUnderside, true);
   }
 
-  // Verify open horizontal swimming corridors between consecutive tiers (900m, 1800m, 2900m, 4500m, 6200m, 8500m, 12000m, 15000m) are 100% unobstructed
-  for (const corridorY of [900, 1800, 2900, 4500, 6200, 8500, 12000, 15000]) {
+  // Verify open horizontal swimming corridors between consecutive tiers (1300m, 3400m, 6600m, 11500m) are 100% unobstructed
+  for (const corridorY of [1300, 3400, 6600, 11500]) {
     let deepTestX = 9600;
     for (let tx = 8000; tx <= 80000; tx += 1500) {
       if (getFloorDepthAt(tx, WorldConfig) > corridorY + 500) {
@@ -3178,17 +3178,17 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
   // Moving horizontally along either the cave opening's downward underside wall (bottomArchY)
   // or its downward/upward top rim slope (topFloorY) across 90 consecutive frames must NEVER
   // stack 2D displacement speed or compound cross-frame velocity (effectiveSpeed2D <= targetSpeed).
-  const caveWallRightSample = getShallowCoralAtollAt(3200 + 310, WorldConfig);
+  const caveWallRightSample = getShallowCoralAtollAt(4000 + 430, WorldConfig);
   assert.ok(
     (caveWallRightSample.bottomSlope ?? 0) > 0.65,
-    `Right cave opening wall at X=3510m (absDist=310m in [232, 397]) must include wall-drop derivative in bottomSlope (got ${caveWallRightSample.bottomSlope})`
+    `Right cave opening wall at X=4430m (absDist=430m in [348, 513]) must include wall-drop derivative in bottomSlope (got ${caveWallRightSample.bottomSlope})`
   );
 
   // 8A: Horizontal movement into & along the right cave opening's downward diagonal underside wall
   {
     const targetSpeed = 240;
     const dt = 1 / 60;
-    let x = 3200 + 245;
+    let x = 4000 + 365;
     const startSample = getShallowCoralAtollAt(x, WorldConfig);
     let y = startSample.bottomArchY + sharkRadius + 1;
     let vx = targetSpeed;
@@ -3231,7 +3231,7 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
   {
     const targetSpeed = 240;
     const dt = 1 / 60;
-    let x = 3200 + 250; // Near right cave lip where topFloorY slopes upward away from cave center
+    let x = 4000 + 370; // Near right cave lip where topFloorY slopes upward away from cave center
     const startSample = getShallowCoralAtollAt(x, WorldConfig);
     let y = startSample.topFloorY - sharkRadius + 2;
     let vx = targetSpeed * Math.cos(0.32);
@@ -3267,11 +3267,11 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
     }
   }
 
-  // 8C: Horizontal movement toward the cave mouth down the left cave shoulder slope (X = 2780 -> 2960)
+  // 8C: Horizontal movement toward the cave mouth down the left cave shoulder slope (X = 3420 -> 3652)
   {
     const targetSpeed = 240;
     const dt = 1 / 60;
-    let x = 3200 - 420;
+    let x = 4000 - 580;
     const startSample = getShallowCoralAtollAt(x, WorldConfig);
     let y = startSample.topFloorY - sharkRadius + 1;
     let vx = targetSpeed;
@@ -3291,15 +3291,15 @@ test('Undulating Mountain Range Seabed (Zero Flat or Diagonal Straight Lines), U
   }
 
   // 8D: Horizontal cave cliff-wall blocking — swimming inside Tier 0 cave opening directly toward
-  // the vertical cliff face [topFloorY, bottomArchY] at seam + openingHalfWidth (3200 + 232) must block cleanly!
+  // the vertical cliff face [topFloorY, bottomArchY] at seam + openingHalfWidth (4000 + 348) must block cleanly!
   {
     const targetSpeed = 320;
     const dt = 1 / 60;
-    const lipRightX = 3200 + 232;
+    const lipRightX = 4000 + 348;
     const sampleAtWall = getShallowCoralAtollAt(lipRightX + 12, WorldConfig);
     assert.equal(sampleAtWall.active, true, '12m past cave lip must have active solid collision (no 22m dead-zone)');
 
-    let x = 3200;
+    let x = 4000;
     let y = (sampleAtWall.topFloorY + sampleAtWall.bottomArchY) * 0.5;
     let vx = targetSpeed;
     let vy = 0;
@@ -4106,16 +4106,16 @@ test('P1-2 True Native 2D Camera Zoom, Linear Prey Parity, Giant Shark Terrace S
     );
   }
 
-  // 3. Giant Shark Upper-Terrace Shattering (Tiers 0..4 shatterable; Tiers 5..8 solid bedrock)
+  // 3. Giant Shark Upper-Terrace Shattering (Tiers 0..3 shatterable; Tier 4 solid bedrock)
   assert.deepEqual(
     SEABED_TERRACE_TIERS.map((t) => t.shatterLengthM),
-    [8.0, 12.0, 18.0, 26.0, 36.0, Infinity, Infinity, Infinity, Infinity]
+    [8.0, 15.0, 24.0, 34.0, Infinity]
   );
   assert.equal(canSharkShatterTerrace(0, 7.9), false);
   assert.equal(canSharkShatterTerrace(0, 8.0), true);
-  assert.equal(canSharkShatterTerrace(4, 35.9), false);
-  assert.equal(canSharkShatterTerrace(4, 36.0), true);
-  assert.equal(canSharkShatterTerrace(5, 45.0), false);
+  assert.equal(canSharkShatterTerrace(3, 33.9), false);
+  assert.equal(canSharkShatterTerrace(3, 34.0), true);
+  assert.equal(canSharkShatterTerrace(4, 45.0), false);
   assert.equal(canSharkShatterTerrace(8, 45.0), false);
 
   // Locate a guaranteed solid x-coordinate on Tier 0 terrace (well above Main Continuous Seabed)
@@ -4190,33 +4190,33 @@ test('P1-2 True Native 2D Camera Zoom, Linear Prey Parity, Giant Shark Terrace S
     'Once breached, even smaller entities pass cleanly through the shattered terrace cell'
   );
 
-  // Tier 5 (7060m deep bedrock) must still block a 45m Omega shark
-  let tier5SolidX = 0;
-  let tier5Sample = getSeabedTerraceAt(0, 5);
-  let foundTier5 = false;
+  // Tier 4 (14200m deep bedrock) must still block a 45m Omega shark
+  let tier4SolidX = 0;
+  let tier4Sample = getSeabedTerraceAt(0, 4);
+  let foundTier4 = false;
   for (let wx = 0; wx <= 40000; wx += 40) {
-    const s = getSeabedTerraceAt(wx, 5);
+    const s = getSeabedTerraceAt(wx, 4);
     if (s.active && s.bottomArchY - s.topFloorY > 60 && getFloorDepthAt(wx) > s.bottomArchY + 260) {
-      tier5SolidX = wx;
-      tier5Sample = s;
-      foundTier5 = true;
+      tier4SolidX = wx;
+      tier4Sample = s;
+      foundTier4 = true;
       break;
     }
   }
-  assert.equal(foundTier5 && tier5Sample.active, true, 'Must locate a solid Tier 5 terrace segment above deep water');
-  const omegaTier5Col = resolveSeabedCollision(
-    tier5SolidX,
-    tier5Sample.topFloorY + 20,
+  assert.equal(foundTier4 && tier4Sample.active, true, 'Must locate a solid Tier 4 terrace segment above deep water');
+  const omegaTier4Col = resolveSeabedCollision(
+    tier4SolidX,
+    tier4Sample.topFloorY + 20,
     110,
     220,
     undefined,
-    tier5Sample.topFloorY - 140,
+    tier4Sample.topFloorY - 140,
     { sharkLengthM: 45.0 }
   );
   assert.equal(
-    omegaTier5Col.collided,
+    omegaTier4Col.collided,
     true,
-    'Tier 5+ deep basalt terraces must remain solid bedrock even for 45m sharks'
+    'Tier 4 deep basalt terrace must remain solid bedrock even for 45m sharks'
   );
 
   // 4. EcosystemSpawner under zoomed-out 45m viewport (zoom = 0.22): off-screen spawn, zero premature culling, shallow depletion + deep viability

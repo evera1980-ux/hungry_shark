@@ -962,12 +962,12 @@ export function sampleSeabedAnchorAt(
 //    使暮光带与深渊区 (650m ~ 20,000m) 100% 畅通无阻，绝不隔断深海水平巡游！
 // ============================================================================
 
-export const SHALLOW_ATOLL_CELL_WIDTH = 1600;
-export const SHALLOW_CAVE_OPENING_HALF_WIDTH = 232;
-export const SHALLOW_CAVE_BOWL_HALF_WIDTH = 416;
+export const SHALLOW_ATOLL_CELL_WIDTH = 2000;
+export const SHALLOW_CAVE_OPENING_HALF_WIDTH = 348;
+export const SHALLOW_CAVE_BOWL_HALF_WIDTH = 600;
 
 export interface SeabedTerraceTierSpec {
-  /** 海床阶梯层级索引：0 = 阳光浅海珊瑚层，1 = 上暮光礁石阶地层，2 = 中暮光海谷台地层，3 = 深暮光半深海峡谷层，4 = 深海裂谷前哨阶地层 */
+  /** 海床阶梯层级索引：0 = 阳光浅海珊瑚层，1 = 暮光层礁石阶地层，2 = 半深海峡谷台地层，3 = 深渊玄武岩断崖层，4 = 冥渊黑曜石热液底岩层 */
   tierIndex: number;
   labelZh: string;
   biomeId: BiomeId;
@@ -1010,11 +1010,11 @@ export interface SeabedTerraceTierSpec {
 }
 
 /**
- * 全水深 9 级非均匀渐进间距阶梯式连续海床配置表 (`SEABED_TERRACE_TIERS`)
- * - 每一层均采用「无悬空立柱、连续海床后壁 + 向远处弯曲的弧形下潜洞口 + 三阶地下岩层 + 双向物理碰撞」架构；
- * - 垂直间距随水深加大而逐级递增（中心步长 ΔY 依次为：+806m -> +1000m -> +1240m -> +1580m -> +2020m -> +2580m -> +3260m -> +4000m；
- *   层间净空游动走廊依次为：394m -> 575m -> 782m -> 1078m -> 1464m -> 1964m -> 2588m -> 3268m），既匹配深海巨型鲨鱼的宏大空间尺度，又保证全水深处处有海床参照物；
- * - 相邻上下层的下潜洞口通过 `seamPhaseOffsetX` 水平错开，确保鲨鱼从任一层洞口下潜后正下方必有下一层海床与礁石群落承接。
+ * 全水深 5 级宽间距阶梯式连续海床配置表 (`SEABED_TERRACE_TIERS`)
+ * - 每一层均采用「无悬空立柱、连续海床后壁 + 1.5x 宽向远处弯曲的弧形下潜洞口 + 三阶地下岩层 + 双向物理碰撞」架构；
+ * - 垂直间距较旧版 9 层架构全面翻倍（中心步长 ΔY 依次为：+1636m -> +2550m -> +3900m -> +5700m；
+ *   层间净空游动走廊依次为：1184m -> 2010m -> 3280m -> 5000m），为高阶巨型鲨鱼提供充裕的转向与冲刺净空；
+ * - 前 4 层 (Tiers 0..3，覆盖至 8500m 深渊) 支持体长达到 [8.0m, 15.0m, 24.0m, 34.0m] 的巨鲨直接撞碎穿透，仅第 4 层 (14200m) 为永久不可破坏的超深渊黑曜石底岩。
  */
 export const SEABED_TERRACE_TIERS: ReadonlyArray<SeabedTerraceTierSpec> = [
   {
@@ -1042,186 +1042,94 @@ export const SEABED_TERRACE_TIERS: ReadonlyArray<SeabedTerraceTierSpec> = [
   },
   {
     tierIndex: 1,
-    labelZh: '上暮光层礁石阶地海床',
+    labelZh: '暮光层礁石阶地海床',
     biomeId: 'rocky_shelf',
-    baseRidgeY: 1220, // ΔY = +806m（层间走廊 736m~1130m = 394m）
-    minRidgeY: 1130,
-    maxRidgeY: 1310,
-    maxVisualRimY: 1475,
-    archTargetBaseY: 1512,
-    archMaxDepthY: 1545,
-    cellWidth: 1800,
-    seamPhaseOffsetX: 800,
+    baseRidgeY: 2050, // ΔY = +1636m（层间走廊 736m~1920m = 1184m）
+    minRidgeY: 1920,
+    maxRidgeY: 2180,
+    maxVisualRimY: 2350,
+    archTargetBaseY: 2392,
+    archMaxDepthY: 2430,
+    cellWidth: 2400,
+    seamPhaseOffsetX: 1200,
     skipZeroSeam: false,
-    openingHalfWidth: 248,
-    bowlHalfWidth: 440,
-    bowlDropDepth: 156,
-    minMainFloorForOpening: 1500,
-    graftStartMainY: 1370,
-    graftEndMainY: 1710,
-    graftFuseMainY: 1575,
+    openingHalfWidth: 390,
+    bowlHalfWidth: 670,
+    bowlDropDepth: 164,
+    minMainFloorForOpening: 2380,
+    graftStartMainY: 2240,
+    graftEndMainY: 2620,
+    graftFuseMainY: 2465,
     seedSalt: 1619,
-    shatterLengthM: 12.0,
+    shatterLengthM: 15.0,
   },
   {
     tierIndex: 2,
-    labelZh: '中暮光层海谷台地海床',
-    biomeId: 'rocky_shelf',
-    baseRidgeY: 2220, // ΔY = +1000m（层间走廊 1545m~2120m = 575m）
-    minRidgeY: 2120,
-    maxRidgeY: 2320,
-    maxVisualRimY: 2495,
-    archTargetBaseY: 2532,
-    archMaxDepthY: 2568,
-    cellWidth: 2000,
-    seamPhaseOffsetX: 350,
+    labelZh: '半深海峡谷台地海床',
+    biomeId: 'underwater_canyon',
+    baseRidgeY: 4600, // ΔY = +2550m（层间走廊 2430m~4440m = 2010m）
+    minRidgeY: 4440,
+    maxRidgeY: 4760,
+    maxVisualRimY: 4945,
+    archTargetBaseY: 4988,
+    archMaxDepthY: 5030,
+    cellWidth: 2800,
+    seamPhaseOffsetX: 500,
     skipZeroSeam: false,
-    openingHalfWidth: 266,
-    bowlHalfWidth: 468,
-    bowlDropDepth: 164,
-    minMainFloorForOpening: 2520,
-    graftStartMainY: 2380,
-    graftEndMainY: 2750,
-    graftFuseMainY: 2600,
+    openingHalfWidth: 450,
+    bowlHalfWidth: 760,
+    bowlDropDepth: 180,
+    minMainFloorForOpening: 4970,
+    graftStartMainY: 4820,
+    graftEndMainY: 5260,
+    graftFuseMainY: 5070,
     seedSalt: 2633,
-    shatterLengthM: 18.0,
+    shatterLengthM: 24.0,
   },
   {
     tierIndex: 3,
-    labelZh: '深暮光半深海峡谷海床',
+    labelZh: '深渊玄武岩断崖海床',
     biomeId: 'underwater_canyon',
-    baseRidgeY: 3460, // ΔY = +1240m（层间走廊 2568m~3350m = 782m）
-    minRidgeY: 3350,
-    maxRidgeY: 3570,
-    maxVisualRimY: 3755,
-    archTargetBaseY: 3792,
-    archMaxDepthY: 3832,
-    cellWidth: 2200,
-    seamPhaseOffsetX: 1100,
+    baseRidgeY: 8500, // ΔY = +3900m（层间走廊 5030m~8310m = 3280m）
+    minRidgeY: 8310,
+    maxRidgeY: 8690,
+    maxVisualRimY: 8890,
+    archTargetBaseY: 8932,
+    archMaxDepthY: 8980,
+    cellWidth: 3300,
+    seamPhaseOffsetX: 1800,
     skipZeroSeam: false,
-    openingHalfWidth: 284,
-    bowlHalfWidth: 496,
-    bowlDropDepth: 172,
-    minMainFloorForOpening: 3780,
-    graftStartMainY: 3630,
-    graftEndMainY: 4030,
-    graftFuseMainY: 3865,
+    openingHalfWidth: 525,
+    bowlHalfWidth: 880,
+    bowlDropDepth: 198,
+    minMainFloorForOpening: 8910,
+    graftStartMainY: 8750,
+    graftEndMainY: 9240,
+    graftFuseMainY: 9025,
     seedSalt: 3671,
-    shatterLengthM: 26.0,
+    shatterLengthM: 34.0,
   },
   {
     tierIndex: 4,
-    labelZh: '半深海裂谷前哨阶地海床',
-    biomeId: 'underwater_canyon',
-    baseRidgeY: 5040, // ΔY = +1580m（层间走廊 3832m~4910m = 1078m）
-    minRidgeY: 4910,
-    maxRidgeY: 5170,
-    maxVisualRimY: 5365,
-    archTargetBaseY: 5402,
-    archMaxDepthY: 5446,
-    cellWidth: 2400,
-    seamPhaseOffsetX: 600,
-    skipZeroSeam: false,
-    openingHalfWidth: 302,
-    bowlHalfWidth: 524,
-    bowlDropDepth: 180,
-    minMainFloorForOpening: 5390,
-    graftStartMainY: 5230,
-    graftEndMainY: 5660,
-    graftFuseMainY: 5480,
-    seedSalt: 4723,
-    shatterLengthM: 36.0,
-  },
-  {
-    tierIndex: 5,
-    labelZh: '深海玄武岩断崖海床',
-    biomeId: 'underwater_canyon',
-    baseRidgeY: 7060, // ΔY = +2020m（层间走廊 5446m~6910m = 1464m）
-    minRidgeY: 6910,
-    maxRidgeY: 7210,
-    maxVisualRimY: 7420,
-    archTargetBaseY: 7456,
-    archMaxDepthY: 7506,
-    cellWidth: 2600,
-    seamPhaseOffsetX: 1500,
-    skipZeroSeam: false,
-    openingHalfWidth: 324,
-    bowlHalfWidth: 560,
-    bowlDropDepth: 192,
-    minMainFloorForOpening: 7440,
-    graftStartMainY: 7270,
-    graftEndMainY: 7740,
-    graftFuseMainY: 7545,
-    seedSalt: 5801,
-    shatterLengthM: Infinity,
-  },
-  {
-    tierIndex: 6,
-    labelZh: '深渊幽冥海盆阶地海床',
-    biomeId: 'underwater_canyon',
-    baseRidgeY: 9640, // ΔY = +2580m（层间走廊 7506m~9470m = 1964m）
-    minRidgeY: 9470,
-    maxRidgeY: 9810,
-    maxVisualRimY: 10030,
-    archTargetBaseY: 10066,
-    archMaxDepthY: 10122,
-    cellWidth: 2900,
-    seamPhaseOffsetX: 700,
-    skipZeroSeam: false,
-    openingHalfWidth: 350,
-    bowlHalfWidth: 604,
-    bowlDropDepth: 206,
-    minMainFloorForOpening: 10050,
-    graftStartMainY: 9880,
-    graftEndMainY: 10380,
-    graftFuseMainY: 10165,
-    seedSalt: 6883,
-    shatterLengthM: Infinity,
-  },
-  {
-    tierIndex: 7,
-    labelZh: '超深渊黑曜石裂谷海床',
+    labelZh: '冥渊黑曜石热液海床',
     biomeId: 'deep_abyss',
-    baseRidgeY: 12900, // ΔY = +3260m（层间走廊 10122m~12710m = 2588m）
-    minRidgeY: 12710,
-    maxRidgeY: 13090,
-    maxVisualRimY: 13324,
-    archTargetBaseY: 13360,
-    archMaxDepthY: 13422,
-    cellWidth: 3200,
-    seamPhaseOffsetX: 1900,
-    skipZeroSeam: false,
-    openingHalfWidth: 380,
-    bowlHalfWidth: 652,
-    bowlDropDepth: 222,
-    minMainFloorForOpening: 13340,
-    graftStartMainY: 13160,
-    graftEndMainY: 13700,
-    graftFuseMainY: 13470,
-    seedSalt: 7949,
-    shatterLengthM: Infinity,
-  },
-  {
-    tierIndex: 8,
-    labelZh: '冥渊海沟热液前哨海床',
-    biomeId: 'deep_abyss',
-    baseRidgeY: 16900, // ΔY = +4000m（层间走廊 13422m~16690m = 3268m）
-    minRidgeY: 16690,
-    maxRidgeY: 17110,
-    maxVisualRimY: 17360,
-    archTargetBaseY: 17396,
-    archMaxDepthY: 17464,
-    cellWidth: 3600,
+    baseRidgeY: 14200, // ΔY = +5700m（层间走廊 8980m~13980m = 5000m）
+    minRidgeY: 13980,
+    maxRidgeY: 14420,
+    maxVisualRimY: 14640,
+    archTargetBaseY: 14685,
+    archMaxDepthY: 14740,
+    cellWidth: 3800,
     seamPhaseOffsetX: 900,
     skipZeroSeam: false,
-    openingHalfWidth: 416,
-    bowlHalfWidth: 710,
-    bowlDropDepth: 240,
-    minMainFloorForOpening: 17370,
-    graftStartMainY: 17180,
-    graftEndMainY: 17760,
-    graftFuseMainY: 17515,
-    seedSalt: 9013,
+    openingHalfWidth: 624,
+    bowlHalfWidth: 1020,
+    bowlDropDepth: 224,
+    minMainFloorForOpening: 14660,
+    graftStartMainY: 14480,
+    graftEndMainY: 15040,
+    graftFuseMainY: 14790,
+    seedSalt: 4723,
     shatterLengthM: Infinity,
   },
 ];
@@ -1707,13 +1615,13 @@ export function getShallowCoralAtollOutcropsForChunk(
             : typeRoll < 82
             ? 'rock'
             : 'seagrass'
-          : tIdx <= 2
+          : tIdx === 1
           ? typeRoll < 44
             ? 'rock'
             : typeRoll < 78
             ? 'coral'
             : 'seagrass'
-          : tIdx <= 5
+          : tIdx <= 3
           ? typeRoll < 56
             ? 'rock'
             : typeRoll < 86

@@ -174,50 +174,46 @@ export function renderPhysicalSeabed(
       const tierStripPrimary =
         tIdx === 0
           ? stripCoral
-          : tIdx <= 2
+          : tIdx === 1
           ? (stripRocky ?? stripCoral)
-          : tIdx <= 6
+          : tIdx <= 3
           ? (stripCanyon ?? stripRocky)
           : (stripAbyss ?? stripCanyon);
       const tierStripSecondary =
         tIdx === 1
           ? stripCoral
           : tIdx === 2
-          ? stripCanyon
-          : tIdx === 3
           ? stripRocky
-          : tIdx === 6
+          : tIdx === 3
           ? stripAbyss
-          : tIdx === 7
+          : tIdx === 4
           ? stripCanyon
           : null;
       const tierStripBlend =
         tIdx === 1
-          ? 0.32
-          : tIdx === 2
-          ? 0.22
-          : tIdx === 3
           ? 0.28
-          : tIdx === 6
-          ? 0.38
-          : tIdx === 7
-          ? 0.24
+          : tIdx === 2
+          ? 0.26
+          : tIdx === 3
+          ? 0.34
+          : tIdx === 4
+          ? 0.22
           : 0;
 
       const archSubPrimary =
         tIdx === 0
           ? (subCoral ?? stripCoral)
-          : tIdx <= 2
+          : tIdx === 1
           ? (subRocky ?? stripRocky ?? subCoral)
-          : tIdx <= 6
+          : tIdx <= 3
           ? (subCanyon ?? stripCanyon ?? subRocky)
           : (subAbyss ?? stripAbyss ?? subCanyon);
       const archSubSecondary =
         tIdx === 0
           ? (subRocky ?? stripRocky)
-          : tIdx <= 2
+          : tIdx === 1
           ? (subCanyon ?? stripCanyon ?? subCoral)
-          : tIdx <= 6
+          : tIdx <= 3
           ? (subAbyss ?? stripAbyss ?? subRocky)
           : (subCanyon ?? stripCanyon ?? subAbyss);
 
@@ -296,12 +292,12 @@ export function renderPhysicalSeabed(
           backWallGrad.addColorStop(0.38, 'rgba(42, 40, 56, 0.90)');
           backWallGrad.addColorStop(0.76, 'rgba(14, 28, 52, 0.62)');
           backWallGrad.addColorStop(1, 'rgba(6, 16, 34, 0.0)');
-        } else if (tIdx <= 2) {
+        } else if (tIdx === 1) {
           backWallGrad.addColorStop(0, 'rgba(54, 70, 92, 0.95)');
           backWallGrad.addColorStop(0.40, 'rgba(28, 42, 62, 0.90)');
           backWallGrad.addColorStop(0.78, 'rgba(12, 24, 44, 0.62)');
           backWallGrad.addColorStop(1, 'rgba(5, 12, 26, 0.0)');
-        } else if (tIdx <= 6) {
+        } else if (tIdx <= 3) {
           backWallGrad.addColorStop(0, 'rgba(34, 50, 82, 0.95)');
           backWallGrad.addColorStop(0.40, 'rgba(18, 30, 56, 0.90)');
           backWallGrad.addColorStop(0.78, 'rgba(8, 16, 36, 0.62)');
@@ -563,12 +559,12 @@ export function renderPhysicalSeabed(
               archGrad.addColorStop(0.36, '#54321c');
               archGrad.addColorStop(0.72, '#341e12');
               archGrad.addColorStop(1, '#1b1114');
-            } else if (tIdx <= 2) {
+            } else if (tIdx === 1) {
               archGrad.addColorStop(0, '#364960');
               archGrad.addColorStop(0.38, '#233246');
               archGrad.addColorStop(0.74, '#152030');
               archGrad.addColorStop(1, '#0b121e');
-            } else if (tIdx <= 6) {
+            } else if (tIdx <= 3) {
               archGrad.addColorStop(0, '#243558');
               archGrad.addColorStop(0.38, '#16233e');
               archGrad.addColorStop(0.74, '#0d1528');

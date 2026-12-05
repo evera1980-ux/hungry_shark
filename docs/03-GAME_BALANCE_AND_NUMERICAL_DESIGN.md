@@ -51,7 +51,7 @@
 ## 5. 水深换算、真相机变焦、生态与 AI
 
 - **非均匀米制水深 (`src/game/depthScale.ts` & `GameRules.swift`)**：`meterDepthToWorldY` / `worldYToMeterDepth` 将游戏纵坐标 `worldY ∈ [0, 20,000] px` 无损映射为真实五层海洋深度 `0 ~ 11,000 m`（`0~2000px: 10px/m`, `2000~6000px: 5px/m`, `6000~10000px: 1.33px/m`, `10000~16000px: 3px/m`, `16000~20000px: 0.8px/m`）；门禁、HUD、成就与水色采样统一使用米数，物种生成区间使用 `worldY` 配置值。
-- **真相机变焦与破壁 (`computeTrueCameraZoom`, `world/terrainSystem.ts`)**：以 `CAMERA_ZOOM_MIN = 0.22`（最低渲染底线 `0.14`）单一 1:1 世界坐标系缩放，已废除 `seabedScale`；上层阶梯海床 `SEABED_TERRACE_TIERS[0..4]` 达到体长门槛可撞碎通行，`Tiers 5..8` 与主海床为基岩；巨鲨浅海无鱼触发 `>= 1.5s` 深潜提示。
+- **真相机变焦与破壁 (`computeTrueCameraZoom`, `world/terrainSystem.ts`)**：以 `CAMERA_ZOOM_MIN = 0.22`（最低渲染底线 `0.14`）单一 1:1 世界坐标系缩放，已废除 `seabedScale`；5 级两倍宽间距阶梯海床 `SEABED_TERRACE_TIERS[0..3]`（`414 / 2050 / 4600 / 8500 px`）达到体长门槛（`8 / 15 / 24 / 34 m`）可撞碎通行，`Tier 4`（`14200 px`）与主海床为基岩；各层下潜洞口加宽 1.5 倍（`openingHalfWidth: 348..624 px`）；巨鲨浅海无鱼触发 `>= 1.5s` 深潜提示。
 - **生态、鱼群与安全区 (`ecosystemSpawner.ts`, `prey_ecology_config.json` `spawnerRules`)**：85% 原生栖息地 + 边界硬钳制，`worldY <= 520px` 阳光浅滩永久禁止刷新水雷、主动攻击鱼类、`ABYSS_BEHEMOTH` 与 `Nemesis`；鱼群规模、饵球体型/阶位门槛（`baitBallMaxBodyLengthCm` / `baitBallMaxTier`）、掠食鱼编队上限（`predatorPackMaxCount`）、槽位权重（`normalSchoolSlotWeight` / `megaSchoolSlotWeight`）、鱼群内变异过滤（`resolveSchoolMemberMutation`：禁止多鱼群整群刷 `ABYSS_BEHEMOTH`，按 `schoolMateGoldenMutationProb` 与 `maxGoldenMatesPerSchool` 封顶金鱼数）及 Boids-lite 群游系数全部由 `spawnerRules` 配置表驱动。
 - **天敌追击与反应 AI (`rules.ts`, `stepSimulation.ts`, `PreySimulation.swift`)**：
   - `nemesisPursuit`：受连击热度与同层驻留累积（越级下潜 `2.0x`），满 100 在屏外刷新高阶天敌（1.0s 咆哮锁定 $\to$ 受角速度限制追击 $\to$ 逃离屏外 `0.55s` 或退入浅滩 `<= 520m` 脱离获生还分）。
