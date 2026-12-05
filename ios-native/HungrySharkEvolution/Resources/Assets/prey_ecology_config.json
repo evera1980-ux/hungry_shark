@@ -3146,7 +3146,7 @@
       "realMaxDepth": 130,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-091"
     },
     {
@@ -3180,7 +3180,7 @@
       "realMaxDepth": 75,
       "sizeClass": "L",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-092"
     },
     {
@@ -3214,7 +3214,7 @@
       "realMaxDepth": 330,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 15,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-093"
     },
     {
@@ -3248,7 +3248,7 @@
       "realMaxDepth": 275,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 10,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-094"
     },
     {
@@ -3282,7 +3282,7 @@
       "realMaxDepth": 500,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 20,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-095"
     },
     {
@@ -3316,7 +3316,7 @@
       "realMaxDepth": 90,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-096"
     },
     {
@@ -3350,7 +3350,7 @@
       "realMaxDepth": 200,
       "sizeClass": "XL",
       "gaitHint": "shark",
-      "schoolingGroupSize": 35,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-097"
     },
     {
@@ -3384,7 +3384,7 @@
       "realMaxDepth": 1000,
       "sizeClass": "L",
       "gaitHint": "shark",
-      "schoolingGroupSize": 500,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-098"
     },
     {
@@ -4132,7 +4132,7 @@
       "realMaxDepth": 300,
       "sizeClass": "XL",
       "gaitHint": "standard",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-120"
     },
     {
@@ -4166,7 +4166,7 @@
       "realMaxDepth": 300,
       "sizeClass": "L",
       "gaitHint": "standard",
-      "schoolingGroupSize": 100,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-121"
     },
     {
@@ -4336,7 +4336,7 @@
       "realMaxDepth": 1200,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 18,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-201"
     },
     {
@@ -4370,7 +4370,7 @@
       "realMaxDepth": 200,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 2,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-202"
     },
     {
@@ -4404,7 +4404,7 @@
       "realMaxDepth": 200,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 2,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-203"
     },
     {
@@ -4472,7 +4472,7 @@
       "realMaxDepth": 300,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 2,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-205"
     },
     {
@@ -4506,7 +4506,7 @@
       "realMaxDepth": 300,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-206"
     },
     {
@@ -4540,7 +4540,7 @@
       "realMaxDepth": 1000,
       "sizeClass": "XXL",
       "gaitHint": "standard",
-      "schoolingGroupSize": 20,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-207"
     },
     {
@@ -4574,7 +4574,7 @@
       "realMaxDepth": 1000,
       "sizeClass": "XXL",
       "gaitHint": "standard",
-      "schoolingGroupSize": 25,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-208"
     },
     {
@@ -4608,7 +4608,7 @@
       "realMaxDepth": 200,
       "sizeClass": "巨型",
       "gaitHint": "standard",
-      "schoolingGroupSize": 2,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-210"
     },
     {
@@ -7702,7 +7702,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-391"
     },
     {
@@ -7736,7 +7736,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-392"
     },
     {
@@ -7770,7 +7770,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 15,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-393"
     },
     {
@@ -7804,7 +7804,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 10,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-394"
     },
     {
@@ -7838,7 +7838,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 20,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-395"
     },
     {
@@ -7872,7 +7872,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 12,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-396"
     },
     {
@@ -7906,7 +7906,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 35,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-397"
     },
     {
@@ -7940,7 +7940,7 @@
       "realMaxDepth": 11000,
       "sizeClass": "巨型",
       "gaitHint": "shark",
-      "schoolingGroupSize": 500,
+      "schoolingGroupSize": 0,
       "descKey": "prey_140_desc_PREY-398"
     },
     {
