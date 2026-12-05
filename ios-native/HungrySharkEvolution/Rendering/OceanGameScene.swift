@@ -272,6 +272,7 @@ public final class OceanGameScene: SKScene {
 
         // Start off-main-thread asynchronous texture decoding & Metal GPU warm-up (zero main-thread blocking!)
         SpriteAtlasManager.shared.startAsyncPreloadIfNeeded()
+        OceanAudioEngine.shared.prewarmAudioEngineAsync()
 
         removeAllChildren()
         addChild(waterBgNode)

@@ -27,6 +27,10 @@ public final class OceanAudioEngine {
 
     private let bgmThemePlayer = AVAudioPlayerNode()
     private var activeBgmThemeKey: String? = nil
+    private var bgmFadeInStartTime: TimeInterval = 0
+    private var engineStartTimestamp: TimeInterval = 0
+    private var hasPrimedSilentBuffers: Bool = false
+    private var isPrewarmingBgmBuffers: Bool = false
 
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private let boostPulseVariantCount: Int = 16
@@ -103,11 +107,45 @@ public final class OceanAudioEngine {
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.isEngineRunning = false
+                self.hasPrimedSilentBuffers = false
                 self.activeBgmThemeKey = nil
                 self.resumeEngineIfAllowed()
             }
         }
         observers.append(configObs)
+    }
+
+    /// Pre-synthesizes the 4 adaptive BGM loop buffers on a background thread and silently primes the audio graph
+    /// during `StartupLoadingView` so transitioning into the Title Screen has zero main-thread DSP stall and zero DAC cold-start pop.
+    public func prewarmAudioEngineAsync() {
+        if !isEngineConfigured {
+            configureAudioGraphAndBuffers()
+        }
+        _ = ensureEngineRunning()
+
+        let missingThemes = ["TITLE_OVERTURE", "SHALLOW_CRUISE", "ABYSS_SONAR", "GOLDEN_FRENZY"].filter {
+            buffers[$0] == nil
+        }
+        guard !missingThemes.isEmpty, !isPrewarmingBgmBuffers else { return }
+        isPrewarmingBgmBuffers = true
+        let sr = sampleRate
+
+        Task.detached(priority: .userInitiated) {
+            var generated: [(String, [Float])] = []
+            for key in missingThemes {
+                let samples = Self.synthesizeAdaptiveBgmSamples(themeKey: key, sampleRate: sr)
+                generated.append((key, samples))
+            }
+            await MainActor.run {
+                let engineRef = OceanAudioEngine.shared
+                for (key, samples) in generated where engineRef.buffers[key] == nil {
+                    if let pcm = engineRef.makeBufferFromSamples(samples) {
+                        engineRef.buffers[key] = pcm
+                    }
+                }
+                engineRef.isPrewarmingBgmBuffers = false
+            }
+        }
     }
 
     public func setMuted(_ muted: Bool) {
@@ -135,12 +173,15 @@ public final class OceanAudioEngine {
 
     private func pauseEngineInternal() {
         guard isEngineConfigured else { return }
+        bgmThemePlayer.volume = 0.0
         bgmThemePlayer.pause()
         activeBgmThemeKey = nil
         for v in sfxVoices {
+            v.player.volume = 0.0
             v.player.stop()
         }
         if engine.isRunning {
+            engine.mainMixerNode.outputVolume = 0.0
             engine.pause()
         }
         isEngineRunning = false
@@ -161,20 +202,45 @@ public final class OceanAudioEngine {
 
         if engine.isRunning {
             isEngineRunning = true
+            let elapsedSinceStart = CACurrentMediaTime() - engineStartTimestamp
+            if elapsedSinceStart >= 0.075 && engine.mainMixerNode.outputVolume < 0.99 {
+                let ramp = Float(min(1.0, (elapsedSinceStart - 0.075) / 0.12))
+                engine.mainMixerNode.outputVolume = ramp
+            }
             return true
         }
 
         do {
+            // Mute mainMixerNode before waking up the iOS RemoteIO hardware DAC & AVAudioUnitVarispeed converters
+            engine.mainMixerNode.outputVolume = 0.0
+            bgmThemePlayer.volume = 0.0
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
             engine.prepare()
             try engine.start()
+            engineStartTimestamp = CACurrentMediaTime()
             isEngineRunning = true
+            primeAudioNodesSilentlyIfNeeded()
             return true
         } catch {
             isEngineRunning = false
             return false
+        }
+    }
+
+    /// Pushes a 256-sample zero buffer through `bgmThemePlayer` and every `AVAudioUnitVarispeed` voice while `mainMixerNode.outputVolume == 0.0`
+    /// so internal CoreAudio converter ring buffers initialize in complete hardware silence.
+    private func primeAudioNodesSilentlyIfNeeded() {
+        guard !hasPrimedSilentBuffers, engine.isRunning, let silentBuf = buffers["__silence_prime__"] else { return }
+        hasPrimedSilentBuffers = true
+        bgmThemePlayer.volume = 0.0
+        bgmThemePlayer.scheduleBuffer(silentBuf, at: nil, options: [], completionHandler: nil)
+        bgmThemePlayer.play()
+        for v in sfxVoices {
+            v.player.volume = 0.0
+            v.player.scheduleBuffer(silentBuf, at: nil, options: [], completionHandler: nil)
+            v.player.play()
         }
     }
 
@@ -188,10 +254,12 @@ public final class OceanAudioEngine {
 
         engine.connect(sfxMixer, to: engine.mainMixerNode, format: audioFormat)
         engine.connect(ambientMixer, to: engine.mainMixerNode, format: audioFormat)
+        engine.mainMixerNode.outputVolume = 0.0
 
         sfxVoices.removeAll()
         for _ in 0..<6 {
             let player = AVAudioPlayerNode()
+            player.volume = 0.0
             let varispeed = AVAudioUnitVarispeed()
             varispeed.rate = 1.0
             engine.attach(player)
@@ -204,6 +272,14 @@ public final class OceanAudioEngine {
         bgmThemePlayer.volume = 0.0
         engine.attach(bgmThemePlayer)
         engine.connect(bgmThemePlayer, to: ambientMixer, format: audioFormat)
+
+        if let silentBuf = allocateBuffer(duration: 256.0 / sampleRate),
+           let ch = silentBuf.floatChannelData?[0] {
+            for i in 0..<Int(silentBuf.frameLength) {
+                ch[i] = 0.0
+            }
+            buffers["__silence_prime__"] = silentBuf
+        }
 
         synthesizeAllBuffers()
         isEngineConfigured = true
@@ -218,8 +294,12 @@ public final class OceanAudioEngine {
         }
     }
 
-    private func ensureBgmThemePlaying(themeKey: String, depthMeters: Double) {
+    private func ensureBgmThemePlaying(themeKey: String, depthMeters: Double, now: TimeInterval) {
         if buffers[themeKey] == nil {
+            if isPrewarmingBgmBuffers {
+                // Wait a few frames for the background thread to finish synthesizing rather than stalling @MainActor
+                return
+            }
             buffers[themeKey] = makeWebAdaptiveBgmLoopBuffer(themeKey: themeKey)
         }
         guard let buf = buffers[themeKey] else { return }
@@ -238,6 +318,8 @@ public final class OceanAudioEngine {
         }
 
         if activeBgmThemeKey != themeKey || !bgmThemePlayer.isPlaying {
+            // Keep volume strictly at 0.0 on the exact render frame that stop() + scheduleBuffer() + play() executes!
+            // Never set a non-zero volume on the same synchronous turn as play(), which causes an AVAudioPlayerNode step pop.
             bgmThemePlayer.volume = 0.0
             bgmThemePlayer.stop()
             bgmThemePlayer.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
@@ -245,10 +327,24 @@ public final class OceanAudioEngine {
                 bgmThemePlayer.play()
             }
             activeBgmThemeKey = themeKey
-            bgmThemePlayer.volume = Float(targetVol * 0.25)
+            bgmFadeInStartTime = now
+            return
+        }
+
+        // Hold 0.0 volume for the first 55ms after play() so the player node's first CoreAudio render block settles silently,
+        // then glide along a C1-continuous raised-cosine S-curve over 0.68s to targetVol.
+        let elapsed = max(0.0, now - bgmFadeInStartTime)
+        let silentPrimeGuardSec = 0.055
+        let fadeInDurationSec = 0.68
+        if elapsed < silentPrimeGuardSec {
+            bgmThemePlayer.volume = 0.0
+        } else if elapsed < silentPrimeGuardSec + fadeInDurationSec {
+            let u = min(1.0, (elapsed - silentPrimeGuardSec) / fadeInDurationSec)
+            let smoothCurve = 0.5 - 0.5 * cos(.pi * u)
+            bgmThemePlayer.volume = Float(targetVol * smoothCurve)
         } else {
             let currentVol = Double(bgmThemePlayer.volume)
-            let smoothedVol = currentVol + (targetVol - currentVol) * 0.35
+            let smoothedVol = currentVol + (targetVol - currentVol) * 0.12
             bgmThemePlayer.volume = Float(smoothedVol)
         }
     }
@@ -277,7 +373,7 @@ public final class OceanAudioEngine {
         }
 
         let now = CACurrentMediaTime()
-        guard now - lastAmbientUpdateTime >= 0.095 else { return }
+        guard now - lastAmbientUpdateTime >= 0.014 else { return }
         lastAmbientUpdateTime = now
 
         guard ensureEngineRunning() else { return }
@@ -294,7 +390,7 @@ public final class OceanAudioEngine {
             themeKey = "SHALLOW_CRUISE"
         }
 
-        ensureBgmThemePlaying(themeKey: themeKey, depthMeters: depthM)
+        ensureBgmThemePlaying(themeKey: themeKey, depthMeters: depthM, now: now)
     }
 
     // MARK: - Gameplay & UI Sound Effects (1:1 Parity with Web src/game/audio.ts)
@@ -687,10 +783,28 @@ public final class OceanAudioEngine {
         return buf
     }
 
+    private func makeBufferFromSamples(_ samples: [Float]) -> AVAudioPCMBuffer? {
+        guard !samples.isEmpty,
+              let buf = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: AVAudioFrameCount(samples.count)),
+              let ch = buf.floatChannelData?[0] else {
+            return nil
+        }
+        buf.frameLength = AVAudioFrameCount(samples.count)
+        for i in 0..<samples.count {
+            ch[i] = samples[i]
+        }
+        return buf
+    }
+
     /// Synthesizes the exact 4-bar (`64`-step) loop for each of the 4 Web themes (`TITLE_OVERTURE`,
     /// `SHALLOW_CRUISE`, `ABYSS_SONAR`, `GOLDEN_FRENZY`) from `src/game/audio.ts`, including pad chords,
     /// sub-bass, crystal marimba / sonar ping arpeggios, hydro-pulse percussion, underwater echo delay, and low-pass filter.
     private func makeWebAdaptiveBgmLoopBuffer(themeKey: String) -> AVAudioPCMBuffer? {
+        let samples = Self.synthesizeAdaptiveBgmSamples(themeKey: themeKey, sampleRate: sampleRate)
+        return makeBufferFromSamples(samples)
+    }
+
+    nonisolated private static func synthesizeAdaptiveBgmSamples(themeKey: String, sampleRate: Double) -> [Float] {
         let bpm: Double
         let cutoffHz: Double
         let chords: [[Int]]
@@ -787,10 +901,23 @@ public final class OceanAudioEngine {
         let stepDur = 60.0 / bpm / 4.0
         let totalSteps = 64
         let totalDur = Double(totalSteps) * stepDur
-        guard let buf = allocateBuffer(duration: totalDur), let ch = buf.floatChannelData?[0] else { return nil }
-        let n = Int(buf.frameLength)
+        let n = max(1, Int((totalDur * sampleRate).rounded()))
         var dry = [Double](repeating: 0.0, count: n)
         var delaySend = [Double](repeating: 0.0, count: n)
+
+        func midiToHzLocal(_ midi: Int) -> Double {
+            440.0 * pow(2.0, Double(midi - 69) / 12.0)
+        }
+
+        func triWaveLocal(_ phase: Double) -> Double {
+            let f = phase - floor(phase)
+            return f < 0.5 ? (f * 4.0 - 1.0) : (3.0 - f * 4.0)
+        }
+
+        func sawWaveLocal(_ phase: Double) -> Double {
+            let f = phase - floor(phase)
+            return 2.0 * f - 1.0
+        }
 
         func addVoice(
             startTime: Double,
@@ -806,6 +933,7 @@ public final class OceanAudioEngine {
             let startSample = Int((startTime * sampleRate).rounded())
             let count = max(1, Int((duration * sampleRate).rounded()))
             let attackSamples = max(1, Int((attackDur * sampleRate).rounded()))
+            let releaseTailSamples = min(max(1, Int((0.008 * sampleRate).rounded())), max(1, count / 4))
             var phase = 0.0
             let safeEndGain = max(0.0001, endGain)
             let safePeak = max(0.0002, peakGain)
@@ -813,18 +941,23 @@ public final class OceanAudioEngine {
                 let u = Double(j) / Double(count)
                 let hz = startHz == endHz ? startHz : startHz * pow(endHz / startHz, u)
                 phase += hz / sampleRate
-                let env: Double
+                var env: Double
                 if j < attackSamples {
-                    env = safePeak * (Double(j) / Double(attackSamples))
+                    let aU = Double(j) / Double(attackSamples)
+                    env = safePeak * (0.5 - 0.5 * cos(.pi * aU))
                 } else {
                     let decayU = Double(j - attackSamples) / Double(max(1, count - attackSamples))
                     env = safePeak * pow(safeEndGain / safePeak, decayU)
                 }
+                if j >= count - releaseTailSamples {
+                    let rU = Double(count - 1 - j) / Double(releaseTailSamples)
+                    env *= (0.5 - 0.5 * cos(.pi * rU))
+                }
                 let w: Double
                 if waveType == 1 {
-                    w = triWave(phase)
+                    w = triWaveLocal(phase)
                 } else if waveType == 2 {
-                    w = sawWave(phase)
+                    w = sawWaveLocal(phase)
                 } else {
                     w = sin(2.0 * .pi * phase)
                 }
@@ -849,7 +982,7 @@ public final class OceanAudioEngine {
             let padAttack = min(0.65, padDur * 0.28)
             for (vIdx, midi) in chord.enumerated() {
                 let detune = 1.0 + (Double(vIdx) - 1.5) * 0.0018
-                let hz = midiToHz(midi) * detune
+                let hz = midiToHzLocal(midi) * detune
                 addVoice(
                     startTime: barStart,
                     duration: padDur,
@@ -867,7 +1000,7 @@ public final class OceanAudioEngine {
                 let stepTime = barStart + Double(step) * stepDur
                 let bassMidi = basses[bar][step]
                 if bassMidi > 0 {
-                    let bHz = midiToHz(bassMidi)
+                    let bHz = midiToHzLocal(bassMidi)
                     let isFrenzyKickBeat = themeKey == "GOLDEN_FRENZY" && (step % 4 == 0)
                     let stepBassPeak = themeKey == "GOLDEN_FRENZY" ? (isFrenzyKickBeat ? 0.068 : 0.118) : (themeKey == "ABYSS_SONAR" ? 0.21 : 0.15)
                     addVoice(
@@ -885,7 +1018,7 @@ public final class OceanAudioEngine {
 
                 let arpMidi = arps[bar][step]
                 if arpMidi > 0 {
-                    let aHz = midiToHz(arpMidi)
+                    let aHz = midiToHzLocal(arpMidi)
                     if themeKey == "ABYSS_SONAR" {
                         addVoice(
                             startTime: stepTime,
@@ -986,56 +1119,57 @@ public final class OceanAudioEngine {
             }
         }
 
-        // Underwater feedback delay network (delay = 0.34s, feedback = 0.36, lowpass = 1450Hz) wrapped across loop
+        // Underwater feedback delay network (delay = 0.34s, feedback = 0.36, lowpass = 1450Hz) wrapped cleanly across loop
         let delaySamples = max(1, Int((0.34 * sampleRate).rounded()))
         var delayLine = delaySend
         let delayAlpha = min(1.0, (2.0 * .pi * 1450.0) / (sampleRate + 2.0 * .pi * 1450.0))
         var delayLP = 0.0
         for pass in 0..<2 {
+            var nextDelayLine = [Double](repeating: 0.0, count: n)
             for i in 0..<n {
                 let prevIdx = (i - delaySamples + n) % n
                 let echoed = delayLine[prevIdx] * 0.36
                 delayLP += delayAlpha * (echoed - delayLP)
-                if pass == 0 {
-                    delayLine[i] = delaySend[i] + delayLP
-                } else {
-                    delayLine[i] = delaySend[i] + delayLP
-                    dry[i] += delayLine[prevIdx]
+                nextDelayLine[i] = delaySend[i] + delayLP
+                if pass == 1 {
+                    dry[i] += delayLP
                 }
             }
+            delayLine = nextDelayLine
         }
 
         // Master 2-pole Butterworth-style low-pass filter at theme cutoffHz + 45Hz high-pass DC/sub-rumble block + tanh soft-limiter
-        // Pre-warm filter states over the last 2048 samples of the loop so sample 0 is 100% phase/amplitude continuous with sample n-1 (zero initial or loop-boundary pop!)
+        // Pre-warm filter states over 16384 samples (~0.37s > 10 time-constants of 45Hz HPF) so sample 0 has zero DC transient
         let masterAlpha = min(1.0, (2.0 * .pi * cutoffHz) / (sampleRate + 2.0 * .pi * cutoffHz))
         let hpAlpha = sampleRate / (sampleRate + 2.0 * .pi * 45.0)
         var lpState1 = 0.0
         var lpState2 = 0.0
         var hpPrevIn = 0.0
         var hpState = 0.0
-        let warmupCount = min(n, 2048)
+        let warmupCount = min(n, 16384)
         for i in (n - warmupCount)..<n {
             lpState1 += masterAlpha * (dry[i] - lpState1)
             lpState2 += masterAlpha * (lpState1 - lpState2)
             hpState = hpAlpha * (hpState + lpState2 - hpPrevIn)
             hpPrevIn = lpState2
         }
-        let fadeInSamples = max(1, Int((0.018 * sampleRate).rounded()))
+        var output = [Float](repeating: 0.0, count: n)
+        let seamSamples = max(1, Int((0.025 * sampleRate).rounded()))
         for i in 0..<n {
             lpState1 += masterAlpha * (dry[i] - lpState1)
             lpState2 += masterAlpha * (lpState1 - lpState2)
             hpState = hpAlpha * (hpState + lpState2 - hpPrevIn)
             hpPrevIn = lpState2
             var softLimited = tanh(hpState * 0.92) * 0.80
-            if i < fadeInSamples {
-                let u = Double(i) / Double(fadeInSamples)
+            if i < seamSamples {
+                let u = Double(i) / Double(seamSamples)
                 softLimited *= (0.5 - 0.5 * cos(.pi * u))
-            } else if i >= n - fadeInSamples {
-                let u = Double(n - 1 - i) / Double(fadeInSamples)
+            } else if i >= n - seamSamples {
+                let u = Double(n - 1 - i) / Double(seamSamples)
                 softLimited *= (0.5 - 0.5 * cos(.pi * u))
             }
-            ch[i] = Float(softLimited)
+            output[i] = Float(softLimited)
         }
-        return buf
+        return output
     }
 }
