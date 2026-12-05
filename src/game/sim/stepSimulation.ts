@@ -61,6 +61,7 @@ import {
 import { infiniteWorldManager } from '../infiniteWorldManager';
 import { ecosystemSpawner, ViewportSpawnBounds } from '../ecosystemSpawner';
 import { infiniteProgressionManager } from '../infiniteProgressionManager';
+import { PREY_SPAWNER_RULES } from '../preyDatabase140';
 import { PreyEntity } from '../canvasRenderer';
 import {
   getUnclaimedRetentionBadgeCount,
@@ -872,10 +873,11 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
         const aiDistScale = Math.max(1, Math.sqrt(worldScale));
         const atlasBonus = getGlobalAtlasBonuses(metaSaveRef.current);
 
-        // Aggregate per-school centroid & average velocity once per frame (Zero-GC)
+        // Aggregate per-school centroid & average velocity once per frame (Zero-GC, toroidal wrap-aware, auto-pruning dead schoolIds)
         const schoolStatsMap = sim.schoolStatsPool ?? (sim.schoolStatsPool = new Map());
         for (const s of schoolStatsMap.values()) {
           s.count = 0;
+          s.refX = 0;
           s.sumX = 0;
           s.sumY = 0;
           s.sumVx = 0;
@@ -887,14 +889,21 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
           if (sid <= 0 || sp.isNemesis) continue;
           let entry = schoolStatsMap.get(sid);
           if (!entry) {
-            entry = { count: 0, sumX: 0, sumY: 0, sumVx: 0, sumVy: 0 };
+            entry = { count: 0, refX: sp.x, sumX: 0, sumY: 0, sumVx: 0, sumVy: 0 };
             schoolStatsMap.set(sid, entry);
+          } else if (entry.count === 0) {
+            entry.refX = sp.x;
           }
           entry.count += 1;
-          entry.sumX += sp.x;
+          entry.sumX += infiniteWorldManager.getShortestDeltaX(entry.refX, sp.x);
           entry.sumY += sp.y;
           entry.sumVx += sp.vx;
           entry.sumVy += sp.vy;
+        }
+        for (const [sid, entry] of schoolStatsMap.entries()) {
+          if (entry.count === 0) {
+            schoolStatsMap.delete(sid);
+          }
         }
 
         // Update Prey AI, Jaw Suction Assist & Check Mouth Devour Collision
@@ -1106,21 +1115,33 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               uidSeed,
             });
             const motionZoom = computePreyMotionZoomScaleFromInvZoom(invZoom);
-            applyPreyKinematicsResult(prey, kinStep, motionZoom, simDt);
 
             const sid = prey.schoolId ?? 0;
             if (sid > 0 && !inJawSuctionZone) {
               const sEntry = schoolStatsMap.get(sid);
               if (sEntry && sEntry.count > 1) {
-                const minSep = Math.max(18, renderedPreyRadius * 1.9);
+                const minSep = Math.max(
+                  PREY_SPAWNER_RULES.flockingSeparationMinRadiusPx,
+                  renderedPreyRadius *
+                    PREY_SPAWNER_RULES.flockingSeparationRadiusMult
+                );
+                const maxSepNeighbors =
+                  PREY_SPAWNER_RULES.flockingSeparationMaxNeighbors;
                 let sepDx = 0;
                 let sepDy = 0;
                 let sepChecked = 0;
-                for (let j = 0; j < sim.preyList.length && sepChecked < 10; j++) {
+                for (
+                  let j = 0;
+                  j < sim.preyList.length && sepChecked < maxSepNeighbors;
+                  j++
+                ) {
                   if (j === i) continue;
                   const other = sim.preyList[j];
                   if (other.schoolId !== sid) continue;
-                  const sdx = prey.x - other.x;
+                  const sdx = infiniteWorldManager.getShortestDeltaX(
+                    other.x,
+                    prey.x
+                  );
                   const sdy = prey.y - other.y;
                   if (Math.abs(sdx) < minSep && Math.abs(sdy) < minSep) {
                     const sd = Math.hypot(sdx, sdy);
@@ -1132,14 +1153,23 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                     }
                   }
                 }
+                const centroidX = infiniteWorldManager.wrapEntityX(
+                  sEntry.refX + sEntry.sumX / sEntry.count
+                );
+                const centroidY = sEntry.sumY / sEntry.count;
+                const dxToCentroid = infiniteWorldManager.getShortestDeltaX(
+                  prey.x,
+                  centroidX
+                );
                 const flock = computeSchoolFlockingVelocity({
                   dt: simDt,
                   preyX: prey.x,
                   preyY: prey.y,
-                  preyVx: prey.vx,
-                  preyVy: prey.vy,
-                  centroidX: sEntry.sumX / sEntry.count,
-                  centroidY: sEntry.sumY / sEntry.count,
+                  preyVx: kinStep.vx,
+                  preyVy: kinStep.vy,
+                  centroidX,
+                  centroidY,
+                  dxToCentroid,
                   avgVx: sEntry.sumVx / sEntry.count,
                   avgVy: sEntry.sumVy / sEntry.count,
                   memberCount: sEntry.count,
@@ -1150,12 +1180,14 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   motionZoom,
                   isFleeing: kinStep.intent === 'EVADE_DODGE',
                 });
-                prey.vx = flock.vx;
-                prey.vy = flock.vy;
-                prey.roamAngle = flock.roamAngle;
-                prey.angle = flock.roamAngle;
+                kinStep.vx = flock.vx;
+                kinStep.vy = flock.vy;
+                kinStep.roamAngle = flock.roamAngle;
+                kinStep.angle = flock.roamAngle;
               }
             }
+
+            applyPreyKinematicsResult(prey, kinStep, motionZoom, simDt);
           }
 
           // Advance prey swimming phase dynamically coupled to actual instantaneous speed (normalized against zoom-scaled baseSpeed)

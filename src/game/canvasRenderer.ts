@@ -11,6 +11,7 @@ import {
 } from './rules';
 import { getSharkFormById } from './sharkEvolutionConfig';
 import { spriteSheetManager } from './spriteSheetManager';
+import { infiniteWorldManager } from './infiniteWorldManager';
 import {
   PREY_140_ELONGATED_IDS,
   PREY_140_PUFFER_IDS,
@@ -831,8 +832,10 @@ export function drawOffScreenRadarIndicators(
   const dangerMarkers: RadarMarker[] = [];
 
   for (const prey of preyList) {
-    const sx = halfW + (prey.x - camera.x) * camera.zoom;
-    const sy = halfH + (prey.y - camera.y) * camera.zoom;
+    const worldDx = infiniteWorldManager.getShortestDeltaX(camera.x, prey.x);
+    const worldDy = prey.y - camera.y;
+    const sx = halfW + worldDx * camera.zoom;
+    const sy = halfH + worldDy * camera.zoom;
 
     // Skip if already visible inside the main viewport
     if (sx >= 24 && sx <= viewW - 24 && sy >= 78 && sy <= viewH - 24) {
@@ -841,11 +844,11 @@ export function drawOffScreenRadarIndicators(
 
     const screenDx = sx - halfW;
     const screenDy = sy - halfH;
-    const worldDist = Math.hypot(prey.x - camera.x, prey.y - camera.y);
+    const worldDist = Math.hypot(worldDx, worldDy);
     const isActiveNemesis =
       Boolean(prey.isNemesis) && prey.nemesisState !== 'DISENGAGING';
     if (
-      worldDist > (isActiveNemesis ? maxRadarDist * 1.45 : maxRadarDist) ||
+      worldDist > (isActiveNemesis ? maxRadarDist * 1.65 : maxRadarDist) ||
       worldDist < 40
     ) {
       continue;
@@ -921,7 +924,7 @@ export function drawOffScreenRadarIndicators(
   const placedPositions: Array<{ x: number; y: number }> = [];
 
   for (const marker of selected) {
-    const { prey, kind, worldDist, screenDx, screenDy } = marker;
+    const { prey, kind, screenDx, screenDy } = marker;
     const ang = Math.atan2(screenDy, screenDx);
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
@@ -964,13 +967,35 @@ export function drawOffScreenRadarIndicators(
     }
     placedPositions.push({ x: edgeX, y: edgeY });
 
-    const borderColor = kind === 'GOLDEN' ? '#fde047' : '#f43f5e';
-    const trueWorldDist = Math.hypot(prey.x - camera.x, prey.y - camera.y);
+    const isActiveNemesis =
+      Boolean(prey.isNemesis) && prey.nemesisState !== 'DISENGAGING';
+    const borderColor =
+      kind === 'GOLDEN'
+        ? '#fde047'
+        : isActiveNemesis
+        ? '#ef4444'
+        : '#f43f5e';
+    const trueWorldDist = Math.hypot(
+      infiniteWorldManager.getShortestDeltaX(camera.x, prey.x),
+      prey.y - camera.y
+    );
     const distMeters = Math.max(5, Math.round(trueWorldDist / 12));
-    const pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.008);
+    const pulse =
+      0.85 +
+      0.15 *
+        Math.sin(nowMs * (isActiveNemesis ? 0.016 : 0.008));
 
     ctx.save();
     ctx.translate(edgeX, edgeY);
+
+    if (isActiveNemesis) {
+      const ringAlpha = 0.25 + 0.25 * Math.sin(nowMs * 0.016);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${ringAlpha.toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24 + 4 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Outward directional chevron pointer
     ctx.save();

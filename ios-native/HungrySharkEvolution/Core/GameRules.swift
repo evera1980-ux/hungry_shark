@@ -2308,9 +2308,10 @@ public enum GameRules {
         tier: Int = 1
     ) -> Int {
         guard schoolingGroupSize > 0 else { return 1 }
-        let maxAllowed = DomainConfigs.preyEcology.spawnerRules.maxSchoolSpawnSize
-        if bodyLengthCm > 45.0 || tier > 4 {
-            return max(1, min(schoolingGroupSize, min(5, maxAllowed)))
+        let rules = DomainConfigs.preyEcology.spawnerRules
+        let maxAllowed = rules.maxSchoolSpawnSize
+        if bodyLengthCm > rules.baitBallMaxBodyLengthCm || tier > rules.baitBallMaxTier {
+            return max(1, min(schoolingGroupSize, min(rules.predatorPackMaxCount, maxAllowed)))
         }
         return max(1, min(schoolingGroupSize, maxAllowed))
     }
@@ -2332,9 +2333,38 @@ public enum GameRules {
         let rules = DomainConfigs.preyEcology.spawnerRules
         if activeSchoolCount >= rules.maxActiveSchools { return false }
         if count >= rules.megaSchoolThreshold {
-            return activeMegaSchoolCount < 1 && megaSchoolCooldownTimer <= 0.0
+            return activeMegaSchoolCount < rules.maxActiveMegaSchools && megaSchoolCooldownTimer <= 0.0
         }
         return true
+    }
+
+    /// Pure config-driven school mutation sanitizer (1:1 parity with Web `resolveSchoolMemberMutation`).
+    public static func resolveSchoolMemberMutation(
+        anchorRolledMutation: PreyMutationVariant,
+        schoolSize: Int,
+        memberIndex: Int,
+        currentGoldenCountInSchool: Int,
+        rng: () -> Double = { Double.random(in: 0..<1) }
+    ) -> PreyMutationVariant {
+        let rules = DomainConfigs.preyEcology.spawnerRules
+        if schoolSize <= 1 {
+            return anchorRolledMutation
+        }
+        let sanitizedAnchor: PreyMutationVariant =
+            (!rules.allowBehemothInSchool && anchorRolledMutation == .ABYSS_BEHEMOTH)
+            ? .NONE
+            : anchorRolledMutation
+        if memberIndex <= 0 {
+            if sanitizedAnchor == .GOLDEN_SWARM && currentGoldenCountInSchool >= rules.maxGoldenMatesPerSchool {
+                return .NONE
+            }
+            return sanitizedAnchor
+        }
+        if currentGoldenCountInSchool < rules.maxGoldenMatesPerSchool &&
+           rng() < rules.schoolMateGoldenMutationProb {
+            return .GOLDEN_SWARM
+        }
+        return .NONE
     }
 
     public struct SchoolFlockingResult: Sendable {
@@ -2343,7 +2373,7 @@ public enum GameRules {
         public let roamAngle: Double
     }
 
-    /// Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation).
+    /// Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation), 100% config-driven.
     public static func computeSchoolFlockingVelocity(
         dt: Double,
         preyX: Double,
@@ -2371,11 +2401,15 @@ public enum GameRules {
             )
         }
 
+        let rules = DomainConfigs.preyEcology.spawnerRules
         var vx = preyVx
         var vy = preyVy
 
-        let isMegaSchool = memberCount >= DomainConfigs.preyEcology.spawnerRules.megaSchoolThreshold
-        let alignRate = min(1.0, clampedDt * (isFleeing ? 2.1 : (isMegaSchool ? 1.8 : 3.2)))
+        let isMegaSchool = memberCount >= rules.megaSchoolThreshold
+        let alignCoeff = isFleeing
+            ? rules.flockingAlignRateFleeing
+            : (isMegaSchool ? rules.flockingAlignRateMega : rules.flockingAlignRateNormal)
+        let alignRate = min(1.0, clampedDt * alignCoeff)
         vx += (avgVx - vx) * alignRate
         vy += (avgVy - vy) * alignRate
 
@@ -2388,7 +2422,10 @@ public enum GameRules {
         let scaledBaseSpeed = max(18.0, baseSpeed * max(1.0, motionZoom))
         if distCenter > idealSpread && distCenter > 0.001 {
             let excessRatio = min(2.2, (distCenter - idealSpread) / idealSpread)
-            let cohStrength = scaledBaseSpeed * (isFleeing ? 0.55 : (isMegaSchool ? 1.35 : 0.95)) * excessRatio * clampedDt * 2.6
+            let cohCoeff = isFleeing
+                ? rules.flockingCohesionRateFleeing
+                : (isMegaSchool ? rules.flockingCohesionRateMega : rules.flockingCohesionRateNormal)
+            let cohStrength = scaledBaseSpeed * cohCoeff * excessRatio * clampedDt * 2.6
             vx += (dxCenter / distCenter) * cohStrength
             vy += (dyCenter / distCenter) * cohStrength
         }
@@ -2397,20 +2434,20 @@ public enum GameRules {
             let invD = 1.0 / distCenter
             let tangX = -dyCenter * invD
             let tangY = dxCenter * invD
-            let swirlWeight = min(1.0, clampedDt * 2.2) * scaledBaseSpeed * 0.42
+            let swirlWeight = min(1.0, clampedDt * 2.2) * scaledBaseSpeed * rules.flockingSwirlRate
             vx += tangX * swirlWeight
             vy += tangY * swirlWeight
         }
 
         if sepDx != 0.0 || sepDy != 0.0 {
-            let sepStrength = scaledBaseSpeed * 1.45 * clampedDt * 3.0
+            let sepStrength = scaledBaseSpeed * rules.flockingSeparationStrength * clampedDt * 3.0
             vx += sepDx * sepStrength
             vy += sepDy * sepStrength
         }
 
         let speed = hypot(vx, vy)
-        let minSpd = scaledBaseSpeed * 0.62
-        let maxSpd = scaledBaseSpeed * (isFleeing ? 1.82 : 1.38)
+        let minSpd = scaledBaseSpeed * rules.flockingMinSpeedRatio
+        let maxSpd = scaledBaseSpeed * (isFleeing ? rules.flockingMaxSpeedRatioFleeing : rules.flockingMaxSpeedRatioNormal)
         if speed > 0.001 {
             let clamped = max(minSpd, min(maxSpd, speed))
             let scale = clamped / speed

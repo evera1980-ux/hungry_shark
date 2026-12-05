@@ -13,6 +13,8 @@ import {
   canSpawnSchoolCandidate,
   computePreyMotionZoomScaleFromInvZoom,
   getEffectiveSchoolSpawnCount,
+  getRequiredArmorHits,
+  resolveSchoolMemberMutation,
   rollIndividualPreyKinematics,
 } from './rules';
 import { infiniteWorldManager } from './infiniteWorldManager';
@@ -64,21 +66,6 @@ export class EcosystemSpawner {
   private megaSchoolCooldownTimer: number = 0;
   private ecoSlotSchoolCounts = new Map<number, number>();
 
-  /**
-   * 聚集式生态群落锚点 (Poisson Disk Sampling + Cluster)：
-   * 围绕群落中心按 Poisson 最小间距约束生成伴游鱼，避免纯随机重叠
-   */
-  private schoolClusterAnchor: {
-    config: PreyTierConfig;
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    angle: number;
-    remainingMates: number;
-    poissonPoints?: Array<{ x: number; y: number }>;
-  } | null = null;
-
   constructor(
     maxActivePreys: number = PREY_SPAWNER_RULES.maxActivePreys,
     spawnRadius: number = PREY_SPAWNER_RULES.spawnRadius,
@@ -96,7 +83,6 @@ export class EcosystemSpawner {
     this.gameTime = 0;
     this.spawnTimer = 0;
     this.megaSchoolCooldownTimer = 0;
-    this.schoolClusterAnchor = null;
     if (activePreys) {
       while (activePreys.length > 0) {
         const p = activePreys.pop();
@@ -249,9 +235,9 @@ export class EcosystemSpawner {
       activeSchoolCount += 1;
       if (count >= PREY_SPAWNER_RULES.megaSchoolThreshold) {
         activeMegaSchoolCount += 1;
-        schoolSlotWeight += 6;
+        schoolSlotWeight += PREY_SPAWNER_RULES.megaSchoolSlotWeight;
       } else {
-        schoolSlotWeight += 2;
+        schoolSlotWeight += PREY_SPAWNER_RULES.normalSchoolSlotWeight;
       }
     }
     return {
@@ -300,7 +286,7 @@ export class EcosystemSpawner {
       }
     }
 
-    // 2. 生态槽位（按群计费，1 整群鱼只占 1 个槽位）与实体安全上限平衡控制
+    // 2. 生态槽位（按群计费，普通群与超大群按配置权重占槽）与实体安全上限平衡控制
     const hardEntityCap = Math.max(
       PREY_SPAWNER_RULES.maxTotalEntities,
       this.maxActivePreys + PREY_SPAWNER_RULES.maxSchoolSpawnSize
@@ -375,77 +361,6 @@ export class EcosystemSpawner {
     const spawnInvZoom =
       1 / Math.max(CAMERA_ZOOM_MIN, viewportBounds?.renderZoom ?? 1.0);
     const spawnMotionZoom = computePreyMotionZoomScaleFromInvZoom(spawnInvZoom);
-    // 若玩家已快速潜入/上浮离开该鱼群锚点所在水深带，立即清空旧鱼群锚点，防止跨生态层生成伴游鱼
-    if (
-      this.schoolClusterAnchor &&
-      (Math.abs(sharkY - this.schoolClusterAnchor.y) > 320 ||
-        sharkY < this.schoolClusterAnchor.config.minDepth - 120 ||
-        sharkY > this.schoolClusterAnchor.config.maxDepth + 120)
-    ) {
-      this.schoolClusterAnchor = null;
-    }
-
-    // 若当前存在未生成的同伴鱼群锚点，从 Poisson Disk 采样点中取出与领头鱼保持最小距离 (`>= 56px`) 的伴游坐标
-    // 伴游鱼生成在领头鱼后方（屏幕外侧），保持相同游动方向
-    if (this.schoolClusterAnchor && this.schoolClusterAnchor.remainingMates > 0) {
-      const anchor = this.schoolClusterAnchor;
-      anchor.remainingMates -= 1;
-      const poissonPt = anchor.poissonPoints?.pop();
-      if (anchor.remainingMates <= 0) {
-        this.schoolClusterAnchor = null;
-      }
-
-      const mateOffsetX = anchor.vx > 0 ? -(50 + rng() * 60) : (50 + rng() * 60);
-      const rawMateX = poissonPt ? poissonPt.x : anchor.x + mateOffsetX;
-      const rawMateY = poissonPt ? poissonPt.y : anchor.y + (rng() - 0.5) * 36;
-      const mateX = infiniteWorldManager.wrapEntityX(rawMateX);
-      const shallowMateCap = sharkY <= 430 ? 515 : anchor.config.maxDepth;
-      const mateY = Math.max(
-        Math.max(25, anchor.config.minDepth),
-        Math.min(Math.min(anchor.config.maxDepth, shallowMateCap), rawMateY)
-      );
-
-      const mateKinematics = rollIndividualPreyKinematics(
-        rng,
-        anchor.vx >= 0 ? 1 : -1
-      );
-      const mateSpeed =
-        anchor.config.baseSpeed * mateKinematics.speedMultiplier * spawnMotionZoom;
-      const entity = this.pool.pop() ?? ({} as PreyEntity);
-      entity.uid = this.nextUid++;
-      entity.config = anchor.config;
-      entity.x = mateX;
-      entity.y = mateY;
-      entity.vx = Math.cos(mateKinematics.roamAngle) * mateSpeed;
-      entity.vy = Math.sin(mateKinematics.roamAngle) * mateSpeed;
-      entity.angle = mateKinematics.roamAngle;
-      entity.phase = rng() * Math.PI * 2;
-      entity.telegraphTimer = 0;
-      entity.isInflated = false;
-      entity.scaleMultiplier = scaleMultiplier;
-      entity.mutationVariant = 'NONE';
-      entity.devoured = false;
-      entity.isNemesis = false;
-      entity.nemesisState = 'NONE';
-      entity.nemesisEffectiveTier = undefined;
-      entity.nemesisPursuitTimer = 0;
-      entity.nemesisOffScreenTimer = 0;
-      entity.nemesisHasEnteredScreen = false;
-      entity.nemesisBulletTimeTriggered = false;
-      entity.speedMultiplier = mateKinematics.speedMultiplier;
-      entity.roamAngle = mateKinematics.roamAngle;
-      entity.roamTurnTimer = mateKinematics.roamTurnTimer;
-      entity.burstCadenceFreq = mateKinematics.burstCadenceFreq;
-      entity.evadeJukeSign = mateKinematics.evadeJukeSign;
-      entity.attackCooldownTimer = 0;
-      entity.evadeBurstTimer = 0;
-      entity.reactiveIntent = 'ROAM';
-      entity.visualFacingDir = entity.vx >= 0 ? 1 : -1;
-      entity.visualPitch = Math.max(-0.36, Math.min(0.36, Math.sin(mateKinematics.roamAngle) * 0.32));
-
-      activePreys.push(entity);
-      return entity;
-    }
 
     let spawnX: number;
     let spawnY: number;
@@ -532,36 +447,6 @@ export class EcosystemSpawner {
       spawnY = Math.max(chosenTier.minDepth, floorY - chosenTier.radius - 28);
     }
 
-    const rolledMutation = infiniteProgressionManager.rollPreyMutation(
-      currentScore,
-      rng,
-      chosenTier.tier,
-      worldYToMeterDepth(spawnY)
-    );
-    // 水雷/核废料等危险物不生成黄金变异，且浅海前 N 秒保护期不生成黄金变异
-    const mutationVariant =
-      chosenTier.isHazard && rolledMutation === 'GOLDEN_MUTANT'
-        ? 'NONE'
-        : rolledMutation;
-
-    const kinematics = rollIndividualPreyKinematics(rng, moveDir);
-    const speedBoost =
-      (mutationVariant === 'ABYSS_BEHEMOTH'
-        ? economyPredationJson.mutations.abyssBehemoth.speedBoostMult
-        : 1.0) *
-      Math.min(
-        WORLD_AND_PROGRESSION_CONFIG.timeDifficulty.spawnScoreScalingCap,
-        infiniteProgressionManager.globalDifficultyMultiplier
-      );
-    const initialSpeed =
-      chosenTier.baseSpeed *
-      kinematics.speedMultiplier *
-      speedBoost *
-      spawnMotionZoom;
-    headingAngle = kinematics.roamAngle;
-    const vx = Math.cos(headingAngle) * initialSpeed;
-    const vy = Math.sin(headingAngle) * initialSpeed;
-
     const desiredSchoolCount =
       !chosenTier.isHazard && !customDistanceRange
         ? getEffectiveSchoolSpawnCount(
@@ -585,6 +470,44 @@ export class EcosystemSpawner {
       this.megaSchoolCooldownTimer = PREY_SPAWNER_RULES.megaSchoolCooldownSec;
     }
 
+    const rolledMutation = infiniteProgressionManager.rollPreyMutation(
+      currentScore,
+      rng,
+      chosenTier.tier,
+      worldYToMeterDepth(spawnY)
+    );
+    // 水雷/核废料等危险物不生成黄金变异，且鱼群遵循配置化变异净化规则（禁止整群300条全继承深渊巨兽破甲或全员黄金变异）
+    const rawMutationVariant =
+      chosenTier.isHazard && rolledMutation === 'GOLDEN_MUTANT'
+        ? 'NONE'
+        : rolledMutation;
+    const mutationVariant = resolveSchoolMemberMutation(
+      rawMutationVariant,
+      allowedSchoolCount,
+      0,
+      0,
+      rng
+    );
+    let goldenCountInSchool = mutationVariant === 'GOLDEN_MUTANT' ? 1 : 0;
+
+    const kinematics = rollIndividualPreyKinematics(rng, moveDir);
+    const speedBoost =
+      (mutationVariant === 'ABYSS_BEHEMOTH'
+        ? economyPredationJson.mutations.abyssBehemoth.speedBoostMult
+        : 1.0) *
+      Math.min(
+        WORLD_AND_PROGRESSION_CONFIG.timeDifficulty.spawnScoreScalingCap,
+        infiniteProgressionManager.globalDifficultyMultiplier
+      );
+    const initialSpeed =
+      chosenTier.baseSpeed *
+      kinematics.speedMultiplier *
+      speedBoost *
+      spawnMotionZoom;
+    headingAngle = kinematics.roamAngle;
+    const vx = Math.cos(headingAngle) * initialSpeed;
+    const vy = Math.sin(headingAngle) * initialSpeed;
+
     const entity = this.pool.pop() ?? ({} as PreyEntity);
     entity.uid = this.nextUid++;
     entity.config = chosenTier;
@@ -597,10 +520,7 @@ export class EcosystemSpawner {
     entity.telegraphTimer = 0;
     entity.isInflated = false;
     entity.scaleMultiplier = scaleMultiplier;
-    const armorHits =
-      mutationVariant === 'ABYSS_BEHEMOTH' || chosenTier.isBoss
-        ? economyPredationJson.armorCrush.bossOrBehemothHitsRequired
-        : economyPredationJson.armorCrush.normalHitsRequired;
+    const armorHits = getRequiredArmorHits(chosenTier, mutationVariant);
     entity.mutationVariant = mutationVariant;
     entity.armorHp = armorHits;
     entity.devoured = false;
@@ -649,12 +569,31 @@ export class EcosystemSpawner {
         const mateMinY = Math.min(Math.max(25, chosenTier.minDepth), mateMaxY);
         const mateY = Math.max(mateMinY, Math.min(mateMaxY, spawnY + offsetY));
 
+        const mateMutation = resolveSchoolMemberMutation(
+          mutationVariant,
+          allowedSchoolCount,
+          m,
+          goldenCountInSchool,
+          rng
+        );
+        if (mateMutation === 'GOLDEN_MUTANT') {
+          goldenCountInSchool += 1;
+        }
+        const mateArmorHits = getRequiredArmorHits(chosenTier, mateMutation);
+        const mateSpeedBoost =
+          (mateMutation === 'ABYSS_BEHEMOTH'
+            ? economyPredationJson.mutations.abyssBehemoth.speedBoostMult
+            : 1.0) *
+          Math.min(
+            WORLD_AND_PROGRESSION_CONFIG.timeDifficulty.spawnScoreScalingCap,
+            infiniteProgressionManager.globalDifficultyMultiplier
+          );
         const mateAngle = headingAngle + (rng() - 0.5) * 0.22;
         const mateSpeedMult = Math.max(
           0.58,
           Math.min(1.52, kinematics.speedMultiplier * (0.92 + rng() * 0.16))
         );
-        const mateSpeed = chosenTier.baseSpeed * mateSpeedMult * speedBoost * spawnMotionZoom;
+        const mateSpeed = chosenTier.baseSpeed * mateSpeedMult * mateSpeedBoost * spawnMotionZoom;
         const mate = this.pool.pop() ?? ({} as PreyEntity);
         mate.uid = this.nextUid++;
         mate.config = chosenTier;
@@ -667,8 +606,8 @@ export class EcosystemSpawner {
         mate.telegraphTimer = 0;
         mate.isInflated = false;
         mate.scaleMultiplier = scaleMultiplier;
-        mate.mutationVariant = mutationVariant;
-        mate.armorHp = armorHits;
+        mate.mutationVariant = mateMutation;
+        mate.armorHp = mateArmorHits;
         mate.devoured = false;
         mate.isNemesis = false;
         mate.nemesisState = 'NONE';

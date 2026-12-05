@@ -44,15 +44,15 @@
 - **收益倍率公式 (`computeEvolvedSharkStats`)**：
   - 图鉴与代际采用**加法叠合**：`baseRewardMult = 1 + extraUnlocked * extraSharkRewardBonusPerShark + form.row * rowYieldStep`，再乘以血统与个体特性（均受 `economy_predation_config` / `rules.ts` 上限 **`<= 2.40x`** 约束）。
   - Atlas 王冠加成仅提升分数与 HP（资源加成为 `0%`）。
-- **单源结算与主动技 (`rules.ts`, `stepSimulation.ts`)**：
-  - 捕食通过 `buildPredationRewardPlan` 拆出 `COIN` / `DNA_CRYSTAL` 拾取物单次入账（已彻底移除旧版局内 `0/2` 随机小鱼悬赏，由 `retentionSystem.ts` 每日 3 悬赏+宝箱与 12×5 成就承接）。
+- **单源结算与主动技 (`rules.ts`, `stepSimulation.ts`, `sim/types.ts`, `OceanFXSystem.swift`)**：
+  - 捕食通过 `buildPredationRewardPlan` 拆出 `COIN` / `DNA_CRYSTAL` 拾取物单次入账（已彻底移除旧版局内 `0/2` 随机小鱼悬赏，由 `retentionSystem.ts` 每日 3 悬赏+宝箱与 12×5 成就承接）；密集吞噬掉落按 `economy_predation_config.json` `pickups.coalesceRadiusWorldPx`（池占用 `>= coalescePoolOccupancyRatio` 时自动扩距聚拢）合并同类型拾取物，并在对象池满时保护 `DNA_CRYSTAL` 免受 `COIN` 覆盖；飘字在 `floatTextMergeWindowSec` 窗口内自动累加合并。
   - 基因掉落取消普通捕食 `Math.max(1)` 地板，采用分阶概率 + 连空保底；主动技 `getGoldOverdriveAvailability`（狂暴期互斥 `blockWhileFrenzy`，每日限 **1 次**金币激活，次日起/当日耗尽后需观看 `GOLD_FRENZY` 激励广告获取免费资格并持久化于 `SharkMetaSaveData`）与 `getGeneSurgeCost`（支持连升多级、不跳新手引导）按代际+释放次数二次方递增；高难/Trial/王冠规则均读自对应 JSON。
 
 ## 5. 水深换算、真相机变焦、生态与 AI
 
 - **非均匀米制水深 (`src/game/depthScale.ts` & `GameRules.swift`)**：`meterDepthToWorldY` / `worldYToMeterDepth` 将游戏纵坐标 `worldY ∈ [0, 20,000] px` 无损映射为真实五层海洋深度 `0 ~ 11,000 m`（`0~2000px: 10px/m`, `2000~6000px: 5px/m`, `6000~10000px: 1.33px/m`, `10000~16000px: 3px/m`, `16000~20000px: 0.8px/m`）；门禁、HUD、成就与水色采样统一使用米数，物种生成区间使用 `worldY` 配置值。
 - **真相机变焦与破壁 (`computeTrueCameraZoom`, `world/terrainSystem.ts`)**：以 `CAMERA_ZOOM_MIN = 0.22`（最低渲染底线 `0.14`）单一 1:1 世界坐标系缩放，已废除 `seabedScale`；上层阶梯海床 `SEABED_TERRACE_TIERS[0..4]` 达到体长门槛可撞碎通行，`Tiers 5..8` 与主海床为基岩；巨鲨浅海无鱼触发 `>= 1.5s` 深潜提示。
-- **生态与安全区 (`ecosystemSpawner.ts`)**：85% 原生栖息地 + 边界硬钳制，`worldY <= 520px` 阳光浅滩永久禁止刷新水雷、主动攻击鱼类、`ABYSS_BEHEMOTH` 与 `Nemesis`。
+- **生态、鱼群与安全区 (`ecosystemSpawner.ts`, `prey_ecology_config.json` `spawnerRules`)**：85% 原生栖息地 + 边界硬钳制，`worldY <= 520px` 阳光浅滩永久禁止刷新水雷、主动攻击鱼类、`ABYSS_BEHEMOTH` 与 `Nemesis`；鱼群规模、饵球体型/阶位门槛（`baitBallMaxBodyLengthCm` / `baitBallMaxTier`）、掠食鱼编队上限（`predatorPackMaxCount`）、槽位权重（`normalSchoolSlotWeight` / `megaSchoolSlotWeight`）、鱼群内变异过滤（`resolveSchoolMemberMutation`：禁止多鱼群整群刷 `ABYSS_BEHEMOTH`，按 `schoolMateGoldenMutationProb` 与 `maxGoldenMatesPerSchool` 封顶金鱼数）及 Boids-lite 群游系数全部由 `spawnerRules` 配置表驱动。
 - **天敌追击与反应 AI (`rules.ts`, `stepSimulation.ts`, `PreySimulation.swift`)**：
   - `nemesisPursuit`：受连击热度与同层驻留累积（越级下潜 `2.0x`），满 100 在屏外刷新高阶天敌（1.0s 咆哮锁定 $\to$ 受角速度限制追击 $\to$ 逃离屏外 `0.55s` 或退入浅滩 `<= 520m` 脱离获生还分）。
-  - `rollIndividualPreyKinematics` / `stepPreyReactiveKinematics`（Web `rules.ts` ⇄ iOS `GameRules.swift`）：每条猎物独立速度倍率（`0.58x~1.52x`）、随机对角游向（含 Title 界面）与 `computePreyMotionZoomScaleFromInvZoom` 镜头速度补偿；采用平滑角速度转向弧、感知范围滞回与软边界滑移（消除上下频繁折返抖动）；`ΔT >= 1`（排除冲刺破甲 `ΔT <= 3 && isBoosting`）主动锁敌扑咬并触发 `telegraphTimer` 前摇与双向击退，可吞/受威胁猎物沿稳定弧线急闪。
+  - `rollIndividualPreyKinematics` / `stepPreyReactiveKinematics` / `computeSchoolFlockingVelocity`（Web `rules.ts` ⇄ iOS `GameRules.swift`）：每条猎物独立速度倍率（`0.58x~1.52x`）、随机对角游向（含 Title 界面）与 `computePreyMotionZoomScaleFromInvZoom` 镜头速度补偿；Web 环形世界下鱼群质心与间距采用 `getShortestDeltaX` 跨接缝无损求均值，并在 `computeSchoolFlockingVelocity` 合成后再经 `computeSmoothedPreyVisualOrientation` 平滑朝向。

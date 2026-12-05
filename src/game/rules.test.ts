@@ -43,6 +43,7 @@ import {
   getRequiredArmorHits,
   isLethalNemesisEncounter,
   resolvePreyEncounter,
+  resolveSchoolMemberMutation,
   rollIndividualPreyKinematics,
   stepPreyReactiveKinematics,
   addEvolutionProgress,
@@ -54,6 +55,7 @@ import {
 } from './rules';
 import {
   createInitialSimState,
+  spawnPooledFloatText,
   spawnPooledPickup,
 } from './sim/types';
 import {
@@ -6079,6 +6081,78 @@ test('Slot-based Eco Spawning & School Concurrency Quota preserves species diver
     `Solitary diversity must be preserved alongside weighted school slots (got ${solitaryCount} solitary entities)`
   );
 });
+
+test('Config-driven school mutation sanitization, pickup coalescing & DNA_CRYSTAL protection, and float-text coalescing', () => {
+  // 1. Solo prey preserves rolled ABYSS_BEHEMOTH or GOLDEN_MUTANT
+  assert.equal(resolveSchoolMemberMutation('ABYSS_BEHEMOTH', 1, 0, 0, () => 0.99), 'ABYSS_BEHEMOTH');
+  assert.equal(resolveSchoolMemberMutation('GOLDEN_MUTANT', 1, 0, 0, () => 0.99), 'GOLDEN_MUTANT');
+
+  // 2. Multi-fish school blocks ABYSS_BEHEMOTH when allowBehemothInSchool is false
+  assert.equal(resolveSchoolMemberMutation('ABYSS_BEHEMOTH', 30, 0, 0, () => 0.99), 'NONE');
+  assert.equal(resolveSchoolMemberMutation('ABYSS_BEHEMOTH', 30, 1, 0, () => 0.99), 'NONE');
+
+  // 3. Multi-fish school caps GOLDEN_MUTANT count at maxGoldenMatesPerSchool
+  const maxGolden = PREY_SPAWNER_RULES.maxGoldenMatesPerSchool;
+  assert.equal(resolveSchoolMemberMutation('GOLDEN_MUTANT', 30, 0, 0, () => 0.99), 'GOLDEN_MUTANT');
+  assert.equal(resolveSchoolMemberMutation('NONE', 30, 1, 1, () => 0.001), 'GOLDEN_MUTANT');
+  assert.equal(resolveSchoolMemberMutation('NONE', 30, 2, maxGolden, () => 0.0001), 'NONE');
+  assert.equal(resolveSchoolMemberMutation('GOLDEN_MUTANT', 30, 0, maxGolden, () => 0.0001), 'NONE');
+
+  // 4. Toroidal wrap-aware dxToCentroid in computeSchoolFlockingVelocity
+  // Prey at x=3530, centroid wrapped across seam at x=-3530 (shortest delta is +140 > idealSpread, whereas raw centroidX - preyX would be -7060)
+  const wrappedFlock = computeSchoolFlockingVelocity({
+    dt: 1 / 60,
+    preyX: 3530,
+    preyY: 400,
+    preyVx: 80,
+    preyVy: 0,
+    centroidX: -3530,
+    centroidY: 400,
+    dxToCentroid: 140,
+    avgVx: 80,
+    avgVy: 0,
+    memberCount: 25,
+    sepDx: 0,
+    sepDy: 0,
+    bodyRadius: 14,
+    baseSpeed: 80,
+    motionZoom: 1.0,
+    isFleeing: false,
+  });
+  assert.ok(wrappedFlock.vx > 80, `Wrap-aware dxToCentroid (+140) must pull vx positively (>80), got ${wrappedFlock.vx}`);
+
+  // 5. Pickup coalescing within coalesceRadiusWorldPx & DNA_CRYSTAL eviction protection
+  const defaultSave = createDefaultMetaSave();
+  const sim = createInitialSimState(defaultSave);
+  spawnPooledPickup(sim, 1000, 500, 0, 0, 'COIN', 5);
+  spawnPooledPickup(sim, 1000 + ECONOMY_PREDATION_CONFIG.pickups.coalesceRadiusWorldPx * 0.5, 500, 0, 0, 'COIN', 7);
+  const activeCoalesced = sim.pickups.filter((pk) => pk.active && !pk.collected);
+  assert.equal(activeCoalesced.length, 1, 'Close COIN pickups within coalesceRadiusWorldPx must coalesce into 1 active entity');
+  assert.equal(activeCoalesced[0].value, 12, 'Coalesced COIN pickup must sum values (5 + 7 = 12)');
+
+  // Fill pool with 1 DNA_CRYSTAL at index 0 and fill remaining slots with distant COINs, then overflow with another distant COIN
+  const simFull = createInitialSimState(defaultSave);
+  const maxPool = ECONOMY_PREDATION_CONFIG.pickups.maxPooledPickups;
+  spawnPooledPickup(simFull, -3200, 200, 0, 0, 'DNA_CRYSTAL', 3);
+  for (let i = 1; i < maxPool; i++) {
+    spawnPooledPickup(simFull, (i % 15) * 420 - 2800, 350 + Math.floor(i / 15) * 350, 0, 0, 'COIN', 1);
+  }
+  assert.equal(simFull.pickups.filter((pk) => pk.active).length, maxPool);
+  // Overflow with a new distant COIN: index 0 (DNA_CRYSTAL) must NOT be overwritten
+  spawnPooledPickup(simFull, 3100, 4800, 0, 0, 'COIN', 2);
+  const survivingGenes = simFull.pickups.filter((pk) => pk.active && pk.kind === 'DNA_CRYSTAL');
+  assert.equal(survivingGenes.length, 1, 'DNA_CRYSTAL pickup must be protected from eviction when COIN pool overflows');
+  assert.equal(survivingGenes[0].value, 3);
+
+  // 6. Float-text coalescing within floatTextMergeWindowSec
+  const simText = createInitialSimState(defaultSave);
+  spawnPooledFloatText(simText, 400, 300, 'float_devour', '+10', '#fde047', 1.0);
+  spawnPooledFloatText(simText, 412, 308, 'float_devour', '+15', '#fde047', 1.0);
+  const activeFloats = simText.floatTexts.filter((ft) => ft.active);
+  assert.equal(activeFloats.length, 1, 'Rapid consecutive numeric float texts must coalesce');
+  assert.equal(activeFloats[0].bonusText, '+25');
+});
+
 
 
 

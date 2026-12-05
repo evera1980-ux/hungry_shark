@@ -83,6 +83,7 @@ export interface PooledFloatText {
   life: number;
   maxLife: number;
   scale: number;
+  mergedValue?: number;
 }
 
 export interface SimulatedAdState {
@@ -228,7 +229,17 @@ export interface SharkSimState {
   };
   preyList: PreyEntity[];
   nextPreyUid: number;
-  schoolStatsPool?: Map<number, { count: number; sumX: number; sumY: number; sumVx: number; sumVy: number }>;
+  schoolStatsPool?: Map<
+    number,
+    {
+      count: number;
+      refX: number;
+      sumX: number;
+      sumY: number;
+      sumVx: number;
+      sumVy: number;
+    }
+  >;
   particles: PooledParticle[];
   particleCursor: number;
   pickups: PooledPickup[];
@@ -548,15 +559,59 @@ export function spawnPooledPickup(
   kind: PooledPickup['kind'],
   value: number
 ): void {
-  // Prefer an inactive slot first before overwriting an uncollected pickup via ring cursor
-  let chosenIdx = sim.pickupCursor;
+  const pickupCfg = ECONOMY_PREDATION_CONFIG.pickups;
+  let activeCount = 0;
+  let inactiveIdx = -1;
   for (let offset = 0; offset < MAX_PICKUPS; offset++) {
     const probe = (sim.pickupCursor + offset) % MAX_PICKUPS;
-    if (!sim.pickups[probe].active) {
-      chosenIdx = probe;
-      break;
+    const item = sim.pickups[probe];
+    if (item.active && !item.collected) {
+      activeCount += 1;
+    } else if (inactiveIdx < 0) {
+      inactiveIdx = probe;
     }
   }
+
+  const occupancyRatio = activeCount / MAX_PICKUPS;
+  const coalesceRadius =
+    occupancyRatio >= pickupCfg.coalescePoolOccupancyRatio
+      ? pickupCfg.coalesceRadiusWorldPx * 2.2
+      : pickupCfg.coalesceRadiusWorldPx;
+  const coalesceRadiusSq = coalesceRadius * coalesceRadius;
+
+  // Coalesce into a nearby active uncollected pickup of the same kind so 300-fish bait balls never flood or evict the pickup pool
+  let mergeTarget: PooledPickup | null = null;
+  let bestDistSq = coalesceRadiusSq;
+  for (let i = 0; i < MAX_PICKUPS; i++) {
+    const item = sim.pickups[i];
+    if (!item.active || item.collected || item.kind !== kind) continue;
+    const dx = infiniteWorldManager.getShortestDeltaX(item.x, x);
+    const dy = y - item.y;
+    const dSq = dx * dx + dy * dy;
+    if (dSq <= bestDistSq) {
+      bestDistSq = dSq;
+      mergeTarget = item;
+    }
+  }
+  if (mergeTarget) {
+    mergeTarget.value += value;
+    mergeTarget.life = pickupCfg.lifetimeSec;
+    return;
+  }
+
+  let chosenIdx = inactiveIdx;
+  if (chosenIdx < 0) {
+    // Pool is 100% full: prefer evicting an old COIN pickup so high-value DNA_CRYSTAL drops are never lost
+    chosenIdx = sim.pickupCursor;
+    for (let offset = 0; offset < MAX_PICKUPS; offset++) {
+      const probe = (sim.pickupCursor + offset) % MAX_PICKUPS;
+      if (sim.pickups[probe].kind === 'COIN') {
+        chosenIdx = probe;
+        break;
+      }
+    }
+  }
+
   const pk = sim.pickups[chosenIdx];
   sim.pickupCursor = (chosenIdx + 1) % MAX_PICKUPS;
   pk.active = true;
@@ -569,7 +624,7 @@ export function spawnPooledPickup(
   pk.kind = kind;
   pk.value = value;
   pk.phase = Math.random() * Math.PI * 2;
-  pk.life = ECONOMY_PREDATION_CONFIG.pickups.lifetimeSec;
+  pk.life = pickupCfg.lifetimeSec;
 }
 
 export function spawnPooledFloatText(
@@ -581,6 +636,37 @@ export function spawnPooledFloatText(
   color: string,
   scale: number = 1.0
 ): void {
+  const mergeWindow = ECONOMY_PREDATION_CONFIG.pickups.floatTextMergeWindowSec;
+  const numMatch = bonusText.match(/^\+(\d+)(.*)$/);
+  const parsedAmount = numMatch ? Number.parseInt(numMatch[1], 10) : 0;
+  const suffix = numMatch ? numMatch[2] : '';
+
+  if (parsedAmount > 0 && mergeWindow > 0) {
+    for (let i = 0; i < MAX_FLOAT_TEXTS; i++) {
+      const existing = sim.floatTexts[i];
+      if (
+        existing.active &&
+        existing.textKey === textKey &&
+        existing.life >= existing.maxLife - mergeWindow &&
+        (existing.mergedValue ?? 0) > 0 &&
+        existing.bonusText.endsWith(
+          suffix.includes('🪙') ? '🪙' : suffix.includes('🧬') ? '🧬' : ''
+        )
+      ) {
+        const nextVal = (existing.mergedValue ?? 0) + parsedAmount;
+        existing.mergedValue = nextVal;
+        existing.bonusText = `+${nextVal}${suffix}`;
+        existing.x = x;
+        existing.y = y;
+        existing.vy = -52;
+        existing.color = color;
+        existing.life = existing.maxLife;
+        existing.scale = Math.max(existing.scale, scale);
+        return;
+      }
+    }
+  }
+
   const ft = sim.floatTexts[sim.floatCursor];
   sim.floatCursor = (sim.floatCursor + 1) % MAX_FLOAT_TEXTS;
   ft.active = true;
@@ -593,6 +679,7 @@ export function spawnPooledFloatText(
   ft.life = 1.15;
   ft.maxLife = 1.15;
   ft.scale = scale;
+  ft.mergedValue = parsedAmount > 0 ? parsedAmount : 0;
 }
 
 export function createPreyEntityForSim(

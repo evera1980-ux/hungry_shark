@@ -16,5 +16,5 @@
 
 ## 3. 验证状态
 
-- `npm run sync:ios`、`npx tsx --test src/game/rules.test.ts`（**58 / 58**）、`npm run lint`、`npm run build` 全绿通过。
+- `npm run sync:ios`、`npx tsx --test src/game/rules.test.ts`（**61 / 61**）、`npm run lint`、`npm run build` 全绿通过。
 - `scripts/economy-simulator/simulator.test.ts` 为 `2026-11-26` Task 05 基线断言；自 `2026-12-03 [ECON-AUDIT]` 拉伸门禁至 `Lv.32 / 8500m` 并移除旧随机悬赏后，如再运行经济模拟需同步更新模拟器基线期望。

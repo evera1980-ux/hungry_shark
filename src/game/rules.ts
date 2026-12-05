@@ -1877,9 +1877,13 @@ export function getEffectiveSchoolSpawnCount(
 ): number {
   const n = Math.floor(schoolingGroupSize);
   if (!Number.isFinite(n) || n <= 0) return 1;
-  const maxAllowed = preyEcologyJson.spawnerRules.maxSchoolSpawnSize;
-  if (bodyLengthCm > 45 || tier > 4) {
-    return Math.max(1, Math.min(n, 5, maxAllowed));
+  const rules = preyEcologyJson.spawnerRules;
+  const maxAllowed = rules.maxSchoolSpawnSize;
+  if (
+    bodyLengthCm > rules.baitBallMaxBodyLengthCm ||
+    tier > rules.baitBallMaxTier
+  ) {
+    return Math.max(1, Math.min(n, rules.predatorPackMaxCount, maxAllowed));
   }
   return Math.max(1, Math.min(n, maxAllowed));
 }
@@ -1897,9 +1901,50 @@ export function canSpawnSchoolCandidate(
   const rules = preyEcologyJson.spawnerRules;
   if (activeSchoolCount >= rules.maxActiveSchools) return false;
   if (count >= rules.megaSchoolThreshold) {
-    return activeMegaSchoolCount < 1 && megaSchoolCooldownTimer <= 0;
+    return (
+      activeMegaSchoolCount < rules.maxActiveMegaSchools &&
+      megaSchoolCooldownTimer <= 0
+    );
   }
   return true;
+}
+
+/**
+ * Pure config-driven school mutation sanitizer:
+ * - Prevents multi-fish schools (`schoolSize > 1`) from spawning as 2-hit armored `ABYSS_BEHEMOTH` when `allowBehemothInSchool === false`.
+ * - Prevents 300-fish bait balls from inheriting 100% `GOLDEN_MUTANT` from the anchor fish; mates roll independently with `schoolMateGoldenMutationProb` up to `maxGoldenMatesPerSchool`.
+ */
+export function resolveSchoolMemberMutation(
+  anchorRolledMutation: PreyMutationVariant,
+  schoolSize: number,
+  memberIndex: number,
+  currentGoldenCountInSchool: number,
+  rng: () => number = Math.random
+): PreyMutationVariant {
+  const rules = preyEcologyJson.spawnerRules;
+  if (schoolSize <= 1) {
+    return anchorRolledMutation;
+  }
+  const sanitizedAnchor: PreyMutationVariant =
+    !rules.allowBehemothInSchool && anchorRolledMutation === 'ABYSS_BEHEMOTH'
+      ? 'NONE'
+      : anchorRolledMutation;
+  if (memberIndex <= 0) {
+    if (
+      sanitizedAnchor === 'GOLDEN_MUTANT' &&
+      currentGoldenCountInSchool >= rules.maxGoldenMatesPerSchool
+    ) {
+      return 'NONE';
+    }
+    return sanitizedAnchor;
+  }
+  if (
+    currentGoldenCountInSchool < rules.maxGoldenMatesPerSchool &&
+    rng() < rules.schoolMateGoldenMutationProb
+  ) {
+    return 'GOLDEN_MUTANT';
+  }
+  return 'NONE';
 }
 
 export interface SchoolFlockingInput {
@@ -1910,6 +1955,8 @@ export interface SchoolFlockingInput {
   preyVy: number;
   centroidX: number;
   centroidY: number;
+  /** Optional wrap-aware shortest delta X from preyX to centroidX (`centroidX - preyX` in toroidal space) */
+  dxToCentroid?: number;
   avgVx: number;
   avgVy: number;
   memberCount: number;
@@ -1928,7 +1975,8 @@ export interface SchoolFlockingResult {
 }
 
 /**
- * Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation).
+ * Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation),
+ * with all rates and speed bounds driven by `prey_ecology_config.json`.
  */
 export function computeSchoolFlockingVelocity(
   input: SchoolFlockingInput
@@ -1942,15 +1990,27 @@ export function computeSchoolFlockingVelocity(
     };
   }
 
+  const rules = preyEcologyJson.spawnerRules;
   let vx = input.preyVx;
   let vy = input.preyVy;
 
-  const isMegaSchool = input.memberCount >= preyEcologyJson.spawnerRules.megaSchoolThreshold;
-  const alignRate = Math.min(1, dt * (input.isFleeing ? 2.1 : isMegaSchool ? 1.8 : 3.2));
+  const isMegaSchool = input.memberCount >= rules.megaSchoolThreshold;
+  const alignRate = Math.min(
+    1,
+    dt *
+      (input.isFleeing
+        ? rules.flockingAlignRateFleeing
+        : isMegaSchool
+        ? rules.flockingAlignRateMega
+        : rules.flockingAlignRateNormal)
+  );
   vx += (input.avgVx - vx) * alignRate;
   vy += (input.avgVy - vy) * alignRate;
 
-  const dxCenter = input.centroidX - input.preyX;
+  const dxCenter =
+    typeof input.dxToCentroid === 'number'
+      ? input.dxToCentroid
+      : input.centroidX - input.preyX;
   const dyCenter = input.centroidY - input.preyY;
   const distCenter = Math.hypot(dxCenter, dyCenter);
   const idealSpread = isMegaSchool
@@ -1959,7 +2019,12 @@ export function computeSchoolFlockingVelocity(
   const scaledBaseSpeed = Math.max(18, input.baseSpeed * Math.max(1, input.motionZoom));
   if (distCenter > idealSpread && distCenter > 0.001) {
     const excessRatio = Math.min(2.2, (distCenter - idealSpread) / idealSpread);
-    const cohStrength = scaledBaseSpeed * (input.isFleeing ? 0.55 : isMegaSchool ? 1.35 : 0.95) * excessRatio * dt * 2.6;
+    const cohRate = input.isFleeing
+      ? rules.flockingCohesionRateFleeing
+      : isMegaSchool
+      ? rules.flockingCohesionRateMega
+      : rules.flockingCohesionRateNormal;
+    const cohStrength = scaledBaseSpeed * cohRate * excessRatio * dt * 2.6;
     vx += (dxCenter / distCenter) * cohStrength;
     vy += (dyCenter / distCenter) * cohStrength;
   }
@@ -1969,20 +2034,26 @@ export function computeSchoolFlockingVelocity(
     const invD = 1 / distCenter;
     const tangX = -dyCenter * invD;
     const tangY = dxCenter * invD;
-    const swirlWeight = Math.min(1, dt * 2.2) * scaledBaseSpeed * 0.42;
+    const swirlWeight =
+      Math.min(1, dt * 2.2) * scaledBaseSpeed * rules.flockingSwirlRate;
     vx += tangX * swirlWeight;
     vy += tangY * swirlWeight;
   }
 
   if (input.sepDx !== 0 || input.sepDy !== 0) {
-    const sepStrength = scaledBaseSpeed * 1.45 * dt * 3.0;
+    const sepStrength =
+      scaledBaseSpeed * rules.flockingSeparationStrength * dt * 3.0;
     vx += input.sepDx * sepStrength;
     vy += input.sepDy * sepStrength;
   }
 
   const speed = Math.hypot(vx, vy);
-  const minSpd = scaledBaseSpeed * 0.62;
-  const maxSpd = scaledBaseSpeed * (input.isFleeing ? 1.82 : 1.38);
+  const minSpd = scaledBaseSpeed * rules.flockingMinSpeedRatio;
+  const maxSpd =
+    scaledBaseSpeed *
+    (input.isFleeing
+      ? rules.flockingMaxSpeedRatioFleeing
+      : rules.flockingMaxSpeedRatioNormal);
   if (speed > 0.001) {
     const clamped = Math.max(minSpd, Math.min(maxSpd, speed));
     const scale = clamped / speed;

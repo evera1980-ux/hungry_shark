@@ -99,7 +99,10 @@
     "maxPooledPickups": 120,
     "maxCoinsPerPredation": 4,
     "coinScorePerUnit": 10,
-    "geneScorePerUnit": 15
+    "geneScorePerUnit": 15,
+    "coalesceRadiusWorldPx": 72,
+    "coalescePoolOccupancyRatio": 0.65,
+    "floatTextMergeWindowSec": 0.28
   },
   "huntingHeatTiers": {
     "comboWindowSec": 3.2,

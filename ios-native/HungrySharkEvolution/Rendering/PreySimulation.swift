@@ -111,7 +111,9 @@ extension OceanGameScene {
     func recyclePreyNode(_ node: SKSpriteNode) {
         node.isHidden = true
         node.warpGeometry = nil
-        if preyNodePool.count < 64 {
+        let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
+        let maxPoolCap = max(spawnerCfg.maxTotalEntities, maxActivePreys + spawnerCfg.maxSchoolSpawnSize)
+        if preyNodePool.count < maxPoolCap {
             preyNodePool.append(node)
         } else {
             node.removeFromParent()
@@ -144,14 +146,15 @@ extension OceanGameScene {
         var activeSchoolCount = 0
         var activeMegaSchoolCount = 0
         var schoolSlotWeight = 0
-        let megaThresh = DomainConfigs.preyEcology.spawnerRules.megaSchoolThreshold
+        let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
+        let megaThresh = spawnerCfg.megaSchoolThreshold
         for count in ecoSlotSchoolCounts.values {
             activeSchoolCount += 1
             if count >= megaThresh {
                 activeMegaSchoolCount += 1
-                schoolSlotWeight += 6
+                schoolSlotWeight += spawnerCfg.megaSchoolSlotWeight
             } else {
-                schoolSlotWeight += 2
+                schoolSlotWeight += spawnerCfg.normalSchoolSlotWeight
             }
         }
         return (solitaryCount + schoolSlotWeight, activeSchoolCount, activeMegaSchoolCount)
@@ -356,25 +359,25 @@ extension OceanGameScene {
 
         let depthM = GameRules.worldYToMeterDepth(py)
         let curScore = Double(viewModel?.score ?? 0)
-        let mutVariant: PreyMutationVariant
+        let rawMutVariant: PreyMutationVariant
         if chosen.isHazard {
-            mutVariant = .NONE
+            rawMutVariant = .NONE
         } else if mutCfg.abyssBehemoth.enabled &&
                   chosen.tier >= mutCfg.abyssBehemoth.minPreyTier &&
                   depthM >= mutCfg.abyssBehemoth.minDepthMeters {
             let bCfg = mutCfg.abyssBehemoth
             let bChance = min(bCfg.maxChance, bCfg.baseChance + min(bCfg.scoreScaleCap, curScore / max(1.0, bCfg.scoreScaleDivisor)))
             if Double.random(in: 0..<1) < bChance {
-                mutVariant = .ABYSS_BEHEMOTH
+                rawMutVariant = .ABYSS_BEHEMOTH
             } else {
                 let gCfg = mutCfg.golden
                 let gChance = min(gCfg.maxChance, gCfg.baseChance + min(gCfg.scoreScaleCap, curScore / max(1.0, gCfg.scoreScaleDivisor)))
-                mutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
+                rawMutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
             }
         } else {
             let gCfg = mutCfg.golden
             let gChance = min(gCfg.maxChance, gCfg.baseChance + min(gCfg.scoreScaleCap, curScore / max(1.0, gCfg.scoreScaleDivisor)))
-            mutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
+            rawMutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
         }
 
         let desiredSchoolCount = !chosen.isHazard
@@ -397,6 +400,14 @@ extension OceanGameScene {
             assignedSchoolId = 0
         }
 
+        let anchorMutVariant = GameRules.resolveSchoolMemberMutation(
+            anchorRolledMutation: rawMutVariant,
+            schoolSize: allowedSchoolCount,
+            memberIndex: 0,
+            currentGoldenCountInSchool: 0
+        )
+        var goldenCountInSchool = (anchorMutVariant == .GOLDEN_SWARM) ? 1 : 0
+
         let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey)
         let node = acquirePreyNode(texture: tex)
         let spawnMotionZoom = GameRules.computePreyMotionZoomScaleFromInvZoom(invZoom)
@@ -407,7 +418,7 @@ extension OceanGameScene {
             y: py,
             vx: dir * chosen.baseSpeed,
             vy: Double.random(in: -8.0...8.0),
-            mutation: mutVariant,
+            mutation: anchorMutVariant,
             motionZoom: spawnMotionZoom,
             schoolId: assignedSchoolId
         )
@@ -428,6 +439,15 @@ extension OceanGameScene {
                 let mateMinY = min(max(25.0, chosen.minDepth), mateMaxY)
                 let mateY = max(mateMinY, min(mateMaxY, py + sin(ringAngle) * ringDist * (isMegaSchool ? 0.92 : 0.72)))
 
+                let mateMutVariant = GameRules.resolveSchoolMemberMutation(
+                    anchorRolledMutation: anchorMutVariant,
+                    schoolSize: allowedSchoolCount,
+                    memberIndex: m,
+                    currentGoldenCountInSchool: goldenCountInSchool
+                )
+                if mateMutVariant == .GOLDEN_SWARM {
+                    goldenCountInSchool += 1
+                }
                 let mateAngle = anchor.roamAngle + Double.random(in: -0.11...0.11)
                 let mateSpeedMult = max(0.58, min(1.52, anchor.speedMultiplier * Double.random(in: 0.92...1.08)))
                 let mateSpeed = chosen.baseSpeed * mateSpeedMult * max(1.0, spawnMotionZoom)
@@ -439,7 +459,7 @@ extension OceanGameScene {
                     y: mateY,
                     vx: cos(mateAngle) * mateSpeed,
                     vy: sin(mateAngle) * mateSpeed,
-                    mutation: mutVariant,
+                    mutation: mateMutVariant,
                     motionZoom: spawnMotionZoom,
                     schoolId: assignedSchoolId
                 )
@@ -812,7 +832,9 @@ extension OceanGameScene {
                 p.reactiveIntent = kinStep.intent
 
                 if p.schoolId > 0 && !inJawSuctionZone, let sEntry = schoolStatsPool[p.schoolId], sEntry.count > 1 {
-                    let minSep = max(18.0, renderedPreyRadius * 1.9)
+                    let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
+                    let minSep = max(spawnerCfg.flockingSeparationMinRadiusPx, renderedPreyRadius * spawnerCfg.flockingSeparationRadiusMult)
+                    let maxSepNeighbors = spawnerCfg.flockingSeparationMaxNeighbors
                     var sepDx = 0.0
                     var sepDy = 0.0
                     var sepChecked = 0
@@ -826,7 +848,7 @@ extension OceanGameScene {
                                 sepDx += (sdx / sd) * push
                                 sepDy += (sdy / sd) * push
                                 sepChecked += 1
-                                if sepChecked >= 10 { break }
+                                if sepChecked >= maxSepNeighbors { break }
                             }
                         }
                     }
@@ -1015,6 +1037,8 @@ extension OceanGameScene {
                         invulnTimer = 0.8
                         cameraShakeTrauma = 1.0
                         p.attackCooldownTimer = 1.35
+                        p.nemesisState = .DISENGAGING
+                        nemesisCooldownTimer = DomainConfigs.economyPredation.nemesisPursuit.baseCooldownSec
                         spawnFloatingText(
                             x: sharkX,
                             y: sharkY - 30.0 * max(1.0, stats.worldScale * 0.5),
@@ -1024,6 +1048,7 @@ extension OceanGameScene {
                         )
                         HapticFeedbackManager.shared.playHeavy(minInterval: 0.05)
                         if vm.save.soundEnabled {
+                            OceanAudioEngine.shared.playNemesisRoar()
                             OceanAudioEngine.shared.playHit()
                         }
                         vm.flushTelemetryImmediate(timestamp: currentTime)
@@ -1267,12 +1292,15 @@ extension OceanGameScene {
                 : (p.mutation == .ABYSS_BEHEMOTH
                     ? UIColor(red: 192/255, green: 132/255, blue: 252/255, alpha: 1.0)
                     : UIColor(red: 74/255, green: 222/255, blue: 128/255, alpha: 1.0)))
+        let scoreMergeKey = (p.isNemesis || isArmorCrush || p.mutation != .NONE) ? "" : "DEVOUR_SCORE"
         spawnFloatingText(
             x: p.x,
             y: p.y - 14.0 * max(1.0, stats.worldScale * 0.5),
             text: devourLabel,
             color: textColor,
-            fontSize: (isArmorCrush || vm.comboCount >= 5) ? 15 : 13
+            fontSize: (isArmorCrush || vm.comboCount >= 5) ? 15 : 13,
+            mergeKey: scoreMergeKey,
+            mergeAmount: scoreMergeKey.isEmpty ? 0 : settlement.scoreGain
         )
 
         var frenzyTriggeredThisKill = 0

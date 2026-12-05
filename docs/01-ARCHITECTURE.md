@@ -7,7 +7,7 @@
 - **Web**：React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + `motion`（仅弹窗/边缘 HUD 入场）+ 原生 HTML5 Canvas 2D + Web Audio API。
 - **配置真源**：[`shared/configs/*.json`](../shared/configs/) 7 域 JSON（Web TS、`tsconfig.json` `resolveJsonModule`、iOS `DomainConfigs.swift`、经济模拟器共用），外加 `shared/game_data.json` 跨端契约。
 - **iOS 原生**：独立 Swift 5.9 + SpriteKit/Metal + SwiftUI 工程（`ios-native/HungrySharkEvolution/`：27 App Swift + 1 XCTest + 337 资源）。
-- **测试**：`npx tsx --test src/game/rules.test.ts`（58 项）、`GameRulesTests.swift`（11 项 XCTest）。
+- **测试**：`npx tsx --test src/game/rules.test.ts`（61 项）、`GameRulesTests.swift`（11 项 XCTest）。
 
 ## 2. 目录结构
 

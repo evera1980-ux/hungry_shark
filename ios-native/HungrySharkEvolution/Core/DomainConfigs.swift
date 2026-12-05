@@ -198,8 +198,31 @@ public struct SpawnerRulesConfig: Decodable, Sendable {
     public let clusterMaxMates: Int
     public let maxSchoolSpawnSize: Int
     public let maxActiveSchools: Int
+    public let maxActiveMegaSchools: Int
     public let megaSchoolThreshold: Int
     public let megaSchoolCooldownSec: Double
+    public let normalSchoolSlotWeight: Int
+    public let megaSchoolSlotWeight: Int
+    public let baitBallMaxBodyLengthCm: Double
+    public let baitBallMaxTier: Int
+    public let predatorPackMaxCount: Int
+    public let allowBehemothInSchool: Bool
+    public let schoolMateGoldenMutationProb: Double
+    public let maxGoldenMatesPerSchool: Int
+    public let flockingSeparationMaxNeighbors: Int
+    public let flockingSeparationRadiusMult: Double
+    public let flockingSeparationMinRadiusPx: Double
+    public let flockingAlignRateNormal: Double
+    public let flockingAlignRateMega: Double
+    public let flockingAlignRateFleeing: Double
+    public let flockingCohesionRateNormal: Double
+    public let flockingCohesionRateMega: Double
+    public let flockingCohesionRateFleeing: Double
+    public let flockingSwirlRate: Double
+    public let flockingSeparationStrength: Double
+    public let flockingMinSpeedRatio: Double
+    public let flockingMaxSpeedRatioNormal: Double
+    public let flockingMaxSpeedRatioFleeing: Double
     public let maxTotalEntities: Int
     public let infiniteScaleEarlySec: Double
     public let infiniteScaleEarlyRate: Double
@@ -324,6 +347,9 @@ public struct PickupsEconomyConfig: Decodable, Sendable {
     public let maxCoinsPerPredation: Int
     public let coinScorePerUnit: Int
     public let geneScorePerUnit: Int
+    public let coalesceRadiusWorldPx: Double
+    public let coalescePoolOccupancyRatio: Double
+    public let floatTextMergeWindowSec: Double
 }
 
 public struct HuntingHeatTierEntryConfig: Decodable, Sendable {

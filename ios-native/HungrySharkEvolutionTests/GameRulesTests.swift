@@ -1015,5 +1015,12 @@ final class GameRulesTests: XCTestCase {
         XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 50000, activeSchoolCount: 0, activeMegaSchoolCount: 1, megaSchoolCooldownTimer: 0.0))
         XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 50000, activeSchoolCount: 0, activeMegaSchoolCount: 0, megaSchoolCooldownTimer: 5.0))
         XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 4, activeSchoolCount: rules.maxActiveSchools, activeMegaSchoolCount: 0, megaSchoolCooldownTimer: 0.0))
+
+        // Config-driven school member mutation sanitization
+        XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .ABYSS_BEHEMOTH, schoolSize: 1, memberIndex: 0, currentGoldenCountInSchool: 0, rng: { 0.99 }), .ABYSS_BEHEMOTH)
+        XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .ABYSS_BEHEMOTH, schoolSize: 30, memberIndex: 0, currentGoldenCountInSchool: 0, rng: { 0.99 }), .NONE)
+        XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .NONE, schoolSize: 30, memberIndex: 1, currentGoldenCountInSchool: 1, rng: { 0.001 }), .GOLDEN_SWARM)
+        XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .NONE, schoolSize: 30, memberIndex: 2, currentGoldenCountInSchool: rules.maxGoldenMatesPerSchool, rng: { 0.0001 }), .NONE)
     }
 }
+

@@ -337,7 +337,8 @@ extension OceanGameScene {
 
     func recyclePickupNode(_ node: SKSpriteNode) {
         node.isHidden = true
-        if pickupNodePool.count < 48 {
+        let maxPooled = DomainConfigs.economyPredation.pickups.maxPooledPickups
+        if pickupNodePool.count < maxPooled {
             pickupNodePool.append(node)
         } else {
             node.removeFromParent()
@@ -495,6 +496,74 @@ extension OceanGameScene {
         }
     }
 
+    private func spawnOrCoalescePickup(
+        isGene: Bool,
+        value: Int,
+        texture: SKTexture?,
+        size: CGSize,
+        x: Double,
+        y: Double,
+        vx: Double,
+        vy: Double
+    ) {
+        let pickupCfg = DomainConfigs.economyPredation.pickups
+        let occupancyRatio = Double(activePickups.count) / Double(max(1, pickupCfg.maxPooledPickups))
+        let coalesceRadius = occupancyRatio >= pickupCfg.coalescePoolOccupancyRatio
+            ? pickupCfg.coalesceRadiusWorldPx * 2.2
+            : pickupCfg.coalesceRadiusWorldPx
+        let coalesceRadiusSq = coalesceRadius * coalesceRadius
+
+        var bestIdx = -1
+        var bestDistSq = coalesceRadiusSq
+        for (i, item) in activePickups.enumerated() where !item.isCollected && item.isGene == isGene {
+            let dx = x - item.x
+            let dy = y - item.y
+            let dSq = dx * dx + dy * dy
+            if dSq <= bestDistSq {
+                bestDistSq = dSq
+                bestIdx = i
+            }
+        }
+        if bestIdx >= 0 {
+            let existing = activePickups[bestIdx]
+            let mergedVal = existing.value + value
+            let mergedNode = existing.node
+            activePickups[bestIdx] = ActivePickup(
+                isGene: isGene,
+                value: mergedVal,
+                node: mergedNode,
+                x: existing.x,
+                y: existing.y,
+                vx: existing.vx,
+                vy: existing.vy
+            )
+            return
+        }
+
+        if activePickups.count >= pickupCfg.maxPooledPickups {
+            // Prefer evicting an older COIN pickup so high-value GENE drops are never overwritten by bait-ball coins
+            if let coinIdx = activePickups.firstIndex(where: { !$0.isGene }) {
+                let evicted = activePickups.remove(at: coinIdx)
+                recyclePickupNode(evicted.node)
+            } else {
+                let evicted = activePickups.removeFirst()
+                recyclePickupNode(evicted.node)
+            }
+        }
+        let node = acquirePickupNode(texture: texture, size: size)
+        activePickups.append(
+            ActivePickup(
+                isGene: isGene,
+                value: value,
+                node: node,
+                x: x,
+                y: y,
+                vx: vx,
+                vy: vy
+            )
+        )
+    }
+
     func spawnDevourPickups(x: Double, y: Double, coinGain: Int, geneGain: Int) {
         let pickupCfg = DomainConfigs.economyPredation.pickups
         let coinTex = SpriteAtlasManager.shared.uiIconTexture(for: "UI_ICON_COIN")
@@ -503,46 +572,34 @@ extension OceanGameScene {
             let coinCount = min(maxSplit, max(1, (coinGain + maxSplit - 1) / maxSplit))
             let baseCoinVal = max(1, coinGain / coinCount)
             for i in 0..<coinCount {
-                if activePickups.count >= pickupCfg.maxPooledPickups {
-                    let evicted = activePickups.removeFirst()
-                    recyclePickupNode(evicted.node)
-                }
                 let val = (i == coinCount - 1) ? max(1, coinGain - baseCoinVal * (coinCount - 1)) : baseCoinVal
-                let node = acquirePickupNode(texture: coinTex, size: CGSize(width: 22, height: 22))
                 let ang = Double.random(in: 0...(Double.pi * 2))
                 let spd = Double.random(in: 75...165)
-                activePickups.append(
-                    ActivePickup(
-                        isGene: false,
-                        value: val,
-                        node: node,
-                        x: x + cos(ang) * 10.0,
-                        y: y + sin(ang) * 10.0,
-                        vx: cos(ang) * spd,
-                        vy: sin(ang) * spd - 35.0
-                    )
+                spawnOrCoalescePickup(
+                    isGene: false,
+                    value: val,
+                    texture: coinTex,
+                    size: CGSize(width: 22, height: 22),
+                    x: x + cos(ang) * 10.0,
+                    y: y + sin(ang) * 10.0,
+                    vx: cos(ang) * spd,
+                    vy: sin(ang) * spd - 35.0
                 )
             }
         }
 
         if geneGain > 0 {
-            if activePickups.count >= pickupCfg.maxPooledPickups {
-                let evicted = activePickups.removeFirst()
-                recyclePickupNode(evicted.node)
-            }
             let geneTex = SpriteAtlasManager.shared.uiIconTexture(for: "UI_ICON_GENE")
-            let node = acquirePickupNode(texture: geneTex, size: CGSize(width: 24, height: 24))
             let ang = Double.random(in: 0...(Double.pi * 2))
-            activePickups.append(
-                ActivePickup(
-                    isGene: true,
-                    value: geneGain,
-                    node: node,
-                    x: x,
-                    y: y,
-                    vx: cos(ang) * 120.0,
-                    vy: sin(ang) * 120.0 - 45.0
-                )
+            spawnOrCoalescePickup(
+                isGene: true,
+                value: geneGain,
+                texture: geneTex,
+                size: CGSize(width: 24, height: 24),
+                x: x,
+                y: y,
+                vx: cos(ang) * 120.0,
+                vy: sin(ang) * 120.0 - 45.0
             )
         }
     }
@@ -566,9 +623,10 @@ extension OceanGameScene {
             text.contains("🪙") ? "UI_ICON_COIN" : (text.contains("🧬") ? "UI_ICON_GENE" : nil)
         )
 
-        // Coalesce rapid consecutive coin/gene pickup or score floating texts within 0.28s into a single pop-up!
-        if !mergeKey.isEmpty && mergeAmount > 0 {
-            for ft in activeFloatTexts.reversed() where ft.kindKey == mergeKey && ft.life > (ft.maxLife - 0.28) {
+        // Coalesce rapid consecutive coin/gene pickup or score floating texts within floatTextMergeWindowSec into a single pop-up!
+        let mergeWindow = DomainConfigs.economyPredation.pickups.floatTextMergeWindowSec
+        if !mergeKey.isEmpty && mergeAmount > 0 && mergeWindow > 0 {
+            for ft in activeFloatTexts.reversed() where ft.kindKey == mergeKey && ft.life > (ft.maxLife - mergeWindow) {
                 ft.mergedValue += mergeAmount
                 let mergedStr = "+\(ft.mergedValue)"
                 ft.node.text = mergedStr
