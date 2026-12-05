@@ -1021,6 +1021,17 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .ABYSS_BEHEMOTH, schoolSize: 30, memberIndex: 0, currentGoldenCountInSchool: 0, rng: { 0.99 }), .NONE)
         XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .NONE, schoolSize: 30, memberIndex: 1, currentGoldenCountInSchool: 1, rng: { 0.001 }), .GOLDEN_SWARM)
         XCTAssertEqual(GameRules.resolveSchoolMemberMutation(anchorRolledMutation: .NONE, schoolSize: 30, memberIndex: 2, currentGoldenCountInSchool: rules.maxGoldenMatesPerSchool, rng: { 0.0001 }), .NONE)
+
+        // Pooled prey node must stay hidden & off-screen upon acquire/recycle until stepAndRenderPreys assigns current-frame screen coordinates
+        let scene = OceanGameScene(size: CGSize(width: 844, height: 390))
+        let node1 = scene.acquirePreyNode(texture: nil)
+        XCTAssertTrue(node1.isHidden, "Newly acquired prey node must remain hidden until positioned in render pass")
+        node1.position = CGPoint(x: 422, y: 195)
+        node1.isHidden = false
+        scene.recyclePreyNode(node1)
+        let node2 = scene.acquirePreyNode(texture: nil)
+        XCTAssertTrue(node2.isHidden, "Recycled prey node must remain hidden on re-acquire so it never flashes at previous death position")
+        XCTAssertEqual(node2.position.x, -9999, accuracy: 0.1)
     }
 }
 

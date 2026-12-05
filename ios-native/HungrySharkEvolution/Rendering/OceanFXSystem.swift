@@ -290,7 +290,6 @@ extension OceanGameScene {
         if let popped = particleNodePool.popLast() {
             node = popped
             node.texture = tex
-            node.isHidden = false
         } else {
             node = SKSpriteNode(texture: tex)
         }
@@ -301,6 +300,8 @@ extension OceanGameScene {
         node.color = color
         node.colorBlendFactor = 1.0
         node.zPosition = zPos
+        node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         if node.parent == nil {
             fxContainer.addChild(node)
         }
@@ -309,6 +310,7 @@ extension OceanGameScene {
 
     func recycleParticleNode(_ node: SKSpriteNode) {
         node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         if particleNodePool.count < 96 {
             particleNodePool.append(node)
         } else {
@@ -321,7 +323,6 @@ extension OceanGameScene {
         if let popped = pickupNodePool.popLast() {
             node = popped
             node.texture = texture
-            node.isHidden = false
         } else {
             node = SKSpriteNode(texture: texture)
         }
@@ -329,6 +330,8 @@ extension OceanGameScene {
         node.setScale(1.0)
         node.alpha = 1.0
         node.zPosition = 24
+        node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         if node.parent == nil {
             fxContainer.addChild(node)
         }
@@ -337,6 +340,7 @@ extension OceanGameScene {
 
     func recyclePickupNode(_ node: SKSpriteNode) {
         node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         let maxPooled = DomainConfigs.economyPredation.pickups.maxPooledPickups
         if pickupNodePool.count < maxPooled {
             pickupNodePool.append(node)
@@ -349,7 +353,6 @@ extension OceanGameScene {
         let lbl: SKLabelNode
         if let popped = floatTextNodePool.popLast() {
             lbl = popped
-            lbl.isHidden = false
         } else {
             lbl = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             lbl.verticalAlignmentMode = .center
@@ -358,6 +361,8 @@ extension OceanGameScene {
         }
         lbl.setScale(1.0)
         lbl.alpha = 1.0
+        lbl.isHidden = true
+        lbl.position = CGPoint(x: -9999, y: -9999)
         if lbl.parent == nil {
             fxContainer.addChild(lbl)
         }
@@ -366,6 +371,7 @@ extension OceanGameScene {
 
     func recycleFloatTextNode(_ node: SKLabelNode) {
         node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         if let iconChild = node.childNode(withName: "float_icon") {
             iconChild.isHidden = true
         }
@@ -715,6 +721,9 @@ extension OceanGameScene {
             let sx = viewW * 0.5 + (pt.x - cameraX) * zoom
             let sy = viewH * 0.5 - (pt.y - cameraY) * zoom
             pt.node.position = CGPoint(x: sx, y: sy)
+            if pt.node.isHidden {
+                pt.node.isHidden = false
+            }
             pIdx -= 1
         }
 
@@ -794,6 +803,9 @@ extension OceanGameScene {
             pk.node.alpha = pk.life <= pickupCfg.blinkStartRemainingSec
                 ? CGFloat(0.28 + 0.72 * abs(sin(pk.life * 14.0)))
                 : 1.0
+            if pk.node.isHidden {
+                pk.node.isHidden = false
+            }
             kIdx -= 1
         }
 
@@ -816,6 +828,9 @@ extension OceanGameScene {
             ft.node.position = CGPoint(x: sx, y: sy)
             ft.node.setScale(CGFloat(max(0.5, popScale)))
             ft.node.alpha = CGFloat(min(1.0, ft.life / (ft.maxLife * 0.42)))
+            if ft.node.isHidden {
+                ft.node.isHidden = false
+            }
             fIdx -= 1
         }
     }

@@ -97,11 +97,14 @@ extension OceanGameScene {
             node.texture = texture
             node.warpGeometry = nil
             node.colorBlendFactor = 0.0
-            node.isHidden = false
         } else {
             node = SKSpriteNode(texture: texture)
             node.zPosition = 12
         }
+        // Keep hidden & off-screen until stepAndRenderPreys computes current-frame screenX/screenY,
+        // preventing recycled devoured nodes from flashing for 1 frame at their previous death position on the shark.
+        node.isHidden = true
+        node.position = CGPoint(x: -9999, y: -9999)
         if node.parent == nil {
             worldContainer.addChild(node)
         }
@@ -111,6 +114,7 @@ extension OceanGameScene {
     func recyclePreyNode(_ node: SKSpriteNode) {
         node.isHidden = true
         node.warpGeometry = nil
+        node.position = CGPoint(x: -9999, y: -9999)
         let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
         let maxPoolCap = max(spawnerCfg.maxTotalEntities, maxActivePreys + spawnerCfg.maxSchoolSpawnSize)
         if preyNodePool.count < maxPoolCap {
@@ -665,7 +669,6 @@ extension OceanGameScene {
                (dist > cullDist || camDx > cullHalfW || camDy > cullHalfH || p.offScreenTimer > 10.5) {
                 recyclePreyNode(p.node)
                 activePreys.remove(at: idx)
-                spawnOnePrey()
                 idx -= 1
                 continue
             }
@@ -1160,6 +1163,9 @@ extension OceanGameScene {
             p.node.xScale = CGFloat(facingSign)
             p.node.yScale = 1.0
             p.node.zRotation = CGFloat(-p.visualPitch * facingSign)
+            if p.node.isHidden {
+                p.node.isHidden = false
+            }
 
             if p.isNemesis && p.nemesisState != .DISENGAGING {
                 if isLethalNemesisNow {
