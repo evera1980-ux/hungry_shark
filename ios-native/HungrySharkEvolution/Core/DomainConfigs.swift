@@ -196,6 +196,11 @@ public struct SpawnerRulesConfig: Decodable, Sendable {
     public let clusterTriggerBaseProb: Double
     public let clusterMaxTier: Int
     public let clusterMaxMates: Int
+    public let maxSchoolSpawnSize: Int
+    public let maxActiveSchools: Int
+    public let megaSchoolThreshold: Int
+    public let megaSchoolCooldownSec: Double
+    public let maxTotalEntities: Int
     public let infiniteScaleEarlySec: Double
     public let infiniteScaleEarlyRate: Double
     public let infiniteScaleLateRate: Double

@@ -228,6 +228,7 @@ export interface SharkSimState {
   };
   preyList: PreyEntity[];
   nextPreyUid: number;
+  schoolStatsPool?: Map<number, { count: number; sumX: number; sumY: number; sumVx: number; sumVy: number }>;
   particles: PooledParticle[];
   particleCursor: number;
   pickups: PooledPickup[];

@@ -130,6 +130,33 @@ extension OceanGameScene {
         preySpawnTimer = Double.random(in: 0.35...0.88)
     }
 
+    private func computeEcoSlotStats() -> (ecoSlots: Int, activeSchoolCount: Int, activeMegaSchoolCount: Int) {
+        ecoSlotSchoolCounts.removeAll(keepingCapacity: true)
+        var solitaryCount = 0
+        for p in activePreys {
+            if p.isNemesis && p.nemesisState != .DISENGAGING { continue }
+            if p.schoolId <= 0 {
+                solitaryCount += 1
+            } else {
+                ecoSlotSchoolCounts[p.schoolId, default: 0] += 1
+            }
+        }
+        var activeSchoolCount = 0
+        var activeMegaSchoolCount = 0
+        var schoolSlotWeight = 0
+        let megaThresh = DomainConfigs.preyEcology.spawnerRules.megaSchoolThreshold
+        for count in ecoSlotSchoolCounts.values {
+            activeSchoolCount += 1
+            if count >= megaThresh {
+                activeMegaSchoolCount += 1
+                schoolSlotWeight += 6
+            } else {
+                schoolSlotWeight += 2
+            }
+        }
+        return (solitaryCount + schoolSlotWeight, activeSchoolCount, activeMegaSchoolCount)
+    }
+
     func syncPreyPopulation(dt: Double) {
         // Periodic defensive orphan check: remove any prey whose sprite node was detached from worldContainer
         activePreys.removeAll { prey in
@@ -140,22 +167,32 @@ extension OceanGameScene {
             return false
         }
 
-        guard activePreys.count < maxActivePreys else { return }
+        if megaSchoolCooldownTimer > 0.0 {
+            megaSchoolCooldownTimer = max(0.0, megaSchoolCooldownTimer - dt)
+        }
+        let spawnerCfg = DomainConfigs.preyEcology.spawnerRules
+        let hardEntityCap = max(spawnerCfg.maxTotalEntities, maxActivePreys + spawnerCfg.maxSchoolSpawnSize)
+        var slotStats = computeEcoSlotStats()
+        guard slotStats.ecoSlots < maxActivePreys && activePreys.count < hardEntityCap else { return }
         preySpawnTimer -= dt
         // Consume accumulated timer smoothly (mirrors Web while-loop replenishment & speeds up recovery when population drops low)
         var spawnsThisTick = 0
-        let lowPop = activePreys.count < (maxActivePreys / 2)
-        let maxSpawnsPerFrame = lowPop ? 3 : 2
-        while preySpawnTimer <= 0 && activePreys.count < maxActivePreys && spawnsThisTick < maxSpawnsPerFrame {
+        let lowPop = slotStats.ecoSlots < (maxActivePreys / 2)
+        let maxSpawnsPerFrame = 1
+        while preySpawnTimer <= 0 &&
+              slotStats.ecoSlots < maxActivePreys &&
+              activePreys.count < hardEntityCap &&
+              spawnsThisTick < maxSpawnsPerFrame {
             spawnsThisTick += 1
             let didSpawn = spawnOnePrey()
             let nextInterval = lowPop
-                ? Double.random(in: 0.16...0.36)
-                : Double.random(in: 0.35...0.88)
+                ? Double.random(in: 0.28...0.52)
+                : Double.random(in: 0.45...0.95)
             preySpawnTimer += nextInterval
             if !didSpawn {
                 break
             }
+            slotStats = computeEcoSlotStats()
         }
         if preySpawnTimer < -1.0 {
             preySpawnTimer = 0.18
@@ -185,7 +222,7 @@ extension OceanGameScene {
         } else {
             spawnOnLeft = Bool.random()
         }
-        let edgeOffset = Double.random(in: 80.0...220.0) * invZoom
+        let edgeOffset = Double.random(in: 80.0...280.0) * invZoom
         let px = spawnOnLeft ? (cameraX - halfViewW - edgeOffset) : (cameraX + halfViewW + edgeOffset)
         // 80% swim inward toward the camera viewport so off-screen spawns don't immediately swim away into the cull boundary
         let inwardDir: Double = spawnOnLeft ? 1.0 : -1.0
@@ -246,6 +283,21 @@ extension OceanGameScene {
 
         if candidates.isEmpty {
             return false
+        }
+
+        let slotStatsNow = computeEcoSlotStats()
+        let quotaCandidates = candidates.filter {
+            GameRules.canSpawnSchoolCandidate(
+                schoolingGroupSize: $0.schoolingGroupSize,
+                activeSchoolCount: slotStatsNow.activeSchoolCount,
+                activeMegaSchoolCount: slotStatsNow.activeMegaSchoolCount,
+                megaSchoolCooldownTimer: megaSchoolCooldownTimer,
+                bodyLengthCm: $0.bodyLengthCm,
+                tier: $0.tier
+            )
+        }
+        if !quotaCandidates.isEmpty {
+            candidates = quotaCandidates
         }
 
         var targetTier: Double = 2.0
@@ -325,22 +377,87 @@ extension OceanGameScene {
             mutVariant = Double.random(in: 0..<1) < gChance ? .GOLDEN_SWARM : .NONE
         }
 
+        let desiredSchoolCount = !chosen.isHazard
+            ? GameRules.getEffectiveSchoolSpawnCount(
+                schoolingGroupSize: chosen.schoolingGroupSize,
+                bodyLengthCm: chosen.bodyLengthCm,
+                tier: chosen.tier
+            )
+            : 1
+        let hardEntityCap = max(spawnerCfg.maxTotalEntities, maxActivePreys + spawnerCfg.maxSchoolSpawnSize)
+        let allowedSchoolCount = max(1, min(desiredSchoolCount, max(1, hardEntityCap - activePreys.count)))
+        if allowedSchoolCount >= spawnerCfg.megaSchoolThreshold {
+            megaSchoolCooldownTimer = spawnerCfg.megaSchoolCooldownSec
+        }
+        let assignedSchoolId: Int
+        if allowedSchoolIdNeeded(allowedSchoolCount) {
+            assignedSchoolId = nextSchoolId
+            nextSchoolId += 1
+        } else {
+            assignedSchoolId = 0
+        }
+
         let tex = SpriteAtlasManager.shared.preyTexture(for: chosen.spriteKey)
         let node = acquirePreyNode(texture: tex)
         let spawnMotionZoom = GameRules.computePreyMotionZoomScaleFromInvZoom(invZoom)
-        activePreys.append(
-            ActivePrey(
-                config: chosen,
-                node: node,
-                x: px,
-                y: py,
-                vx: dir * chosen.baseSpeed,
-                vy: Double.random(in: -8.0...8.0),
-                mutation: mutVariant,
-                motionZoom: spawnMotionZoom
-            )
+        let anchor = ActivePrey(
+            config: chosen,
+            node: node,
+            x: px,
+            y: py,
+            vx: dir * chosen.baseSpeed,
+            vy: Double.random(in: -8.0...8.0),
+            mutation: mutVariant,
+            motionZoom: spawnMotionZoom,
+            schoolId: assignedSchoolId
         )
+        activePreys.append(anchor)
+
+        if allowedSchoolCount > 1 {
+            let isMegaSchool = allowedSchoolCount >= spawnerCfg.megaSchoolThreshold
+            let spacingBase = max(isMegaSchool ? 13.0 : 24.0, chosen.radius * (isMegaSchool ? 1.25 : 2.1)) * invZoom
+            let shallowCap = sharkY <= 430.0 ? 515.0 : chosen.maxDepth
+            for m in 1..<allowedSchoolCount {
+                let ringAngle = Double(m) * 2.399963 + Double.random(in: 0...0.35)
+                let ringDist = isMegaSchool
+                    ? spacingBase * (0.45 + sqrt(Double(m)) * 0.52)
+                    : spacingBase * (0.65 + sqrt(Double(m)) * 0.62)
+                let mateX = px + cos(ringAngle) * ringDist * (isMegaSchool ? 1.05 : 1.25)
+                let mateFloorY = GameRules.getFloorDepthAt(worldX: mateX)
+                let mateMaxY = min(chosen.maxDepth, min(shallowCap, mateFloorY - chosen.radius - 30.0))
+                let mateMinY = min(max(25.0, chosen.minDepth), mateMaxY)
+                let mateY = max(mateMinY, min(mateMaxY, py + sin(ringAngle) * ringDist * (isMegaSchool ? 0.92 : 0.72)))
+
+                let mateAngle = anchor.roamAngle + Double.random(in: -0.11...0.11)
+                let mateSpeedMult = max(0.58, min(1.52, anchor.speedMultiplier * Double.random(in: 0.92...1.08)))
+                let mateSpeed = chosen.baseSpeed * mateSpeedMult * max(1.0, spawnMotionZoom)
+                let mateNode = acquirePreyNode(texture: tex)
+                let mate = ActivePrey(
+                    config: chosen,
+                    node: mateNode,
+                    x: mateX,
+                    y: mateY,
+                    vx: cos(mateAngle) * mateSpeed,
+                    vy: sin(mateAngle) * mateSpeed,
+                    mutation: mutVariant,
+                    motionZoom: spawnMotionZoom,
+                    schoolId: assignedSchoolId
+                )
+                mate.roamAngle = mateAngle
+                mate.speedMultiplier = mateSpeedMult
+                mate.vx = cos(mateAngle) * mateSpeed
+                mate.vy = sin(mateAngle) * mateSpeed
+                mate.visualFacingDir = mate.vx >= 0 ? 1.0 : -1.0
+                mate.visualPitch = max(-0.36, min(0.36, sin(mateAngle) * 0.32))
+                mate.evadeJukeSign = m % 2 == 0 ? 1.0 : -1.0
+                activePreys.append(mate)
+            }
+        }
         return true
+    }
+
+    private func allowedSchoolIdNeeded(_ count: Int) -> Bool {
+        return count > 1
     }
 
     private func spawnNemesisOffScreen(
@@ -487,6 +604,18 @@ extension OceanGameScene {
                     vm: vm
                 )
             }
+        }
+
+        // Aggregate per-school centroid & average velocity once per frame (Zero-GC)
+        schoolStatsPool.removeAll(keepingCapacity: true)
+        for sp in activePreys where sp.schoolId > 0 && !sp.isNemesis {
+            var entry = schoolStatsPool[sp.schoolId] ?? SchoolStats()
+            entry.count += 1
+            entry.sumX += sp.x
+            entry.sumY += sp.y
+            entry.sumVx += sp.vx
+            entry.sumVy += sp.vy
+            schoolStatsPool[sp.schoolId] = entry
         }
 
         var idx = activePreys.count - 1
@@ -681,6 +810,48 @@ extension OceanGameScene {
                 p.attackCooldownTimer = kinStep.attackCooldownTimer
                 p.evadeBurstTimer = kinStep.evadeBurstTimer
                 p.reactiveIntent = kinStep.intent
+
+                if p.schoolId > 0 && !inJawSuctionZone, let sEntry = schoolStatsPool[p.schoolId], sEntry.count > 1 {
+                    let minSep = max(18.0, renderedPreyRadius * 1.9)
+                    var sepDx = 0.0
+                    var sepDy = 0.0
+                    var sepChecked = 0
+                    for (j, other) in activePreys.enumerated() where j != idx && other.schoolId == p.schoolId {
+                        let sdx = p.x - other.x
+                        let sdy = p.y - other.y
+                        if abs(sdx) < minSep && abs(sdy) < minSep {
+                            let sd = hypot(sdx, sdy)
+                            if sd > 0.001 && sd < minSep {
+                                let push = (minSep - sd) / minSep
+                                sepDx += (sdx / sd) * push
+                                sepDy += (sdy / sd) * push
+                                sepChecked += 1
+                                if sepChecked >= 10 { break }
+                            }
+                        }
+                    }
+                    let flock = GameRules.computeSchoolFlockingVelocity(
+                        dt: dt,
+                        preyX: p.x,
+                        preyY: p.y,
+                        preyVx: p.vx,
+                        preyVy: p.vy,
+                        centroidX: sEntry.sumX / Double(sEntry.count),
+                        centroidY: sEntry.sumY / Double(sEntry.count),
+                        avgVx: sEntry.sumVx / Double(sEntry.count),
+                        avgVy: sEntry.sumVy / Double(sEntry.count),
+                        memberCount: sEntry.count,
+                        sepDx: sepDx,
+                        sepDy: sepDy,
+                        bodyRadius: renderedPreyRadius,
+                        baseSpeed: worldPreySpeed,
+                        motionZoom: senseZoom,
+                        isFleeing: kinStep.intent == .EVADE_DODGE
+                    )
+                    p.vx = flock.vx
+                    p.vy = flock.vy
+                    p.roamAngle = flock.roamAngle
+                }
             }
             let smoothedOrient = GameRules.computeSmoothedPreyVisualOrientation(
                 curFacingDir: p.visualFacingDir,

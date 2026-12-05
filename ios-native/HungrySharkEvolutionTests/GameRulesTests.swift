@@ -977,4 +977,43 @@ final class GameRulesTests: XCTestCase {
             XCTAssertEqual(mut.schoolingGroupSize, src.schoolingGroupSize)
         }
     }
+
+    func testSchoolingSpawnCountAndFlockingSteering() {
+        XCTAssertEqual(GameRules.getEffectiveSchoolSpawnCount(schoolingGroupSize: 0), 1)
+        XCTAssertEqual(GameRules.getEffectiveSchoolSpawnCount(schoolingGroupSize: 6), 6)
+        XCTAssertEqual(
+            GameRules.getEffectiveSchoolSpawnCount(schoolingGroupSize: 50000, bodyLengthCm: 15.0, tier: 1),
+            DomainConfigs.preyEcology.spawnerRules.maxSchoolSpawnSize
+        )
+        XCTAssertEqual(GameRules.getEffectiveSchoolSpawnCount(schoolingGroupSize: 500, bodyLengthCm: 90.0, tier: 2), 5)
+
+        let flock = GameRules.computeSchoolFlockingVelocity(
+            dt: 1.0 / 60.0,
+            preyX: 500.0,
+            preyY: 400.0,
+            preyVx: 60.0,
+            preyVy: -40.0,
+            centroidX: 650.0,
+            centroidY: 480.0,
+            avgVx: 100.0,
+            avgVy: 0.0,
+            memberCount: 30,
+            sepDx: 0.0,
+            sepDy: 0.0,
+            bodyRadius: 18.0,
+            baseSpeed: 100.0,
+            motionZoom: 1.0,
+            isFleeing: false
+        )
+        XCTAssertGreaterThan(flock.vx, 60.0)
+        XCTAssertGreaterThan(flock.vy, -40.0)
+
+        // Slot-based school concurrency quota checks
+        let rules = DomainConfigs.preyEcology.spawnerRules
+        XCTAssertTrue(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 0, activeSchoolCount: 99, activeMegaSchoolCount: 99, megaSchoolCooldownTimer: 99.0))
+        XCTAssertTrue(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 50000, activeSchoolCount: 0, activeMegaSchoolCount: 0, megaSchoolCooldownTimer: 0.0))
+        XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 50000, activeSchoolCount: 0, activeMegaSchoolCount: 1, megaSchoolCooldownTimer: 0.0))
+        XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 50000, activeSchoolCount: 0, activeMegaSchoolCount: 0, megaSchoolCooldownTimer: 5.0))
+        XCTAssertFalse(GameRules.canSpawnSchoolCandidate(schoolingGroupSize: 4, activeSchoolCount: rules.maxActiveSchools, activeMegaSchoolCount: 0, megaSchoolCooldownTimer: 0.0))
+    }
 }

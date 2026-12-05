@@ -602,6 +602,7 @@ export interface PreyEntity {
   reactiveIntent?: PreyReactiveIntent;
   visualFacingDir?: number;
   visualPitch?: number;
+  schoolId?: number;
 }
 
 /**

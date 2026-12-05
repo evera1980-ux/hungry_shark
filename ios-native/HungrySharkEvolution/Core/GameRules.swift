@@ -2302,6 +2302,129 @@ public enum GameRules {
         return (cos(nextAngle) * nextSpeed, sin(nextAngle) * nextSpeed, nextAngle)
     }
 
+    public static func getEffectiveSchoolSpawnCount(
+        schoolingGroupSize: Int,
+        bodyLengthCm: Double = 20.0,
+        tier: Int = 1
+    ) -> Int {
+        guard schoolingGroupSize > 0 else { return 1 }
+        let maxAllowed = DomainConfigs.preyEcology.spawnerRules.maxSchoolSpawnSize
+        if bodyLengthCm > 45.0 || tier > 4 {
+            return max(1, min(schoolingGroupSize, min(5, maxAllowed)))
+        }
+        return max(1, min(schoolingGroupSize, maxAllowed))
+    }
+
+    public static func canSpawnSchoolCandidate(
+        schoolingGroupSize: Int,
+        activeSchoolCount: Int,
+        activeMegaSchoolCount: Int,
+        megaSchoolCooldownTimer: Double,
+        bodyLengthCm: Double = 20.0,
+        tier: Int = 1
+    ) -> Bool {
+        let count = getEffectiveSchoolSpawnCount(
+            schoolingGroupSize: schoolingGroupSize,
+            bodyLengthCm: bodyLengthCm,
+            tier: tier
+        )
+        if count <= 1 { return true }
+        let rules = DomainConfigs.preyEcology.spawnerRules
+        if activeSchoolCount >= rules.maxActiveSchools { return false }
+        if count >= rules.megaSchoolThreshold {
+            return activeMegaSchoolCount < 1 && megaSchoolCooldownTimer <= 0.0
+        }
+        return true
+    }
+
+    public struct SchoolFlockingResult: Sendable {
+        public let vx: Double
+        public let vy: Double
+        public let roamAngle: Double
+    }
+
+    /// Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation).
+    public static func computeSchoolFlockingVelocity(
+        dt: Double,
+        preyX: Double,
+        preyY: Double,
+        preyVx: Double,
+        preyVy: Double,
+        centroidX: Double,
+        centroidY: Double,
+        avgVx: Double,
+        avgVy: Double,
+        memberCount: Int,
+        sepDx: Double,
+        sepDy: Double,
+        bodyRadius: Double,
+        baseSpeed: Double,
+        motionZoom: Double,
+        isFleeing: Bool
+    ) -> SchoolFlockingResult {
+        let clampedDt = max(0.001, min(0.05, dt))
+        if memberCount <= 1 {
+            return SchoolFlockingResult(
+                vx: preyVx,
+                vy: preyVy,
+                roamAngle: atan2(preyVy, abs(preyVx) > 0.001 ? preyVx : 1.0)
+            )
+        }
+
+        var vx = preyVx
+        var vy = preyVy
+
+        let isMegaSchool = memberCount >= DomainConfigs.preyEcology.spawnerRules.megaSchoolThreshold
+        let alignRate = min(1.0, clampedDt * (isFleeing ? 2.1 : (isMegaSchool ? 1.8 : 3.2)))
+        vx += (avgVx - vx) * alignRate
+        vy += (avgVy - vy) * alignRate
+
+        let dxCenter = centroidX - preyX
+        let dyCenter = centroidY - preyY
+        let distCenter = hypot(dxCenter, dyCenter)
+        let idealSpread = isMegaSchool
+            ? max(28.0, bodyRadius * 1.35 * sqrt(Double(memberCount)))
+            : max(24.0, bodyRadius * 2.1 * (1.0 + sqrt(Double(memberCount)) * 0.28))
+        let scaledBaseSpeed = max(18.0, baseSpeed * max(1.0, motionZoom))
+        if distCenter > idealSpread && distCenter > 0.001 {
+            let excessRatio = min(2.2, (distCenter - idealSpread) / idealSpread)
+            let cohStrength = scaledBaseSpeed * (isFleeing ? 0.55 : (isMegaSchool ? 1.35 : 0.95)) * excessRatio * clampedDt * 2.6
+            vx += (dxCenter / distCenter) * cohStrength
+            vy += (dyCenter / distCenter) * cohStrength
+        }
+
+        if isMegaSchool && !isFleeing && distCenter > 6.0 {
+            let invD = 1.0 / distCenter
+            let tangX = -dyCenter * invD
+            let tangY = dxCenter * invD
+            let swirlWeight = min(1.0, clampedDt * 2.2) * scaledBaseSpeed * 0.42
+            vx += tangX * swirlWeight
+            vy += tangY * swirlWeight
+        }
+
+        if sepDx != 0.0 || sepDy != 0.0 {
+            let sepStrength = scaledBaseSpeed * 1.45 * clampedDt * 3.0
+            vx += sepDx * sepStrength
+            vy += sepDy * sepStrength
+        }
+
+        let speed = hypot(vx, vy)
+        let minSpd = scaledBaseSpeed * 0.62
+        let maxSpd = scaledBaseSpeed * (isFleeing ? 1.82 : 1.38)
+        if speed > 0.001 {
+            let clamped = max(minSpd, min(maxSpd, speed))
+            let scale = clamped / speed
+            vx *= scale
+            vy *= scale
+        }
+
+        return SchoolFlockingResult(
+            vx: vx,
+            vy: vy,
+            roamAngle: atan2(vy, abs(vx) > 0.001 ? vx : 1.0)
+        )
+    }
+
     public static func computeSmoothedPreyVisualOrientation(
         curFacingDir: Double,
         curPitch: Double,

@@ -90,6 +90,7 @@ public final class OceanGameScene: SKScene {
         var nemesisOffScreenTimer: Double = 0.0
         var nemesisHasEnteredScreen: Bool = false
         var nemesisBulletTimeTriggered: Bool = false
+        var schoolId: Int = 0
 
         init(
             config: PreyTierConfig,
@@ -99,7 +100,8 @@ public final class OceanGameScene: SKScene {
             vx: Double,
             vy: Double,
             mutation: PreyMutationVariant,
-            motionZoom: Double = 1.0
+            motionZoom: Double = 1.0,
+            schoolId: Int = 0
         ) {
             self.config = config
             self.node = node
@@ -121,6 +123,7 @@ public final class OceanGameScene: SKScene {
             self.roamTurnTimer = kin.roamTurnTimer
             self.burstCadenceFreq = kin.burstCadenceFreq
             self.evadeJukeSign = kin.evadeJukeSign
+            self.schoolId = schoolId
         }
     }
 
@@ -240,7 +243,19 @@ public final class OceanGameScene: SKScene {
     var activeParticles: [ActiveParticle] = []
     var activePickups: [ActivePickup] = []
     var activeFloatTexts: [ActiveFloatText] = []
+    struct SchoolStats {
+        var count: Int = 0
+        var sumX: Double = 0.0
+        var sumY: Double = 0.0
+        var sumVx: Double = 0.0
+        var sumVy: Double = 0.0
+    }
+
     var preySpawnTimer: Double = 0.0
+    var nextSchoolId: Int = 1
+    var megaSchoolCooldownTimer: Double = 0.0
+    var ecoSlotSchoolCounts: [Int: Int] = [:]
+    var schoolStatsPool: [Int: SchoolStats] = [:]
     var nemesisThreatHeat: Double = 0.0
     var nemesisSameLayerDwellSec: Double = 0.0
     var nemesisCurrentLayerIndex: Int = 0
@@ -355,6 +370,10 @@ public final class OceanGameScene: SKScene {
         nemesisCurrentLayerIndex = 0
         nemesisCooldownTimer = 0.0
         nemesisBulletTimeTimer = 0.0
+        nextSchoolId = 1
+        megaSchoolCooldownTimer = 0.0
+        ecoSlotSchoolCounts.removeAll(keepingCapacity: true)
+        schoolStatsPool.removeAll(keepingCapacity: true)
 
         let initDepthM = Int(GameRules.worldYToMeterDepth(sharkY).rounded())
         vm.depthMeters = initDepthM
@@ -426,6 +445,10 @@ public final class OceanGameScene: SKScene {
                 invulnTimer = max(invulnTimer, DomainConfigs.adsAndMonetization.placements.REVIVE.invulnDurationSec)
                 vm.pendingSkillInvulnSec = 0.0
                 nemesisBulletTimeTimer = 0.0
+        nextSchoolId = 1
+        megaSchoolCooldownTimer = 0.0
+        ecoSlotSchoolCounts.removeAll(keepingCapacity: true)
+        schoolStatsPool.removeAll(keepingCapacity: true)
                 nemesisThreatHeat = 0.0
                 for prey in activePreys where prey.isNemesis {
                     prey.nemesisState = .DISENGAGING

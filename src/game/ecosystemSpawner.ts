@@ -10,7 +10,9 @@ import economyPredationJson from '../../shared/configs/economy_predation_config.
 import { PreyEntity } from './canvasRenderer';
 import {
   CAMERA_ZOOM_MIN,
+  canSpawnSchoolCandidate,
   computePreyMotionZoomScaleFromInvZoom,
+  getEffectiveSchoolSpawnCount,
   rollIndividualPreyKinematics,
 } from './rules';
 import { infiniteWorldManager } from './infiniteWorldManager';
@@ -58,6 +60,9 @@ export class EcosystemSpawner {
    */
   private pool: PreyEntity[] = [];
   private nextUid: number = 1;
+  private nextSchoolId: number = 1;
+  private megaSchoolCooldownTimer: number = 0;
+  private ecoSlotSchoolCounts = new Map<number, number>();
 
   /**
    * 聚集式生态群落锚点 (Poisson Disk Sampling + Cluster)：
@@ -90,6 +95,7 @@ export class EcosystemSpawner {
   public reset(activePreys?: PreyEntity[]): void {
     this.gameTime = 0;
     this.spawnTimer = 0;
+    this.megaSchoolCooldownTimer = 0;
     this.schoolClusterAnchor = null;
     if (activePreys) {
       while (activePreys.length > 0) {
@@ -204,7 +210,8 @@ export class EcosystemSpawner {
         customDistanceRange,
         currentScore,
         currentSharkLengthM,
-        viewportBounds
+        viewportBounds,
+        targetCount
       );
       if (!spawned) {
         break;
@@ -218,6 +225,42 @@ export class EcosystemSpawner {
    * 2. 清理距离玩家过远（distance > spawnRadius * 1.5）的鱼并回收到对象池
    * 3. 实时裁剪或补齐同屏鱼群数量至 maxActivePreys
    */
+  private computeEcoSlotStats(activePreys: PreyEntity[]): {
+    ecoSlots: number;
+    activeSchoolCount: number;
+    activeMegaSchoolCount: number;
+  } {
+    this.ecoSlotSchoolCounts.clear();
+    let solitaryCount = 0;
+    for (let i = 0; i < activePreys.length; i++) {
+      const p = activePreys[i];
+      if (p.isNemesis && p.nemesisState !== 'DISENGAGING') continue;
+      const sid = p.schoolId ?? 0;
+      if (sid <= 0) {
+        solitaryCount += 1;
+      } else {
+        this.ecoSlotSchoolCounts.set(sid, (this.ecoSlotSchoolCounts.get(sid) ?? 0) + 1);
+      }
+    }
+    let activeSchoolCount = 0;
+    let activeMegaSchoolCount = 0;
+    let schoolSlotWeight = 0;
+    for (const count of this.ecoSlotSchoolCounts.values()) {
+      activeSchoolCount += 1;
+      if (count >= PREY_SPAWNER_RULES.megaSchoolThreshold) {
+        activeMegaSchoolCount += 1;
+        schoolSlotWeight += 6;
+      } else {
+        schoolSlotWeight += 2;
+      }
+    }
+    return {
+      ecoSlots: solitaryCount + schoolSlotWeight,
+      activeSchoolCount,
+      activeMegaSchoolCount,
+    };
+  }
+
   public update(
     deltaTime: number,
     activePreys: PreyEntity[],
@@ -228,7 +271,11 @@ export class EcosystemSpawner {
     currentSharkLengthM?: number,
     viewportBounds?: ViewportSpawnBounds
   ): void {
-    this.gameTime += Math.max(0, deltaTime);
+    const dt = Math.max(0, deltaTime);
+    this.gameTime += dt;
+    if (this.megaSchoolCooldownTimer > 0) {
+      this.megaSchoolCooldownTimer = Math.max(0, this.megaSchoolCooldownTimer - dt);
+    }
 
     // 1. 清理距离玩家过远的鱼并回收重置：
     // 在真相机变焦（如 45m 巨鲨 zoom = 0.22，视口半宽 ~2900px）下，回收半径必须同步大于真实视口对角线半长，杜绝刚在屏幕外刷出就被立即误杀！
@@ -253,23 +300,44 @@ export class EcosystemSpawner {
       }
     }
 
-    // 2. 维持同屏鱼群数量：平滑随机刷新（彻底杜绝一波一波出）
-    if (activePreys.length > this.maxActivePreys) {
-      this.syncPreyCountImmediate(
-        activePreys,
-        sharkX,
-        sharkY,
-        rng,
-        currentScore,
-        undefined,
-        currentSharkLengthM,
-        viewportBounds
-      );
-    } else if (activePreys.length < this.maxActivePreys) {
+    // 2. 生态槽位（按群计费，1 整群鱼只占 1 个槽位）与实体安全上限平衡控制
+    const hardEntityCap = Math.max(
+      PREY_SPAWNER_RULES.maxTotalEntities,
+      this.maxActivePreys + PREY_SPAWNER_RULES.maxSchoolSpawnSize
+    );
+    let slotStats = this.computeEcoSlotStats(activePreys);
+    if (slotStats.ecoSlots > this.maxActivePreys || activePreys.length > hardEntityCap) {
+      while (slotStats.ecoSlots > this.maxActivePreys || activePreys.length > hardEntityCap) {
+        let farthestIdx = -1;
+        let maxDistSq = -1;
+        for (let i = 0; i < activePreys.length; i++) {
+          const p = activePreys[i];
+          if (p.isNemesis && p.nemesisState !== 'DISENGAGING') {
+            continue;
+          }
+          const dx = infiniteWorldManager.getShortestDeltaX(sharkX, p.x);
+          const dy = p.y - sharkY;
+          const dSq = dx * dx + dy * dy;
+          if (dSq > maxDistSq) {
+            maxDistSq = dSq;
+            farthestIdx = i;
+          }
+        }
+        if (farthestIdx < 0) break;
+        const [removed] = activePreys.splice(farthestIdx, 1);
+        if (removed) {
+          this.pool.push(removed);
+        }
+        slotStats = this.computeEcoSlotStats(activePreys);
+      }
+    } else if (slotStats.ecoSlots < this.maxActivePreys && activePreys.length < hardEntityCap) {
       this.spawnTimer -= deltaTime;
-      // 每次 update 消耗累积的 spawnTimer，平滑自然补充猎物
-      while (this.spawnTimer <= 0 && activePreys.length < this.maxActivePreys) {
-        this.spawnPreyOffScreen(
+      while (
+        this.spawnTimer <= 0 &&
+        slotStats.ecoSlots < this.maxActivePreys &&
+        activePreys.length < hardEntityCap
+      ) {
+        const spawned = this.spawnPreyOffScreen(
           activePreys,
           sharkX,
           sharkY,
@@ -279,10 +347,11 @@ export class EcosystemSpawner {
           currentSharkLengthM,
           viewportBounds
         );
-        // 随机下一次刷新间隔，平滑自然吐出单条或小群，告别集中波次刷怪
         this.spawnTimer +=
           PREY_SPAWNER_RULES.spawnIntervalMinSec +
           rng() * PREY_SPAWNER_RULES.spawnIntervalRangeSec;
+        if (!spawned) break;
+        slotStats = this.computeEcoSlotStats(activePreys);
       }
     }
   }
@@ -299,7 +368,8 @@ export class EcosystemSpawner {
     customDistanceRange?: [number, number],
     currentScore: number = 0,
     currentSharkLengthM?: number,
-    viewportBounds?: ViewportSpawnBounds
+    viewportBounds?: ViewportSpawnBounds,
+    maxTotalOverride?: number
   ): PreyEntity | null {
     const scaleMultiplier = this.getScaleMultiplier();
     const spawnInvZoom =
@@ -412,8 +482,8 @@ export class EcosystemSpawner {
         spawnOnLeft = rng() < 0.5;
       }
 
-      // 将屏幕外侧刷怪边距换算为真世界距离，确保无论 zoom=1.0 还是 zoom=0.22 均恒定落在屏外 80~220 屏幕像素处
-      const spawnMarginX = (80 + rng() * 140) / effZoom;
+      // 将屏幕外侧刷怪边距换算为真世界距离，分散刷在屏外 80~280 屏幕像素处
+      const spawnMarginX = (80 + rng() * 200) / effZoom;
       const rawX = spawnOnLeft ? camX - halfW - spawnMarginX : camX + halfW + spawnMarginX;
       spawnX = infiniteWorldManager.wrapEntityX(rawX);
 
@@ -439,8 +509,15 @@ export class EcosystemSpawner {
       spawnY = Math.min(maxShallowSpawnY, spawnY);
     }
 
+    const slotStatsBeforeSpawn = this.computeEcoSlotStats(activePreys);
     // 根据猎物实际生成的目标水深 spawnY 严格匹配对应生态层的鱼种，并将生成坐标钳制在该物种真实栖息水深内
-    const chosenTier = this.pickPreyConfigForDepth(spawnY, rng, currentSharkLengthM);
+    const chosenTier = this.pickPreyConfigForDepth(
+      spawnY,
+      rng,
+      currentSharkLengthM,
+      slotStatsBeforeSpawn.activeSchoolCount,
+      slotStatsBeforeSpawn.activeMegaSchoolCount
+    );
     if (!chosenTier) {
       return null;
     }
@@ -485,56 +562,27 @@ export class EcosystemSpawner {
     const vx = Math.cos(headingAngle) * initialSpeed;
     const vy = Math.sin(headingAngle) * initialSpeed;
 
-    // 结合宏观区域场 (`BiomeManager.evaluateMacroZone`) 的聚集度与 Poisson Disk Sampling 生成成簇群落伴游鱼
-    const macroEval = proceduralOceanWorld.biomeManager.evaluateMacroZone(
-      spawnX,
-      spawnY
-    );
-    const clusterTriggerProb = 0.28 * (0.75 + macroEval.schoolClusterProbability * 0.45);
-    if (
-      chosenTier.tier <= 6 &&
-      !chosenTier.isHazard &&
-      rng() < clusterTriggerProb
-    ) {
-      const clusterSpacingScale = Math.max(
-        1,
-        1 / Math.sqrt(Math.max(0.14, viewportBounds?.renderZoom ?? 1.0))
+    const desiredSchoolCount =
+      !chosenTier.isHazard && !customDistanceRange
+        ? getEffectiveSchoolSpawnCount(
+            chosenTier.schoolingGroupSize ?? 0,
+            chosenTier.bodyLengthCm,
+            chosenTier.tier
+          )
+        : 1;
+    const hardEntityCap =
+      maxTotalOverride ??
+      Math.max(
+        PREY_SPAWNER_RULES.maxTotalEntities,
+        this.maxActivePreys + PREY_SPAWNER_RULES.maxSchoolSpawnSize
       );
-      const poissonSamples =
-        proceduralOceanWorld.ecologyGenerator.samplePoissonDiskInCluster(
-          {
-            id: `prey_cluster_${this.nextUid}`,
-            center: { x: spawnX, y: spawnY },
-            radius: 92 * clusterSpacingScale,
-            type: 'coral_reef',
-            density: 0.75,
-            seed: Math.floor(rng() * 0x7fffffff) + this.nextUid,
-            biome: macroEval.primaryBiome,
-            preferredPreyArchetype: 'REEF_SWARM',
-          },
-          56 * clusterSpacingScale,
-          2
-        );
-      this.schoolClusterAnchor = {
-        config: chosenTier,
-        x: spawnX,
-        y: spawnY,
-        vx,
-        vy,
-        angle: headingAngle,
-        remainingMates: 2,
-        poissonPoints: poissonSamples.map((pt, idx) => ({
-          x: infiniteWorldManager.wrapEntityX(
-            moveDir > 0
-              ? spawnX - (50 + idx * 45 + (rng() - 0.5) * 30) * clusterSpacingScale
-              : spawnX + (50 + idx * 45 + (rng() - 0.5) * 30) * clusterSpacingScale
-          ),
-          y: Math.max(
-            chosenTier.minDepth,
-            Math.min(chosenTier.maxDepth, spawnY + (rng() - 0.5) * 44 * clusterSpacingScale)
-          ),
-        })),
-      };
+    const allowedSchoolCount = Math.max(
+      1,
+      Math.min(desiredSchoolCount, Math.max(1, hardEntityCap - activePreys.length))
+    );
+    const assignedSchoolId = allowedSchoolCount > 1 ? this.nextSchoolId++ : 0;
+    if (allowedSchoolCount >= PREY_SPAWNER_RULES.megaSchoolThreshold && !maxTotalOverride) {
+      this.megaSchoolCooldownTimer = PREY_SPAWNER_RULES.megaSchoolCooldownSec;
     }
 
     const entity = this.pool.pop() ?? ({} as PreyEntity);
@@ -573,8 +621,77 @@ export class EcosystemSpawner {
     entity.reactiveIntent = 'ROAM';
     entity.visualFacingDir = vx >= 0 ? 1 : -1;
     entity.visualPitch = Math.max(-0.36, Math.min(0.36, Math.sin(headingAngle) * 0.32));
+    entity.schoolId = assignedSchoolId;
 
     activePreys.push(entity);
+
+    // Spawn remaining schoolmates in a cohesive formation around the anchor fish
+    if (allowedSchoolCount > 1) {
+      const isMegaSchool = allowedSchoolCount >= PREY_SPAWNER_RULES.megaSchoolThreshold;
+      const spacingBase =
+        Math.max(isMegaSchool ? 13 : 24, chosenTier.radius * (isMegaSchool ? 1.25 : 2.1)) *
+        spawnInvZoom;
+      const shallowMateCap = sharkY <= 430 ? 515 : chosenTier.maxDepth;
+      for (let m = 1; m < allowedSchoolCount; m++) {
+        const ringAngle = m * 2.399963 + rng() * 0.35; // golden-angle spiral distribution
+        const ringDist = isMegaSchool
+          ? spacingBase * (0.45 + Math.sqrt(m) * 0.52)
+          : spacingBase * (0.65 + Math.sqrt(m) * 0.62);
+        const offsetX = Math.cos(ringAngle) * ringDist * (isMegaSchool ? 1.05 : 1.25);
+        const offsetY = Math.sin(ringAngle) * ringDist * (isMegaSchool ? 0.92 : 0.72);
+        const mateX = infiniteWorldManager.wrapEntityX(spawnX + offsetX);
+        const mateFloorY = getFloorDepthAt(mateX);
+        const mateMaxY = Math.min(
+          chosenTier.maxDepth,
+          shallowMateCap,
+          mateFloorY - chosenTier.radius - 30
+        );
+        const mateMinY = Math.min(Math.max(25, chosenTier.minDepth), mateMaxY);
+        const mateY = Math.max(mateMinY, Math.min(mateMaxY, spawnY + offsetY));
+
+        const mateAngle = headingAngle + (rng() - 0.5) * 0.22;
+        const mateSpeedMult = Math.max(
+          0.58,
+          Math.min(1.52, kinematics.speedMultiplier * (0.92 + rng() * 0.16))
+        );
+        const mateSpeed = chosenTier.baseSpeed * mateSpeedMult * speedBoost * spawnMotionZoom;
+        const mate = this.pool.pop() ?? ({} as PreyEntity);
+        mate.uid = this.nextUid++;
+        mate.config = chosenTier;
+        mate.x = mateX;
+        mate.y = mateY;
+        mate.vx = Math.cos(mateAngle) * mateSpeed;
+        mate.vy = Math.sin(mateAngle) * mateSpeed;
+        mate.angle = mateAngle;
+        mate.phase = rng() * Math.PI * 2;
+        mate.telegraphTimer = 0;
+        mate.isInflated = false;
+        mate.scaleMultiplier = scaleMultiplier;
+        mate.mutationVariant = mutationVariant;
+        mate.armorHp = armorHits;
+        mate.devoured = false;
+        mate.isNemesis = false;
+        mate.nemesisState = 'NONE';
+        mate.nemesisEffectiveTier = undefined;
+        mate.nemesisPursuitTimer = 0;
+        mate.nemesisOffScreenTimer = 0;
+        mate.nemesisHasEnteredScreen = false;
+        mate.nemesisBulletTimeTriggered = false;
+        mate.speedMultiplier = mateSpeedMult;
+        mate.roamAngle = mateAngle;
+        mate.roamTurnTimer = kinematics.roamTurnTimer + rng() * 0.8;
+        mate.burstCadenceFreq = kinematics.burstCadenceFreq;
+        mate.evadeJukeSign = m % 2 === 0 ? 1 : -1;
+        mate.attackCooldownTimer = 0;
+        mate.evadeBurstTimer = 0;
+        mate.reactiveIntent = 'ROAM';
+        mate.visualFacingDir = mate.vx >= 0 ? 1 : -1;
+        mate.visualPitch = Math.max(-0.36, Math.min(0.36, Math.sin(mateAngle) * 0.32));
+        mate.schoolId = assignedSchoolId;
+        activePreys.push(mate);
+      }
+    }
+
     return entity;
   }
 
@@ -785,7 +902,9 @@ export class EcosystemSpawner {
   private pickPreyConfigForDepth(
     targetDepthY: number,
     rng: () => number,
-    currentSharkLengthM?: number
+    currentSharkLengthM?: number,
+    activeSchoolCount: number = 0,
+    activeMegaSchoolCount: number = 0
   ): PreyTierConfig | null {
     // 100% 仅使用 134 种独立 @3x 真实海洋生物（剔除旧图集猎物与水雷）
     const allPreys = GAME_CONFIG.preyTiers.filter(
@@ -832,12 +951,25 @@ export class EcosystemSpawner {
       typeof currentSharkLengthM === 'number' && currentSharkLengthM > 0
         ? currentSharkLengthM * PREY_SPAWNER_RULES.minPreyLengthRatio
         : 0;
-    const activePool =
+    const lengthFilteredPool =
       minPreyLengthCm > 0
         ? baseActivePool.filter(
             (p) => (p.bodyLengthCm ?? p.radius * 2.5) >= minPreyLengthCm
           )
         : baseActivePool;
+
+    const schoolQuotaPool = lengthFilteredPool.filter((p) =>
+      canSpawnSchoolCandidate(
+        p.schoolingGroupSize ?? 0,
+        activeSchoolCount,
+        activeMegaSchoolCount,
+        this.megaSchoolCooldownTimer,
+        p.bodyLengthCm,
+        p.tier
+      )
+    );
+    const activePool =
+      schoolQuotaPool.length > 0 ? schoolQuotaPool : lengthFilteredPool;
 
     if (activePool.length === 0) {
       return null;

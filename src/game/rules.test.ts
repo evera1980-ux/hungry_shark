@@ -15,7 +15,7 @@ import {
 } from './adManager';
 import { BGM_THEME_META, resolveActiveBgmTheme } from './audio';
 import { GAME_CONFIG } from './config';
-import { PREY_140_RECORDS, getTierForPreyBodyLengthCm } from './preyDatabase140';
+import { PREY_140_RECORDS, PREY_SPAWNER_RULES, getTierForPreyBodyLengthCm } from './preyDatabase140';
 import type { SharkMetaSaveData } from './sharkEvolutionConfig';
 import {
   CAMERA_ZOOM_MIN,
@@ -23,6 +23,7 @@ import {
   ECONOMY_PREDATION_CONFIG,
   WORLD_CONFIG,
   buildPredationRewardPlan,
+  canSpawnSchoolCandidate,
   collectPickupEntity,
   computeTrueCameraZoom,
   computeEvolvedSharkStats,
@@ -30,9 +31,11 @@ import {
   computeNemesisTargetTierForDepth,
   computeNemesisThreatHeatStep,
   computePreyMotionZoomScaleFromInvZoom,
+  computeSchoolFlockingVelocity,
   computeSmoothedPreyVisualOrientation,
   consumeGoldOverdriveActivation,
   getEffectivePreyTier,
+  getEffectiveSchoolSpawnCount,
   getEffectiveSharkBiteTierAgainstPrey,
   getGoldOverdriveAvailability,
   getOceanDepthLayerIndex,
@@ -290,8 +293,15 @@ test('EcosystemSpawner maintains default maxActivePreys=20, recycles distant pre
   // Move one prey far outside spawnRadius * 1.5 (e.g. y = 4000, distance = 3500 > 2475)
   activePreys[0].y = 4000;
   spawner.update(5, activePreys, 0, 500, () => 0.25);
-  // Still 20 active preys after culling and respawning off-screen with new scaleMultiplier = 1.30
-  assert.equal(activePreys.length, 20);
+  // At least 20 active preys (and within maxActivePreys + maxSchoolSpawnSize) after culling and school-based respawning
+  assert.ok(
+    activePreys.length >= 20 &&
+      activePreys.length <=
+        Math.max(
+          PREY_SPAWNER_RULES.maxTotalEntities,
+          spawner.maxActivePreys + PREY_SPAWNER_RULES.maxSchoolSpawnSize
+        )
+  );
   assert.equal(spawner.getScaleMultiplier(), 1.3);
   assert.equal(activePreys[activePreys.length - 1].scaleMultiplier, 1.3);
 });
@@ -5845,6 +5855,229 @@ test('Prey Ecology: schoolingGroupSize & standard i18n descriptions (100 mutants
       `Mutant ${mutId} schoolingGroupSize must match source ${srcId}`
     );
   }
+});
+
+test('Schooling Spawn + Boids-lite Flocking + 30-Fish 600-Frame Performance Benchmark', () => {
+  assert.equal(getEffectiveSchoolSpawnCount(0), 1);
+  assert.equal(getEffectiveSchoolSpawnCount(4), 4);
+  assert.equal(getEffectiveSchoolSpawnCount(50000, 15, 1), PREY_SPAWNER_RULES.maxSchoolSpawnSize);
+  assert.equal(getEffectiveSchoolSpawnCount(500, 90, 2), 5);
+
+  // Build 30 schooling sardines + 20 solitary background fish (50 total)
+  const sardine = GAME_CONFIG.preyTiers.find((p) => p.id === 'PREY-044')!;
+  const grouper = GAME_CONFIG.preyTiers.find((p) => p.id === 'PREY-020')!;
+  assert.ok(sardine && grouper);
+
+  const simPreys: PreyEntity[] = [];
+  for (let i = 0; i < 30; i++) {
+    const ang = 0.25 + ((i % 5) - 2) * 0.04;
+    const spd = sardine.baseSpeed;
+    simPreys.push({
+      uid: i + 1,
+      config: sardine,
+      x: 1200 + (i % 6) * 28,
+      y: 220 + Math.floor(i / 6) * 26,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      angle: ang,
+      phase: i * 0.3,
+      telegraphTimer: 0,
+      isInflated: false,
+      schoolId: 1,
+      speedMultiplier: 1.0,
+      roamAngle: ang,
+      roamTurnTimer: 2.0,
+      burstCadenceFreq: 0.9,
+      evadeJukeSign: i % 2 === 0 ? 1 : -1,
+      reactiveIntent: 'ROAM',
+    });
+  }
+  for (let i = 0; i < 20; i++) {
+    simPreys.push({
+      uid: 100 + i,
+      config: grouper,
+      x: 400 + i * 90,
+      y: 300 + (i % 4) * 40,
+      vx: 30,
+      vy: 0,
+      angle: 0,
+      phase: i * 0.2,
+      telegraphTimer: 0,
+      isInflated: false,
+      schoolId: 0,
+      speedMultiplier: 1.0,
+      roamAngle: 0,
+      roamTurnTimer: 2.0,
+      burstCadenceFreq: 0.8,
+      evadeJukeSign: 1,
+      reactiveIntent: 'ROAM',
+    });
+  }
+
+  let seed = 42;
+  const detRng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const statsMap = new Map<number, { count: number; sumX: number; sumY: number; sumVx: number; sumVy: number }>();
+
+  const t0 = performance.now();
+  const dt = 1 / 60;
+  for (let frame = 0; frame < 600; frame++) {
+    for (const s of statsMap.values()) {
+      s.count = 0;
+      s.sumX = 0;
+      s.sumY = 0;
+      s.sumVx = 0;
+      s.sumVy = 0;
+    }
+    for (let i = 0; i < simPreys.length; i++) {
+      const sp = simPreys[i];
+      if (!sp.schoolId) continue;
+      let e = statsMap.get(sp.schoolId);
+      if (!e) {
+        e = { count: 0, sumX: 0, sumY: 0, sumVx: 0, sumVy: 0 };
+        statsMap.set(sp.schoolId, e);
+      }
+      e.count += 1;
+      e.sumX += sp.x;
+      e.sumY += sp.y;
+      e.sumVx += sp.vx;
+      e.sumVy += sp.vy;
+    }
+
+    for (let i = 0; i < simPreys.length; i++) {
+      const p = simPreys[i];
+      const kin = stepPreyReactiveKinematics({
+        dt,
+        preyX: p.x,
+        preyY: p.y,
+        preyVx: p.vx,
+        preyVy: p.vy,
+        preyPhase: p.phase,
+        baseSpeed: p.config.baseSpeed,
+        behavior: p.config.behavior,
+        minDepth: p.config.minDepth,
+        maxDepth: p.config.maxDepth,
+        effectivePreyTier: p.config.tier,
+        effectiveSharkBiteTier: 10,
+        sharkX: -2000,
+        sharkY: 220,
+        deltaXToShark: -2000 - p.x,
+        distToShark: Math.hypot(-2000 - p.x, 220 - p.y),
+        invZoom: 1.0,
+        speedMultiplier: p.speedMultiplier,
+        roamAngle: p.roamAngle,
+        roamTurnTimer: p.roamTurnTimer,
+        burstCadenceFreq: p.burstCadenceFreq,
+        evadeJukeSign: p.evadeJukeSign,
+        prevIntent: p.reactiveIntent,
+        rng: detRng,
+      });
+      p.vx = kin.vx;
+      p.vy = kin.vy;
+      p.roamAngle = kin.roamAngle;
+      p.roamTurnTimer = kin.roamTurnTimer;
+      p.reactiveIntent = kin.intent;
+
+      if (p.schoolId && p.schoolId > 0) {
+        const sEntry = statsMap.get(p.schoolId)!;
+        const minSep = Math.max(18, p.config.radius * 1.9);
+        let sepDx = 0;
+        let sepDy = 0;
+        let checked = 0;
+        for (let j = 0; j < simPreys.length && checked < 10; j++) {
+          if (j === i) continue;
+          const o = simPreys[j];
+          if (o.schoolId !== p.schoolId) continue;
+          const sdx = p.x - o.x;
+          const sdy = p.y - o.y;
+          if (Math.abs(sdx) < minSep && Math.abs(sdy) < minSep) {
+            const sd = Math.hypot(sdx, sdy);
+            if (sd > 0.001 && sd < minSep) {
+              const push = (minSep - sd) / minSep;
+              sepDx += (sdx / sd) * push;
+              sepDy += (sdy / sd) * push;
+              checked += 1;
+            }
+          }
+        }
+        const flock = computeSchoolFlockingVelocity({
+          dt,
+          preyX: p.x,
+          preyY: p.y,
+          preyVx: p.vx,
+          preyVy: p.vy,
+          centroidX: sEntry.sumX / sEntry.count,
+          centroidY: sEntry.sumY / sEntry.count,
+          avgVx: sEntry.sumVx / sEntry.count,
+          avgVy: sEntry.sumVy / sEntry.count,
+          memberCount: sEntry.count,
+          sepDx,
+          sepDy,
+          bodyRadius: p.config.radius,
+          baseSpeed: p.config.baseSpeed,
+          motionZoom: 1.0,
+          isFleeing: kin.intent === 'EVADE_DODGE',
+        });
+        p.vx = flock.vx;
+        p.vy = flock.vy;
+        p.roamAngle = flock.roamAngle;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+  }
+  const elapsedMs = performance.now() - t0;
+  const perFrameMs = elapsedMs / 600;
+  console.log(
+    `[PERF] 30-fish school + 20 solitary (50 entities) x 600 frames: total=${elapsedMs.toFixed(2)}ms, avg=${perFrameMs.toFixed(4)}ms/frame`
+  );
+  assert.ok(perFrameMs < 2.0, `Expected < 2.0ms/frame, got ${perFrameMs.toFixed(3)}ms`);
+
+  // Verify school stayed cohesive and aligned
+  const sFinal = statsMap.get(1)!;
+  const cx = sFinal.sumX / sFinal.count;
+  const cy = sFinal.sumY / sFinal.count;
+  let totalDist = 0;
+  for (let i = 0; i < 30; i++) {
+    totalDist += Math.hypot(simPreys[i].x - cx, simPreys[i].y - cy);
+  }
+  const avgRadius = totalDist / 30;
+  assert.ok(avgRadius < 260, `School should stay cohesive (<260px radius), got ${avgRadius.toFixed(1)}px`);
+});
+
+test('Slot-based Eco Spawning & School Concurrency Quota preserves species diversity', () => {
+  assert.equal(canSpawnSchoolCandidate(0, 99, 99, 99), true);
+  assert.equal(canSpawnSchoolCandidate(50000, 0, 0, 0), true);
+  assert.equal(canSpawnSchoolCandidate(50000, 0, 1, 0), false);
+  assert.equal(canSpawnSchoolCandidate(50000, 0, 0, 5), false);
+  assert.equal(
+    canSpawnSchoolCandidate(4, PREY_SPAWNER_RULES.maxActiveSchools, 0, 0),
+    false
+  );
+
+  const spawner = new EcosystemSpawner();
+  const activePreys: PreyEntity[] = [];
+  let seed = 777;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  spawner.update(30, activePreys, 0, 220, rng);
+
+  const schoolIds = new Set(
+    activePreys.filter((p) => (p.schoolId ?? 0) > 0).map((p) => p.schoolId!)
+  );
+  const solitaryCount = activePreys.filter((p) => (p.schoolId ?? 0) <= 0).length;
+  assert.ok(
+    schoolIds.size <= PREY_SPAWNER_RULES.maxActiveSchools,
+    `Active schools (${schoolIds.size}) must not exceed maxActiveSchools (${PREY_SPAWNER_RULES.maxActiveSchools})`
+  );
+  assert.ok(
+    solitaryCount >= 10,
+    `Solitary diversity must be preserved alongside weighted school slots (got ${solitaryCount} solitary entities)`
+  );
 });
 
 

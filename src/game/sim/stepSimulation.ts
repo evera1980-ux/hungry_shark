@@ -8,6 +8,7 @@ import {
   computeHuntingHeatBuff,
   computeNemesisThreatHeatStep,
   computePreyMotionZoomScaleFromInvZoom,
+  computeSchoolFlockingVelocity,
   computeSmoothedPreyVisualOrientation,
   ECONOMY_PREDATION_CONFIG,
   getDepthZone,
@@ -871,6 +872,31 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
         const aiDistScale = Math.max(1, Math.sqrt(worldScale));
         const atlasBonus = getGlobalAtlasBonuses(metaSaveRef.current);
 
+        // Aggregate per-school centroid & average velocity once per frame (Zero-GC)
+        const schoolStatsMap = sim.schoolStatsPool ?? (sim.schoolStatsPool = new Map());
+        for (const s of schoolStatsMap.values()) {
+          s.count = 0;
+          s.sumX = 0;
+          s.sumY = 0;
+          s.sumVx = 0;
+          s.sumVy = 0;
+        }
+        for (let i = 0; i < sim.preyList.length; i++) {
+          const sp = sim.preyList[i];
+          const sid = sp.schoolId ?? 0;
+          if (sid <= 0 || sp.isNemesis) continue;
+          let entry = schoolStatsMap.get(sid);
+          if (!entry) {
+            entry = { count: 0, sumX: 0, sumY: 0, sumVx: 0, sumVy: 0 };
+            schoolStatsMap.set(sid, entry);
+          }
+          entry.count += 1;
+          entry.sumX += sp.x;
+          entry.sumY += sp.y;
+          entry.sumVx += sp.vx;
+          entry.sumVy += sp.vy;
+        }
+
         // Update Prey AI, Jaw Suction Assist & Check Mouth Devour Collision
         for (let i = sim.preyList.length - 1; i >= 0; i--) {
           const prey = sim.preyList[i];
@@ -1079,7 +1105,57 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               prevIntent: prey.reactiveIntent,
               uidSeed,
             });
-            applyPreyKinematicsResult(prey, kinStep, computePreyMotionZoomScaleFromInvZoom(invZoom), simDt);
+            const motionZoom = computePreyMotionZoomScaleFromInvZoom(invZoom);
+            applyPreyKinematicsResult(prey, kinStep, motionZoom, simDt);
+
+            const sid = prey.schoolId ?? 0;
+            if (sid > 0 && !inJawSuctionZone) {
+              const sEntry = schoolStatsMap.get(sid);
+              if (sEntry && sEntry.count > 1) {
+                const minSep = Math.max(18, renderedPreyRadius * 1.9);
+                let sepDx = 0;
+                let sepDy = 0;
+                let sepChecked = 0;
+                for (let j = 0; j < sim.preyList.length && sepChecked < 10; j++) {
+                  if (j === i) continue;
+                  const other = sim.preyList[j];
+                  if (other.schoolId !== sid) continue;
+                  const sdx = prey.x - other.x;
+                  const sdy = prey.y - other.y;
+                  if (Math.abs(sdx) < minSep && Math.abs(sdy) < minSep) {
+                    const sd = Math.hypot(sdx, sdy);
+                    if (sd > 0.001 && sd < minSep) {
+                      const push = (minSep - sd) / minSep;
+                      sepDx += (sdx / sd) * push;
+                      sepDy += (sdy / sd) * push;
+                      sepChecked += 1;
+                    }
+                  }
+                }
+                const flock = computeSchoolFlockingVelocity({
+                  dt: simDt,
+                  preyX: prey.x,
+                  preyY: prey.y,
+                  preyVx: prey.vx,
+                  preyVy: prey.vy,
+                  centroidX: sEntry.sumX / sEntry.count,
+                  centroidY: sEntry.sumY / sEntry.count,
+                  avgVx: sEntry.sumVx / sEntry.count,
+                  avgVy: sEntry.sumVy / sEntry.count,
+                  memberCount: sEntry.count,
+                  sepDx,
+                  sepDy,
+                  bodyRadius: renderedPreyRadius,
+                  baseSpeed: prey.config.baseSpeed * behemothSpeedMult,
+                  motionZoom,
+                  isFleeing: kinStep.intent === 'EVADE_DODGE',
+                });
+                prey.vx = flock.vx;
+                prey.vy = flock.vy;
+                prey.roamAngle = flock.roamAngle;
+                prey.angle = flock.roamAngle;
+              }
+            }
           }
 
           // Advance prey swimming phase dynamically coupled to actual instantaneous speed (normalized against zoom-scaled baseSpeed)

@@ -1,5 +1,6 @@
 import worldAndProgressionJson from '../../shared/configs/world_and_progression_config.json';
 import economyPredationJson from '../../shared/configs/economy_predation_config.json';
+import preyEcologyJson from '../../shared/configs/prey_ecology_config.json';
 import {
   FactionId,
   GAME_CONFIG,
@@ -1866,6 +1867,133 @@ function steerVelocityAlongSmoothArc(
     vx: Math.cos(nextAngle) * nextSpeed,
     vy: Math.sin(nextAngle) * nextSpeed,
     angle: nextAngle,
+  };
+}
+
+export function getEffectiveSchoolSpawnCount(
+  schoolingGroupSize: number,
+  bodyLengthCm: number = 20,
+  tier: number = 1
+): number {
+  const n = Math.floor(schoolingGroupSize);
+  if (!Number.isFinite(n) || n <= 0) return 1;
+  const maxAllowed = preyEcologyJson.spawnerRules.maxSchoolSpawnSize;
+  if (bodyLengthCm > 45 || tier > 4) {
+    return Math.max(1, Math.min(n, 5, maxAllowed));
+  }
+  return Math.max(1, Math.min(n, maxAllowed));
+}
+
+export function canSpawnSchoolCandidate(
+  schoolingGroupSize: number,
+  activeSchoolCount: number,
+  activeMegaSchoolCount: number,
+  megaSchoolCooldownTimer: number,
+  bodyLengthCm: number = 20,
+  tier: number = 1
+): boolean {
+  const count = getEffectiveSchoolSpawnCount(schoolingGroupSize, bodyLengthCm, tier);
+  if (count <= 1) return true;
+  const rules = preyEcologyJson.spawnerRules;
+  if (activeSchoolCount >= rules.maxActiveSchools) return false;
+  if (count >= rules.megaSchoolThreshold) {
+    return activeMegaSchoolCount < 1 && megaSchoolCooldownTimer <= 0;
+  }
+  return true;
+}
+
+export interface SchoolFlockingInput {
+  dt: number;
+  preyX: number;
+  preyY: number;
+  preyVx: number;
+  preyVy: number;
+  centroidX: number;
+  centroidY: number;
+  avgVx: number;
+  avgVy: number;
+  memberCount: number;
+  sepDx: number;
+  sepDy: number;
+  bodyRadius: number;
+  baseSpeed: number;
+  motionZoom: number;
+  isFleeing: boolean;
+}
+
+export interface SchoolFlockingResult {
+  vx: number;
+  vy: number;
+  roamAngle: number;
+}
+
+/**
+ * Zero-GC Boids-lite collective school steering (Alignment + Cohesion + Separation).
+ */
+export function computeSchoolFlockingVelocity(
+  input: SchoolFlockingInput
+): SchoolFlockingResult {
+  const dt = Math.max(0.001, Math.min(0.05, input.dt));
+  if (input.memberCount <= 1) {
+    return {
+      vx: input.preyVx,
+      vy: input.preyVy,
+      roamAngle: Math.atan2(input.preyVy, input.preyVx || 1),
+    };
+  }
+
+  let vx = input.preyVx;
+  let vy = input.preyVy;
+
+  const isMegaSchool = input.memberCount >= preyEcologyJson.spawnerRules.megaSchoolThreshold;
+  const alignRate = Math.min(1, dt * (input.isFleeing ? 2.1 : isMegaSchool ? 1.8 : 3.2));
+  vx += (input.avgVx - vx) * alignRate;
+  vy += (input.avgVy - vy) * alignRate;
+
+  const dxCenter = input.centroidX - input.preyX;
+  const dyCenter = input.centroidY - input.preyY;
+  const distCenter = Math.hypot(dxCenter, dyCenter);
+  const idealSpread = isMegaSchool
+    ? Math.max(28, input.bodyRadius * 1.35 * Math.sqrt(input.memberCount))
+    : Math.max(24, input.bodyRadius * 2.1 * (1 + Math.sqrt(input.memberCount) * 0.28));
+  const scaledBaseSpeed = Math.max(18, input.baseSpeed * Math.max(1, input.motionZoom));
+  if (distCenter > idealSpread && distCenter > 0.001) {
+    const excessRatio = Math.min(2.2, (distCenter - idealSpread) / idealSpread);
+    const cohStrength = scaledBaseSpeed * (input.isFleeing ? 0.55 : isMegaSchool ? 1.35 : 0.95) * excessRatio * dt * 2.6;
+    vx += (dxCenter / distCenter) * cohStrength;
+    vy += (dyCenter / distCenter) * cohStrength;
+  }
+
+  // Swirling Bait-Ball Vortex: tangential orbit around school centroid for mega-schools
+  if (isMegaSchool && !input.isFleeing && distCenter > 6) {
+    const invD = 1 / distCenter;
+    const tangX = -dyCenter * invD;
+    const tangY = dxCenter * invD;
+    const swirlWeight = Math.min(1, dt * 2.2) * scaledBaseSpeed * 0.42;
+    vx += tangX * swirlWeight;
+    vy += tangY * swirlWeight;
+  }
+
+  if (input.sepDx !== 0 || input.sepDy !== 0) {
+    const sepStrength = scaledBaseSpeed * 1.45 * dt * 3.0;
+    vx += input.sepDx * sepStrength;
+    vy += input.sepDy * sepStrength;
+  }
+
+  const speed = Math.hypot(vx, vy);
+  const minSpd = scaledBaseSpeed * 0.62;
+  const maxSpd = scaledBaseSpeed * (input.isFleeing ? 1.82 : 1.38);
+  if (speed > 0.001) {
+    const clamped = Math.max(minSpd, Math.min(maxSpd, speed));
+    const scale = clamped / speed;
+    vx *= scale;
+    vy *= scale;
+  }
+
+  return {
+    vx,
+    vy,
+    roamAngle: Math.atan2(vy, Math.abs(vx) > 0.001 ? vx : 1),
   };
 }
 
