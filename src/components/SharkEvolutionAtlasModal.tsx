@@ -1158,9 +1158,10 @@ export const SharkEvolutionAtlasModal: React.FC<
                               : 'text-[#fda4af]'
                           }
                         >
-                          {`Lv.${inspectedForm.reqMaxInRunLevel}${
-                            unlockCheck.levelMet ? '' : `(${maxLvRecord})`
-                          }`}
+                          {t('evo_gate_run_lv', {
+                            cur: maxLvRecord,
+                            req: inspectedForm.reqMaxInRunLevel,
+                          })}
                         </span>
                         {inspectedForm.reqMaxDepth > 0 && (
                           <>

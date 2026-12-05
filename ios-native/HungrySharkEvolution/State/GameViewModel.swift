@@ -226,9 +226,10 @@ public final class GameViewModel: ObservableObject {
     public func flushPendingSaveMutations(persistToDisk: Bool = true) {
         let hasCurrency = pendingBankedCoinsDelta != 0 || pendingBankedGenesDelta != 0
         let hasDepth = pendingDepthMetersForSave > 0
+        let hasLiveRunLevel = (gameState == "playing" || gameState == "paused") && isEligibleForPermanentProgress && inRunLevel > save.bestInRunLevel
         let hasRetention = hasPendingRetentionDelta
 
-        if hasCurrency || hasDepth || hasRetention {
+        if hasCurrency || hasDepth || hasLiveRunLevel || hasRetention {
             var nextSave = save
             if pendingBankedCoinsDelta != 0 {
                 nextSave.bankedCoins += pendingBankedCoinsDelta
@@ -238,12 +239,12 @@ public final class GameViewModel: ObservableObject {
                 nextSave.bankedGenes += pendingBankedGenesDelta
                 pendingBankedGenesDelta = 0
             }
-            if hasDepth {
+            if hasDepth || hasLiveRunLevel {
                 _ = GameRules.recordPermanentRunProgress(
                     save: &nextSave,
                     runContext: permanentProgressContext,
                     inRunLevel: inRunLevel,
-                    maxDepthMeters: pendingDepthMetersForSave
+                    maxDepthMeters: max(Double(runMaxDepth), pendingDepthMetersForSave)
                 )
                 pendingDepthMetersForSave = 0
             }

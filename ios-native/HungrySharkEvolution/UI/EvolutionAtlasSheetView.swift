@@ -882,8 +882,8 @@ public struct EvolutionAtlasSheetView: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                HStack(spacing: 3) {
+            HStack(spacing: 5) {
+                HStack(spacing: 2.5) {
                     Text(unlockCheck.parentLevelMet ? "✓" : "✕")
                         .font(.system(size: 8.5, weight: .black))
                         .foregroundColor(unlockCheck.parentLevelMet ? Color(hex: "34D399") : .red)
@@ -892,10 +892,20 @@ public struct EvolutionAtlasSheetView: View {
                         fontSize: 8.5, fontWeight: .bold, color: .white
                     )
                 }
+                if unlockCheck.reqMaxInRunLevel > 1 {
+                    Text(vm.t("evo_gate_run_lv", [
+                        "cur": "\(unlockCheck.currentBestInRunLevel)",
+                        "req": "\(unlockCheck.reqMaxInRunLevel)"
+                    ]))
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .foregroundColor(unlockCheck.inRunLevelMet ? Color(hex: "34D399") : .red)
+                    .fixedSize(horizontal: true, vertical: false)
+                }
                 if unlockCheck.reqMaxDepth > 0 {
                     Text("\(Int(unlockCheck.currentMaxDepth))/\(Int(unlockCheck.reqMaxDepth))m")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(unlockCheck.depthMet ? Color(hex: "34D399") : .red)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
