@@ -48,7 +48,12 @@ import {
 } from './game/adManager';
 import { PreyEntity } from './game/canvasRenderer';
 import { SharkEvolutionAtlasModal } from './components/SharkEvolutionAtlasModal';
+import { PreyAtlasModal } from './components/PreyAtlasModal';
 import { MissionsAndAchievementsModal } from './components/MissionsAndAchievementsModal';
+import {
+  getUnlockedPreySpeciesCount,
+  PREY_140_RECORDS,
+} from './game/preyDatabase140';
 import { GoogleRewardedVideoAdOverlay } from './components/GoogleRewardedVideoAdOverlay';
 import { DebugPanelOverlay } from './components/game/DebugPanelOverlay';
 import { TitleScreenOverlay } from './components/game/TitleScreenOverlay';
@@ -127,8 +132,10 @@ export default function App() {
 
   // 48-Shark Evolution Atlas Modal visibility
   const [showAtlasModal, setShowAtlasModal] = useState<boolean>(false);
+  // 234-Species Prey Ecological Atlas Modal visibility
+  const [showPreyAtlasModal, setShowPreyAtlasModal] = useState<boolean>(false);
   const showAtlasModalRef = useRef<boolean>(false);
-  showAtlasModalRef.current = showAtlasModal;
+  showAtlasModalRef.current = showAtlasModal || showPreyAtlasModal;
 
   // Daily Missions & Milestone Achievements Modal visibility
   const [showMissionsModal, setShowMissionsModal] = useState<boolean>(false);
@@ -1743,6 +1750,7 @@ export default function App() {
       if (e.code === 'Escape' && showAtlasModalRef.current) {
         e.preventDefault();
         setShowAtlasModal(false);
+        setShowPreyAtlasModal(false);
         return;
       }
 
@@ -2082,6 +2090,9 @@ export default function App() {
   }, [handleDebugMaxPreysChange, handleDebugPreySizeChange]);
 
   const unlockedTotalCount = metaSave.unlockedSharkIds.length;
+  const unlockedPreyCount = getUnlockedPreySpeciesCount(
+    metaSave.preyEatenCounts
+  );
   const activeHudSharkForm = getSharkFormById(hudState.activeSharkId);
   const nextEvoTargetForm = hudState.nextEvoTargetId
     ? getSharkFormById(hudState.nextEvoTargetId)
@@ -2096,7 +2107,7 @@ export default function App() {
     depthMeters: hudState.depth,
     frenzyTimer: hudState.frenzyTimer,
     isAdPlaying: Boolean(simAd?.active) || adManager.isAdInFlight(),
-    isModalPaused: showAtlasModal || showMissionsModal,
+    isModalPaused: showAtlasModal || showPreyAtlasModal || showMissionsModal,
     muted: isMuted,
   });
   const activeBgmMeta = BGM_THEME_META[activeBgmDecision.theme];
@@ -2155,6 +2166,8 @@ export default function App() {
         t={t}
         gameState={gameState}
         unlockedTotalCount={unlockedTotalCount}
+        unlockedPreyCount={unlockedPreyCount}
+        totalPreyCount={PREY_140_RECORDS.length}
         unclaimedRetentionCount={
           getUnclaimedRetentionBadgeCount(metaSave).totalReady
         }
@@ -2163,6 +2176,7 @@ export default function App() {
         activeBgmMeta={activeBgmMeta}
         onToggleMute={handleToggleMute}
         setShowAtlasModal={setShowAtlasModal}
+        setShowPreyAtlasModal={setShowPreyAtlasModal}
         setShowMissionsModal={setShowMissionsModal}
         startNewRun={startNewRun}
         handleTrialSharkAd={handleTrialSharkAd}
@@ -2176,6 +2190,7 @@ export default function App() {
         gameStateRef={gameStateRef}
         setGameState={setGameState}
         setShowAtlasModal={setShowAtlasModal}
+        setShowPreyAtlasModal={setShowPreyAtlasModal}
         setShowMissionsModal={setShowMissionsModal}
         showDebugPanel={showDebugPanel}
         setShowDebugPanel={setShowDebugPanel}
@@ -2234,9 +2249,26 @@ export default function App() {
             onUpgradeShark={handleUpgradeSharkForm}
             onUnlockShark={handleUnlockAndSelectSharkForm}
             onSupplyDropAd={handleSupplyDropAd}
+            onSwitchToPreyAtlas={() => {
+              setShowAtlasModal(false);
+              setShowPreyAtlasModal(true);
+            }}
           />
         );
       })()}
+
+      {/* 3A. 234-Species Prey Ecological Atlas Modal */}
+      {showPreyAtlasModal && (
+        <PreyAtlasModal
+          lang={lang}
+          metaSave={metaSave}
+          onClose={() => setShowPreyAtlasModal(false)}
+          onSwitchToSharkAtlas={() => {
+            setShowPreyAtlasModal(false);
+            setShowAtlasModal(true);
+          }}
+        />
+      )}
 
       {/* 3B. Daily Missions & Milestone Achievements Modal */}
       {showMissionsModal && (

@@ -271,7 +271,14 @@ function drawNaturalAspectFrame(
   );
 }
 
-export type SpriteTintVariant = 'NONE' | 'GOLD' | 'ABYSS' | 'FLASH' | 'LOCKED' | 'AGGRO';
+export type SpriteTintVariant =
+  | 'NONE'
+  | 'GOLD'
+  | 'ABYSS'
+  | 'FLASH'
+  | 'LOCKED'
+  | 'SILHOUETTE'
+  | 'AGGRO';
 
 const MAX_TINTED_FRAME_CACHE_ENTRIES = 24;
 const tintedFrameCache = new Map<
@@ -281,7 +288,8 @@ const tintedFrameCache = new Map<
 
 /**
  * Returns a pre-baked tinted offscreen canvas for Golden Frenzy / Golden Mutant ('GOLD'),
- * Abyss Behemoth ('ABYSS'), Damage/Morph Hit-Flash ('FLASH'), or Locked Atlas Preview ('LOCKED').
+ * Abyss Behemoth ('ABYSS'), Damage/Morph Hit-Flash ('FLASH'), Locked Shark Preview ('LOCKED'),
+ * or Pure Black Silhouette ('SILHOUETTE').
  * Uses a bounded LRU cache (max 24 base frames) and releases evicted offscreen canvas
  * backing stores (`width = 0; height = 0`) so GPU/RAM memory never accumulates across 48 sharks & 140 preys.
  */
@@ -327,6 +335,16 @@ export function getPrebakedTintedFrame(
   out.height = frame.height;
   const oCtx = out.getContext('2d');
   if (!oCtx) return frame;
+
+  if (variant === 'SILHOUETTE') {
+    oCtx.drawImage(frame, 0, 0);
+    oCtx.globalCompositeOperation = 'source-in';
+    oCtx.fillStyle = '#020813';
+    oCtx.fillRect(0, 0, out.width, out.height);
+    oCtx.globalCompositeOperation = 'source-over';
+    cacheEntry[variant] = out;
+    return out;
+  }
 
   // Bake the CSS filter once onto the single sprite frame (never inside the 60Hz slice loop!)
   if (variant === 'FLASH') {
@@ -916,10 +934,13 @@ export function drawOffScreenRadarIndicators(
   if (selected.length === 0) return;
 
   // Safe inner screen box that avoids the top HUD bar and bottom corner touch controls
-  const minX = 48;
-  const maxX = viewW - 48;
-  const minY = 96;
-  const maxY = viewH - 64;
+  const isCompactHeight = viewH <= 430;
+  const minX = 44;
+  const maxX = viewW - 44;
+  const minY = isCompactHeight ? 58 : 86;
+  const maxY = viewH - 58;
+  const rightSkillFanSafeTop = viewH - (isCompactHeight ? 182 : 222);
+  const leftJoystickSafeTop = viewH - (isCompactHeight ? 148 : 170);
 
   const placedPositions: Array<{ x: number; y: number }> = [];
 
@@ -946,22 +967,29 @@ export function drawOffScreenRadarIndicators(
     let edgeX = halfW + cos * t;
     let edgeY = halfH + sin * t;
 
-    // Push out of bottom-left joystick & bottom-right tactical dock + boost button zones
-    if (edgeX < 160 && edgeY > viewH - 155) {
-      edgeY = viewH - 160;
-    } else if (edgeX > viewW - 150 && edgeY > viewH - 175) {
-      edgeY = viewH - 180;
-    } else if (edgeX > viewW - 430 && edgeY > viewH - 88) {
-      edgeX = Math.max(165, viewW - 435);
+    // Push out of bottom-left joystick & bottom-right skill fan + EVO button zones
+    if (edgeX < 160 && edgeY > leftJoystickSafeTop) {
+      edgeY = Math.max(minY, leftJoystickSafeTop);
+    } else if (edgeX > viewW - 155 && edgeY > rightSkillFanSafeTop) {
+      edgeY = Math.max(minY, rightSkillFanSafeTop);
+    } else if (edgeX > viewW - 320 && edgeY > viewH - 88) {
+      edgeX = Math.max(165, viewW - 325);
     }
 
     // Prevent two radar pods from overlapping along the same edge
     for (const prev of placedPositions) {
-      if (Math.hypot(edgeX - prev.x, edgeY - prev.y) < 58) {
+      if (Math.hypot(edgeX - prev.x, edgeY - prev.y) < 60) {
         if (Math.abs(sin) > Math.abs(cos)) {
-          edgeX = Math.max(minX + 30, Math.min(maxX - 30, prev.x + 62));
+          const candidateX = prev.x + 64 <= maxX - 24 ? prev.x + 64 : prev.x - 64;
+          edgeX = Math.max(minX + 24, Math.min(maxX - 24, candidateX));
         } else {
-          edgeY = Math.max(minY + 30, Math.min(maxY - 30, prev.y - 62));
+          const candidateY = prev.y - 62;
+          if (candidateY >= minY) {
+            edgeY = candidateY;
+          } else {
+            const shiftDir = edgeX > halfW ? -1 : 1;
+            edgeX = Math.max(minX + 24, Math.min(maxX - 24, prev.x + shiftDir * 64));
+          }
         }
       }
     }

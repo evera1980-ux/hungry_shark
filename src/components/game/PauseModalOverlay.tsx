@@ -132,11 +132,12 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
               <div className="grid grid-cols-2 gap-[2.2cqw] w-full h-[13.8%] shrink-0">
                 <UiSettingButton
                   settingKey="SETTING_BTN_LANG"
+                  dataTestId="pause-lang-toggle-btn"
                   onClick={toggleLanguage}
                   className="w-full h-full"
-                  labelClassName="text-[2.3cqw]"
+                  labelClassName="text-[2.25cqw]"
                 >
-                  {t('btn_lang_toggle')} ({lang.toUpperCase()})
+                  {lang === 'zh' ? '语言: 中文 / EN' : 'Language: EN / 中文'}
                 </UiSettingButton>
 
                 <UiSettingButton

@@ -195,21 +195,34 @@ public struct ContentView: View {
 
         switch vm.gameState {
         case "playing":
+            let isNarrowPortrait = geo.size.width < 540
+            let isCompactMedallions = isCompactH || geo.size.width < 720
             ZStack {
                 VStack(spacing: 3) {
-                    HStack(alignment: .top, spacing: 8) {
-                        UiAvatarDataBarView(vm: vm, height: isCompactH ? 56 : 64)
-                        Spacer(minLength: 4)
-                        HudTopTelemetryPillView(vm: vm, telemetry: vm.telemetry, isCompact: isCompactH)
-                        Spacer(minLength: 4)
-                        HStack(spacing: 6) {
-                            missionsMedallionButton
-                            pauseMedallionButton
+                    if isNarrowPortrait {
+                        VStack(spacing: 4) {
+                            HStack(alignment: .top, spacing: 6) {
+                                UiAvatarDataBarView(vm: vm, height: 50)
+                                Spacer(minLength: 4)
+                                topRightActionMedallions(isCompact: true)
+                            }
+                            HudTopTelemetryPillView(vm: vm, telemetry: vm.telemetry, isCompact: true)
                         }
+                        .padding(.leading, hudLead)
+                        .padding(.trailing, hudTrail)
+                        .padding(.top, hudTop)
+                    } else {
+                        HStack(alignment: .top, spacing: 6) {
+                            UiAvatarDataBarView(vm: vm, height: isCompactH ? 54 : 62)
+                            Spacer(minLength: 4)
+                            HudTopTelemetryPillView(vm: vm, telemetry: vm.telemetry, isCompact: isCompactMedallions)
+                            Spacer(minLength: 4)
+                            topRightActionMedallions(isCompact: isCompactMedallions)
+                        }
+                        .padding(.leading, hudLead)
+                        .padding(.trailing, hudTrail)
+                        .padding(.top, hudTop)
                     }
-                    .padding(.leading, hudLead)
-                    .padding(.trailing, hudTrail)
-                    .padding(.top, hudTop)
 
                     HudRow2StatusOverlayView(vm: vm, telemetry: vm.telemetry)
                         .allowsHitTesting(false)
@@ -258,6 +271,11 @@ public struct ContentView: View {
                 EvolutionAtlasSheetView(vm: vm)
                     .transition(.opacity)
                     .zIndex(50)
+            }
+            if vm.showPreyAtlas {
+                PreyAtlasSheetView(vm: vm)
+                    .transition(.opacity)
+                    .zIndex(52)
             }
             if vm.showMissionsSheet {
                 MissionsAndAchievementsSheetView(vm: vm)
@@ -326,11 +344,11 @@ public struct ContentView: View {
         let maxTitleH = fullH * 0.35
         let targetTitleW = min(720.0, min(fullW * 0.72, maxTitleH * titleAspect))
         let targetTitleH = targetTitleW / titleAspect
-        let usableBtnSpan = max(440.0, fullW - hudLead - hudTrail - 24.0)
-        // Compact Web-parity 4-button dock sizing (Start, Evolve, Missions, Free Trial)
-        let btnW = min(158.0, max(122.0, (usableBtnSpan - 30.0) / 4.0))
-        let btnH = (max(42.0, min(53.0, btnW / 2.98))).rounded()
-        let retentionBadgeCount = vm.unclaimedRetentionCount
+        let usableBtnSpan = max(300.0, fullW - hudLead - hudTrail - 16.0)
+        // Web-parity 2-button dock sizing (Start & Free Trial only; Evolution, Prey Atlas & Missions moved to In-Game HUD)
+        let btnW = min(176.0, max(142.0, (usableBtnSpan - 14.0) / 2.0))
+        let btnH = (max(44.0, min(55.0, btnW / 2.98))).rounded()
+        let titleTopPad = fullW < 540 ? max(36.0, hudTop + 26.0) : max(2.0, hudTop - 4.0)
 
         return ZStack {
             // Matching radial vignette from Web preview so white brush title pops against shallow water
@@ -381,7 +399,7 @@ public struct ContentView: View {
             }
 
             VStack(spacing: 0) {
-                // Upper Title Banner (Wide 3.57:1 horizontal banner title3_cae0290c.png, pinned flush to top)
+                // Upper Title Banner (Wide 3.57:1 horizontal banner title3_cae0290c.png, with portrait top clearance for BGM button)
                 if let titleImg = SpriteAtlasManager.shared.titleLogoImage() {
                     Image(uiImage: titleImg)
                         .resizable()
@@ -389,7 +407,7 @@ public struct ContentView: View {
                         .scaledToFit()
                         .frame(width: targetTitleW, height: targetTitleH, alignment: .top)
                         .shadow(color: .black.opacity(0.9), radius: 16, x: 0, y: 6)
-                        .padding(.top, max(2.0, hudTop - 4.0))
+                        .padding(.top, titleTopPad)
                         .allowsHitTesting(false)
                 } else {
                     Text(vm.t("game_title"))
@@ -402,14 +420,14 @@ public struct ContentView: View {
                             )
                         )
                         .shadow(color: .black.opacity(0.85), radius: 8, x: 0, y: 3)
-                        .padding(.top, max(6.0, hudTop))
+                        .padding(.top, titleTopPad)
                         .allowsHitTesting(false)
                 }
 
                 Spacer(minLength: 0)
 
-                // Bottom 4 Sliced Banner Buttons (Start, Evolve, Missions & Honors, Free Trial)
-                HStack(spacing: 10) {
+                // Bottom 2 Primary Action Buttons (Start & Free Trial — 1:1 with Web TitleScreenOverlay.tsx)
+                HStack(spacing: 12) {
                     // 1. Primary Green Start Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GREEN",
@@ -427,48 +445,7 @@ public struct ContentView: View {
                         }
                     )
 
-                    // 2. Blue Evolution Atlas Button
-                    let evoReady = GameRules.getNextEvolutionTarget(save: vm.save)?.check.canUnlockNow ?? false
-                    UiBannerButtonView(
-                        bannerKey: "UI_BAR_BTN_BLUE",
-                        title: vm.t("title_btn_evolution", ["unlocked": "\(vm.save.unlockedSharkIds.count)"]),
-                        subtitle: evoReady
-                            ? vm.t("title_evolve_ready_sub")
-                            : vm.t("title_evolve_atlas_sub"),
-                        badgeCoins: vm.save.bankedCoins,
-                        badgeGenes: vm.save.bankedGenes,
-                        width: btnW,
-                        height: btnH,
-                        leftContent: {
-                            SharkPreviewView(form: vm.activeSharkForm, width: btnH * 0.54, height: btnH * 0.38)
-                        },
-                        action: {
-                            vm.playUiTick()
-                            vm.showEvolutionAtlas = true
-                        }
-                    )
-
-                    // 3. Blue Missions & Career Honors Button
-                    UiBannerButtonView(
-                        bannerKey: "UI_BAR_BTN_BLUE",
-                        title: vm.t("title_missions_title"),
-                        subtitle: vm.t("title_missions_sub"),
-                        badgeText: retentionBadgeCount > 0
-                            ? vm.t("title_missions_ready_badge", ["count": "\(retentionBadgeCount)"])
-                            : vm.t("missions_gen_tier", ["gen": "\(vm.save.dailyMissions?.generationIndex ?? 1)"]),
-                        width: btnW,
-                        height: btnH,
-                        leftContent: {
-                            BundledWebpImageView(assetName: "emblem_bounty")
-                                .frame(width: btnH * 0.48, height: btnH * 0.48)
-                        },
-                        action: {
-                            vm.playUiTick()
-                            vm.showMissionsSheet = true
-                        }
-                    )
-
-                    // 4. Gold Apex Trial Button
+                    // 2. Gold Apex Trial Button
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GOLD",
                         title: showcaseName,
@@ -494,50 +471,132 @@ public struct ContentView: View {
         }
     }
 
-    // MARK: - Top-Right Missions & Pause Medallions
+    // MARK: - Top-Right 5 Compact Action Medallions (Evolution, Prey Atlas, Missions, BGM, Pause — 1:1 with Web InGameHudOverlay.tsx)
 
-    private var missionsMedallionButton: some View {
+    @ViewBuilder
+    private func topRightActionMedallions(isCompact: Bool) -> some View {
+        let sz: CGFloat = isCompact ? 31 : 38
+        let iconSz: CGFloat = isCompact ? 19 : 24
         let readyCount = vm.unclaimedRetentionCount
-        return Button {
-            vm.playUiTick()
-            vm.showMissionsSheet = true
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                Circle()
-                    .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.68))
-                    .frame(width: 40, height: 40)
-                    .overlay(Circle().stroke(Color.cyan.opacity(0.38), lineWidth: 1))
-                BundledWebpImageView(assetName: "emblem_bounty")
-                    .frame(width: 26, height: 26)
-                    .position(x: 20, y: 20)
-                if readyCount > 0 {
-                    Text("\(readyCount)")
-                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 4.5)
-                        .padding(.vertical, 1)
-                        .background(Capsule().fill(Color.red))
-                        .offset(x: 3, y: -3)
+
+        HStack(spacing: isCompact ? 4.5 : 6) {
+            // 1. Evolution Atlas Medallion
+            Button {
+                vm.playUiTick()
+                vm.showPreyAtlas = false
+                vm.showEvolutionAtlas = true
+            } label: {
+                ZStack(alignment: .bottom) {
+                    Circle()
+                        .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.80))
+                        .frame(width: sz, height: sz)
+                        .overlay(Circle().stroke(Color.cyan.opacity(0.55), lineWidth: 1))
+                    UiAtlasIconView(iconKey: "UI_BTN_MORPH_EVOLVE", size: iconSz)
+                        .frame(width: sz, height: sz)
+                    medallionBottomCaption(text: vm.t("hud_btn_evolution_short"), color: Color(hex: "A5F3FC"), borderColor: Color.cyan.opacity(0.4))
                 }
+                .frame(width: sz, height: sz)
             }
-            .frame(width: 40, height: 40)
+            .buttonStyle(.plain)
+
+            // 2. Marine Prey Atlas Medallion
+            Button {
+                vm.playUiTick()
+                vm.showEvolutionAtlas = false
+                vm.showPreyAtlas = true
+            } label: {
+                ZStack(alignment: .bottom) {
+                    Circle()
+                        .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.80))
+                        .frame(width: sz, height: sz)
+                        .overlay(Circle().stroke(Color(hex: "38BDF8").opacity(0.55), lineWidth: 1))
+                    BundledWebpImageView(assetName: "emblem_unlock_atlas")
+                        .frame(width: iconSz * 0.88, height: iconSz * 0.88)
+                        .frame(width: sz, height: sz)
+                    medallionBottomCaption(text: vm.t("hud_btn_prey_atlas_short"), color: Color(hex: "BAE6FD"), borderColor: Color(hex: "38BDF8").opacity(0.4))
+                }
+                .frame(width: sz, height: sz)
+            }
+            .buttonStyle(.plain)
+
+            // 3. Missions & Achievements Medallion with Badge
+            Button {
+                vm.playUiTick()
+                vm.showMissionsSheet = true
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    ZStack(alignment: .bottom) {
+                        Circle()
+                            .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.80))
+                            .frame(width: sz, height: sz)
+                            .overlay(Circle().stroke(Color.yellow.opacity(0.50), lineWidth: 1))
+                        UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: iconSz * 0.92)
+                            .frame(width: sz, height: sz)
+                        medallionBottomCaption(text: vm.t("hud_btn_missions_short"), color: Color(hex: "FDE68A"), borderColor: Color.yellow.opacity(0.4))
+                    }
+                    if readyCount > 0 {
+                        Text("\(readyCount)")
+                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                            .foregroundColor(Color(red: 2/255, green: 6/255, blue: 23/255))
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 0.8)
+                            .background(Capsule().fill(Color.yellow))
+                            .offset(x: 3, y: -3)
+                    }
+                }
+                .frame(width: sz, height: sz)
+            }
+            .buttonStyle(.plain)
+
+            // 4. Adaptive BGM & Audio Mute Medallion
+            Button {
+                vm.toggleMute()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.80))
+                        .frame(width: sz, height: sz)
+                        .overlay(
+                            Circle()
+                                .stroke(vm.save.soundEnabled ? Color.cyan.opacity(0.50) : Color.gray.opacity(0.45), lineWidth: 1)
+                        )
+                    Text(vm.save.soundEnabled ? "🎵" : "🔇")
+                        .font(.system(size: isCompact ? 12.5 : 15))
+                }
+                .frame(width: sz, height: sz)
+            }
+            .buttonStyle(.plain)
+
+            // 5. Pause Medallion
+            Button {
+                vm.pauseGame()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.75))
+                        .frame(width: sz, height: sz)
+                        .overlay(Circle().stroke(Color.white.opacity(0.24), lineWidth: 1))
+                    UiAtlasIconView(iconKey: "UI_ICON_PAUSE", size: iconSz * 1.1)
+                }
+                .frame(width: sz, height: sz)
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
-    private var pauseMedallionButton: some View {
-        Button {
-            vm.pauseGame()
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.62))
-                    .frame(width: 40, height: 40)
-                    .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
-                UiAtlasIconView(iconKey: "UI_ICON_PAUSE", size: 28)
-            }
-        }
-        .buttonStyle(.plain)
+    private func medallionBottomCaption(text: String, color: Color, borderColor: Color) -> some View {
+        Text(text)
+            .font(.system(size: 6.5, weight: .black))
+            .foregroundColor(color)
+            .lineLimit(1)
+            .padding(.horizontal, 3.5)
+            .padding(.vertical, 0.6)
+            .background(
+                Capsule()
+                    .fill(Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.94))
+                    .overlay(Capsule().stroke(borderColor, lineWidth: 0.7))
+            )
+            .offset(y: 3.5)
     }
 
     // MARK: - Bottom-Center Compact Onboarding Guide Pill (Never blocks the swimming shark!)
@@ -616,13 +675,7 @@ private struct HudTopTelemetryPillView: View {
         let iconSz: CGFloat = isCompact ? 15 : 18
         let fontSz: CGFloat = isCompact ? 11 : 12.5
 
-        HStack(spacing: isCompact ? 8 : 11) {
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: iconSz)
-                Text("\(telemetry.score)")
-                    .foregroundColor(.white)
-            }
-            Text("·").foregroundColor(.gray.opacity(0.6))
+        HStack(spacing: isCompact ? 7 : 10) {
             HStack(spacing: 3) {
                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)
                 Text("\(telemetry.bankedGenes)")

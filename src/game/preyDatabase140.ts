@@ -159,6 +159,44 @@ function toPreyTierConfig(entry: PreyConfigEntry): PreyTierConfig {
   };
 }
 
+export const PREY_CONFIG_BY_ID: Record<string, PreyConfigEntry> = SPECIES_BY_ID;
+
+export function getPreyConfigById(id: string): PreyConfigEntry | undefined {
+  return SPECIES_BY_ID[id];
+}
+
+export const PREY_ATLAS_UNLOCK_THRESHOLD = 99;
+
+export function isPreySpeciesUnlocked(
+  preyId: string,
+  preyEatenCounts?: Record<string, number>
+): boolean {
+  return (preyEatenCounts?.[preyId] ?? 0) >= PREY_ATLAS_UNLOCK_THRESHOLD;
+}
+
+export function getPreySpeciesEatenCount(
+  preyId: string,
+  preyEatenCounts?: Record<string, number>
+): number {
+  return Math.max(0, Math.floor(preyEatenCounts?.[preyId] ?? 0));
+}
+
+export function getUnlockedPreySpeciesCount(
+  preyEatenCounts?: Record<string, number>
+): number {
+  if (!preyEatenCounts) return 0;
+  let count = 0;
+  for (let i = 0; i < PREY_140_RECORDS.length; i++) {
+    if (
+      (preyEatenCounts[PREY_140_RECORDS[i].id] ?? 0) >=
+      PREY_ATLAS_UNLOCK_THRESHOLD
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function computeMappedPrey140Config(
   rec: Prey140RawRecord
 ): PreyTierConfig {

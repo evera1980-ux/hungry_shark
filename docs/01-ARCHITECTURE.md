@@ -39,7 +39,7 @@
 ├── src/
 │   ├── main.tsx / index.css / App.tsx (2,265 行薄编排容器)
 │   ├── components/
-│   │   ├── UiAtlasIcon.tsx / SharkEvolutionAtlasModal.tsx / MissionsAndAchievementsModal.tsx / SharkFormCanvasPreview.tsx / GoogleRewardedVideoAdOverlay.tsx
+│   │   ├── UiAtlasIcon.tsx / SharkEvolutionAtlasModal.tsx / PreyAtlasModal.tsx / MissionsAndAchievementsModal.tsx / SharkFormCanvasPreview.tsx / GoogleRewardedVideoAdOverlay.tsx
 │   │   └── game/{DebugPanel,TitleScreen,InGameHud,PauseModal,GameOverModal}Overlay.tsx
 │   └── game/
 │       ├── config.ts / depthScale.ts / preyDatabase140.ts / sharkEvolutionConfig.ts
@@ -71,8 +71,8 @@
 
 - **存储键**：Web `localStorage` `hungry_shark_evo_meta_v1` + 教程标记 `hungry_shark_tutorial_done_v1`（重温教程不重置 `onboardingGiftClaimed`）；iOS `UserDefaults`。
 - **初始默认值来源**：`world_and_progression_config.json` `starterSaveDefaults`，由 `sharkEvolutionConfig.ts` `loadSharkMetaSave()` 与 Swift `GameRules.swift` `Codable init(from:)` 向后兼容补齐。
-- **核心字段**：`version`, `bankedCoins`, `bankedGenes`, `unlockedSharkIds`, `selectedSharkId`, `sharkUpgradeLevels`, `bestInRunLevel`, `bestDepthReached`, `totalRunsPlayed`, `onboardingGiftClaimed`, `sharkBestScores`, `sharkMasteryTiers`, `dailyMissions`, `achievements`, `lifetimeStats`。
-- **Trial 进度门控**：`isEligibleForPermanentProgress` / `getPermanentProgressEligibility` 允许 Trial 拾取金币/基因带回，禁止写入纪录、王冠、局内解锁升级切鲨、双倍结算、局数、每日悬赏与成就。
+- **核心字段**：`version`, `bankedCoins`, `bankedGenes`, `unlockedSharkIds`, `selectedSharkId`, `sharkUpgradeLevels`, `bestInRunLevel`, `bestDepthReached`, `totalRunsPlayed`, `onboardingGiftClaimed`, `sharkBestScores`, `sharkMasteryTiers`, `dailyMissions`, `achievements`, `lifetimeStats`, `preyEatenCounts`（234 种猎物生态图鉴吞噬计数，默认初始解锁 `PREY-001`）。
+- **Trial 进度门控**：`isEligibleForPermanentProgress` / `getPermanentProgressEligibility` 允许 Trial 拾取金币/基因带回，禁止写入纪录、王冠、局内解锁升级切鲨、双倍结算、局数、每日悬赏、成就与猎物图鉴解锁（`allowEncyclopediaDiscovery`）。
 
 ## 5. 程序化海底世界与生态刷新
 

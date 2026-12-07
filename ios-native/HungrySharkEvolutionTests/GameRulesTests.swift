@@ -1030,6 +1030,13 @@ final class GameRulesTests: XCTestCase {
         let node2 = scene.acquirePreyNode(texture: nil)
         XCTAssertTrue(node2.isHidden, "Recycled prey node must remain hidden on re-acquire so it never flashes at previous death position")
         XCTAssertEqual(node2.position.x, -9999, accuracy: 0.1)
+
+        // Prey Ecological Atlas 99-devoured unlock threshold parity check
+        XCTAssertEqual(GameRules.preyAtlasUnlockThreshold, 99)
+        let testCounts: [String: Int] = ["PREY-001": 98, "PREY-002": 99, "PREY-003": 150, "cyber_mine": 200]
+        XCTAssertFalse(GameRules.isPreySpeciesUnlocked(preyId: "PREY-001", preyEatenCounts: testCounts))
+        XCTAssertTrue(GameRules.isPreySpeciesUnlocked(preyId: "PREY-002", preyEatenCounts: testCounts))
+        XCTAssertEqual(GameRules.getUnlockedPreySpeciesCount(preyEatenCounts: testCounts), 2)
     }
 }
 

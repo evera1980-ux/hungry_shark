@@ -11,12 +11,15 @@ export interface TitleScreenOverlayProps {
   t: (key: string, params?: Record<string, string | number>) => string;
   gameState: GameState;
   unlockedTotalCount: number;
+  unlockedPreyCount: number;
+  totalPreyCount: number;
   unclaimedRetentionCount: number;
   trialTargetForm: SharkFormConfig;
   isMuted: boolean;
   activeBgmMeta: BgmThemeMeta;
   onToggleMute: () => void;
   setShowAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowPreyAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
   setShowMissionsModal: React.Dispatch<React.SetStateAction<boolean>>;
   startNewRun: (withTrialShark?: boolean) => void;
   handleTrialSharkAd: () => void;
@@ -26,12 +29,15 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
   t,
   gameState,
   unlockedTotalCount,
+  unlockedPreyCount,
+  totalPreyCount,
   unclaimedRetentionCount,
   trialTargetForm,
   isMuted,
   activeBgmMeta,
   onToggleMute,
   setShowAtlasModal,
+  setShowPreyAtlasModal,
   setShowMissionsModal,
   startNewRun,
   handleTrialSharkAd,
@@ -81,7 +87,7 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
           </div>
 
           {/* Top Section: Maximized Wide Horizontal Title Banner (3.57:1 aspect ratio, 100% unobstructed top zone) */}
-          <div className="w-full flex flex-col items-center pt-0.5 sm:pt-1">
+          <div className="w-full flex flex-col items-center pt-8 min-[540px]:pt-1 sm:pt-1">
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: -12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -95,7 +101,7 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
                   alt={t('game_title')}
                   draggable={false}
                   style={{
-                    width: 'min(760px, 74vw, calc(36dvh * 3.566))',
+                    width: 'min(760px, 72vw, calc(34dvh * 3.566))',
                   }}
                   className="h-auto object-contain object-top select-none drop-shadow-[0_10px_26px_rgba(0,0,0,0.9)]"
                 />
@@ -104,61 +110,31 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
             </motion.div>
           </div>
 
-          {/* Bottom Section: 4 Primary Action Buttons (Moved further downward so center shark stage is 100% unobstructed) */}
+          {/* Bottom Section: 2 Primary Action Buttons (Start & Free Trial) */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="mb-6 sm:mb-8 md:mb-10 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 md:gap-3 w-full pointer-events-auto"
+            className="mb-3 sm:mb-6 md:mb-10 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 md:gap-5 w-full pointer-events-auto"
           >
             <UiBannerButton
               variant="green"
               dataStart={true}
               dataTestId="start-game-btn"
               onClick={() => startNewRun(false)}
-              className="w-[146px] sm:w-[138px] md:w-[154px]"
-              labelClassName="text-[10px] sm:text-[10.5px] md:text-[11.5px]"
+              className="w-[154px] sm:w-[162px] md:w-[176px]"
+              labelClassName="text-[10.5px] sm:text-[11px] md:text-[12px]"
             >
               {t('btn_start')}
             </UiBannerButton>
 
             <UiBannerButton
-              variant="blue"
-              dataTestId="open-atlas-btn"
-              onClick={() => setShowAtlasModal(true)}
-              className="w-[146px] sm:w-[136px] md:w-[152px]"
-              labelClassName="text-[10px] sm:text-[10.5px] md:text-[11.5px]"
-            >
-              {t('title_btn_evolution', { unlocked: unlockedTotalCount })}
-            </UiBannerButton>
-
-            <div className="relative inline-flex">
-              <UiBannerButton
-                variant="blue"
-                dataTestId="open-missions-btn"
-                onClick={() => setShowMissionsModal(true)}
-                className="w-[146px] sm:w-[136px] md:w-[152px]"
-                labelClassName="text-[10px] sm:text-[10.5px] md:text-[11.5px]"
-              >
-                {t('title_btn_missions')}
-              </UiBannerButton>
-              {unclaimedRetentionCount > 0 && (
-                <span
-                  data-testid="title-missions-badge"
-                  className="absolute -top-1.5 -right-1.5 z-30 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 border-2 border-slate-950 text-slate-950 font-mono-num font-black text-[11px] flex items-center justify-center shadow-[0_0_12px_rgba(251,191,36,0.9)] animate-bounce pointer-events-none"
-                >
-                  {unclaimedRetentionCount}
-                </span>
-              )}
-            </div>
-
-            <UiBannerButton
               variant="gold"
               dataTestId="trial-mecha-btn"
               onClick={handleTrialSharkAd}
-              className="w-[146px] sm:w-[138px] md:w-[156px]"
-              labelClassName="text-[9.5px] sm:text-[10px] md:text-[11px]"
+              className="w-[154px] sm:w-[162px] md:w-[176px]"
+              labelClassName="text-[10px] sm:text-[10.5px] md:text-[11.5px]"
               badgeText={t('title_trial_badge')}
             >
               {t(`shark_name_${trialTargetForm.id}`)}

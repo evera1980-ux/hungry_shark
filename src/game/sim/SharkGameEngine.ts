@@ -44,6 +44,8 @@ export class SharkGameEngine {
     this.host = host;
   }
 
+  private lastFrozenRenderKey = '';
+
   public readonly syncCanvasBufferToDisplayBox = (): CachedDisplayMetrics => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = this.canvas.getBoundingClientRect();
@@ -60,6 +62,7 @@ export class SharkGameEngine {
     if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
       this.canvas.width = targetW;
       this.canvas.height = targetH;
+      this.lastFrozenRenderKey = '';
     }
     this.cachedDisplay = {
       dpr,
@@ -90,6 +93,17 @@ export class SharkGameEngine {
       Boolean(this.host.showAtlasModalRef.current) ||
       Boolean(this.host.showMissionsModalRef?.current) ||
       isAdActive;
+
+    if (isPausedOrOverlay) {
+      const frozenKey = `${this.host.gameStateRef.current}:${this.simClockMs}:${viewW}x${viewH}:${this.host.langRef.current}`;
+      if (this.lastFrozenRenderKey === frozenKey) {
+        this.animId = requestAnimationFrame(this.tick);
+        return;
+      }
+      this.lastFrozenRenderKey = frozenKey;
+    } else {
+      this.lastFrozenRenderKey = '';
+    }
 
     const effectiveDt = isPausedOrOverlay ? 0 : dt;
     if (!isPausedOrOverlay) {

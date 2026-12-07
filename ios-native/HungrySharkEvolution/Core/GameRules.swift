@@ -421,6 +421,7 @@ public struct RunRetentionDelta: Sendable {
     public var currentRunDepthM: Int = 0
     public var currentRunLevel: Int = 1
     public var currentRunMaxCombo: Int = 0
+    public var preySpeciesEatenDelta: [String: Int]? = nil
 
     public init(
         preyEatenDelta: Int = 0,
@@ -432,7 +433,8 @@ public struct RunRetentionDelta: Sendable {
         terracesShatteredDelta: Int = 0,
         currentRunDepthM: Int = 0,
         currentRunLevel: Int = 1,
-        currentRunMaxCombo: Int = 0
+        currentRunMaxCombo: Int = 0,
+        preySpeciesEatenDelta: [String: Int]? = nil
     ) {
         self.preyEatenDelta = preyEatenDelta
         self.bountiesCompletedDelta = bountiesCompletedDelta
@@ -444,6 +446,7 @@ public struct RunRetentionDelta: Sendable {
         self.currentRunDepthM = currentRunDepthM
         self.currentRunLevel = currentRunLevel
         self.currentRunMaxCombo = currentRunMaxCombo
+        self.preySpeciesEatenDelta = preySpeciesEatenDelta
     }
 }
 
@@ -467,6 +470,7 @@ public struct SharkMetaSaveData: Codable, Sendable {
     public var goldOverdriveCoinDateKey: String?
     public var goldOverdriveCoinCountToday: Int?
     public var goldOverdriveAdQualified: Bool?
+    public var preyEatenCounts: [String: Int]
 
     public init(
         selectedSharkId: String,
@@ -487,7 +491,8 @@ public struct SharkMetaSaveData: Codable, Sendable {
         lifetimeStats: LifetimeCareerStatsSaveState? = nil,
         goldOverdriveCoinDateKey: String? = nil,
         goldOverdriveCoinCountToday: Int? = nil,
-        goldOverdriveAdQualified: Bool? = nil
+        goldOverdriveAdQualified: Bool? = nil,
+        preyEatenCounts: [String: Int] = ["PREY-001": 1]
     ) {
         self.selectedSharkId = selectedSharkId
         self.unlockedSharkIds = unlockedSharkIds
@@ -508,6 +513,7 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.goldOverdriveCoinDateKey = goldOverdriveCoinDateKey
         self.goldOverdriveCoinCountToday = goldOverdriveCoinCountToday
         self.goldOverdriveAdQualified = goldOverdriveAdQualified
+        self.preyEatenCounts = preyEatenCounts
     }
 
     public init(from decoder: Decoder) throws {
@@ -544,6 +550,13 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.goldOverdriveCoinDateKey = try? c.decode(String.self, forKey: .goldOverdriveCoinDateKey)
         self.goldOverdriveCoinCountToday = try? c.decode(Int.self, forKey: .goldOverdriveCoinCountToday)
         self.goldOverdriveAdQualified = try? c.decode(Bool.self, forKey: .goldOverdriveAdQualified)
+        if let decodedPreyCounts = try? c.decode([String: Int].self, forKey: .preyEatenCounts) {
+            var merged = decodedPreyCounts
+            merged["PREY-001"] = max(1, merged["PREY-001"] ?? 0)
+            self.preyEatenCounts = merged
+        } else {
+            self.preyEatenCounts = ["PREY-001": 1]
+        }
     }
 
     public static func createDefault() -> SharkMetaSaveData {
@@ -561,7 +574,8 @@ public struct SharkMetaSaveData: Codable, Sendable {
             totalRuns: defaults.totalRunsPlayed,
             onboardingGiftClaimed: defaults.onboardingGiftClaimed,
             language: "en",
-            soundEnabled: true
+            soundEnabled: true,
+            preyEatenCounts: ["PREY-001": 1]
         )
         save = GameRules.ensureRetentionStateInitialized(save: save)
         return save
@@ -2061,6 +2075,12 @@ public enum GameRules {
 
         synced.lifetimeStats = stats
         synced.dailyMissions = dm
+
+        if eligibility.allowEncyclopediaDiscovery, let speciesDelta = delta.preySpeciesEatenDelta {
+            for (preyId, countDelta) in speciesDelta where countDelta > 0 {
+                synced.preyEatenCounts[preyId, default: 0] += countDelta
+            }
+        }
         return synced
     }
 
@@ -2241,6 +2261,26 @@ public enum GameRules {
             }
         }
         return (dailyReady, achReady, dailyReady + achReady)
+    }
+
+    // MARK: - Prey Ecological Atlas 99-Devoured Unlock Rules (1:1 Parity with Web src/game/retentionSystem.ts)
+
+    public static let preyAtlasUnlockThreshold: Int = 99
+
+    public static func getPreySpeciesEatenCount(preyId: String, preyEatenCounts: [String: Int]) -> Int {
+        return max(0, preyEatenCounts[preyId] ?? 0)
+    }
+
+    public static func isPreySpeciesUnlocked(preyId: String, preyEatenCounts: [String: Int]) -> Bool {
+        return getPreySpeciesEatenCount(preyId: preyId, preyEatenCounts: preyEatenCounts) >= preyAtlasUnlockThreshold
+    }
+
+    public static func getUnlockedPreySpeciesCount(preyEatenCounts: [String: Int]) -> Int {
+        var count = 0
+        for (preyId, eaten) in preyEatenCounts where preyId != "cyber_mine" && eaten >= preyAtlasUnlockThreshold {
+            count += 1
+        }
+        return count
     }
 
     // MARK: - Prey Reactive Kinematics & Tier AI (1:1 Parity with Web src/game/rules.ts)

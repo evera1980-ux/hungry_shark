@@ -1346,7 +1346,8 @@ extension OceanGameScene {
                 terracesShatteredDelta: 0,
                 currentRunDepthM: vm.runMaxDepth,
                 currentRunLevel: vm.inRunLevel,
-                currentRunMaxCombo: vm.runPeakCombo
+                currentRunMaxCombo: vm.runPeakCombo,
+                preySpeciesEatenDelta: p.config.isHazard ? nil : [p.config.id: 1]
             )
         )
 

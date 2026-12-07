@@ -51,6 +51,7 @@ public struct SharkPreviewView: View {
     public var width: CGFloat = 120
     public var height: CGFloat = 68
     public var locked: Bool = false
+    public var silhouette: Bool = false
     @ObservedObject private var atlasManager = SpriteAtlasManager.shared
 
     public var body: some View {
@@ -61,12 +62,38 @@ public struct SharkPreviewView: View {
                 .interpolation(.high)
                 .scaledToFit()
                 .frame(width: width, height: height)
-                .brightness(locked ? -0.55 : 0.0)
-                .saturation(locked ? 0.15 : 1.0)
-                .opacity(locked ? 0.72 : 1.0)
+                .brightness(silhouette ? -1.0 : (locked ? -0.55 : 0.0))
+                .saturation(silhouette ? 0.0 : (locked ? 0.15 : 1.0))
+                .opacity(silhouette ? 0.92 : (locked ? 0.72 : 1.0))
         } else {
             RoundedRectangle(cornerRadius: 8)
                 .fill(Color(hex: form.primaryColorHex).opacity(0.4))
+                .frame(width: width, height: height)
+        }
+    }
+}
+
+public struct PreyPreviewView: View {
+    public let prey: PreyTierConfig
+    public var width: CGFloat = 120
+    public var height: CGFloat = 68
+    public var silhouette: Bool = false
+    @ObservedObject private var atlasManager = SpriteAtlasManager.shared
+
+    public var body: some View {
+        let _ = atlasManager.atlasRevision
+        if let img = atlasManager.preyUIImage(for: prey.id) {
+            Image(uiImage: img)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: width, height: height)
+                .brightness(silhouette ? -1.0 : 0.0)
+                .saturation(silhouette ? 0.0 : 1.0)
+                .opacity(silhouette ? 0.92 : 1.0)
+        } else {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color(hex: prey.primaryColorHex).opacity(0.35))
                 .frame(width: width, height: height)
         }
     }

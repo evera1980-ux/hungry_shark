@@ -24,6 +24,7 @@ export interface InGameHudOverlayProps {
   gameStateRef: React.MutableRefObject<GameState>;
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   setShowAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowPreyAtlasModal: React.Dispatch<React.SetStateAction<boolean>>;
   setShowMissionsModal: React.Dispatch<React.SetStateAction<boolean>>;
   showDebugPanel: boolean;
   setShowDebugPanel: React.Dispatch<React.SetStateAction<boolean>>;
@@ -64,6 +65,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
   gameStateRef,
   setGameState,
   setShowAtlasModal,
+  setShowPreyAtlasModal,
   setShowMissionsModal,
   showDebugPanel,
   setShowDebugPanel,
@@ -109,19 +111,19 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
           >
             {/* ==================== TOP PERIMETER RIBBON (ZERO-OVERLAP TWO-ROW RESPONSIVE HUD) ==================== */}
             <div className="flex flex-col gap-1.5 w-full">
-              {/* Row 1: Top-Left Avatar & Bars (-30% size) + Top-Center Score/Telemetry Pill (Moved Up & Centered) + Top-Right Pause */}
-              <div className="relative flex items-start justify-between gap-1.5 w-full">
-                {/* 1. Top-Left: Sliced Sci-Fi Avatar Data Bar (-30% size: 151px / 193px / 217px) */}
+              {/* Row 1: Top-Left Avatar & Bars (-30% size) + Top-Center Score/Telemetry Pill + Top-Right Action Medallions */}
+              <div className="relative flex flex-wrap min-[540px]:flex-nowrap items-start justify-between gap-x-1.5 gap-y-1 w-full">
+                {/* 1. Top-Left: Sliced Sci-Fi Avatar Data Bar (-30% size: 142px / 162px / 217px) */}
                 <motion.div
                   initial={{ opacity: 0, x: -24, y: -8 }}
                   animate={{ opacity: 1, x: 0, y: 0 }}
                   exit={{ opacity: 0, x: -24, y: -8 }}
                   transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                  className="pointer-events-auto shrink-0"
+                  className="order-1 pointer-events-auto shrink-0"
                 >
                   <UiAvatarDataBar
                     dataTestId="hud-avatar-data-bar"
-                    className="w-[151px] sm:w-[178px] lg:w-[217px]"
+                    className="w-[142px] sm:w-[162px] lg:w-[217px]"
                     avatarContent={
                       <SharkFormCanvasPreview
                         sharkId={activeHudSharkForm.id}
@@ -254,104 +256,72 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                   </UiAvatarDataBar>
                 </motion.div>
 
-                {/* 2. Top-Center: Score & Telemetry Strip (Top edge aligned with straight horizontal top edge of Avatar Data Bar at 15.5% height) */}
-                <motion.div
-                  initial={{ opacity: 0, y: -12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 350,
-                    damping: 28,
-                    delay: 0.01,
-                  }}
-                  data-testid="hud-telemetry-pill"
-                  className="pointer-events-auto shrink-0 mx-auto sm:mx-0 sm:absolute sm:left-1/2 sm:-translate-x-1/2 mt-[8.5px] sm:mt-0 sm:top-[15.5%] px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-slate-950/65 flex items-center gap-1.5 sm:gap-2.5 lg:gap-3.5 shadow-[0_4px_16px_rgba(2,6,23,0.55)]"
-                >
-                  {/* Score + Mastery Crown + Hunting Heat */}
-                  <div
-                    className="flex items-center gap-0.5 sm:gap-1 shrink-0"
-                    title={t('hud_heat_tooltip', {
-                      scoreLabel: t('hud_score'),
-                      level: hudState.heatLevel,
-                      magnet: hudState.heatLevel * 16,
-                      regen: (hudState.heatLevel * 2.2).toFixed(1),
-                    })}
+                {/* 2. Top-Center: Telemetry Strip (In-flow centered on mobile/tablet so it NEVER collides with left Avatar Bar or right Action Medallions; wraps to row 2 on <540px portrait) */}
+                <div className="order-3 min-[540px]:order-2 w-full min-[540px]:w-auto flex justify-center pointer-events-none shrink-0 min-[540px]:mx-auto xl:mx-0 xl:absolute xl:left-1/2 xl:-translate-x-1/2 min-[540px]:mt-[5px] xl:mt-0 xl:top-[15.5%]">
+                  <motion.div
+                    initial={{ opacity: 0, y: -12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 350,
+                      damping: 28,
+                      delay: 0.01,
+                    }}
+                    data-testid="hud-telemetry-pill"
+                    className="pointer-events-auto shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-slate-950/65 flex items-center gap-1.5 sm:gap-2 lg:gap-3.5 shadow-[0_4px_16px_rgba(2,6,23,0.55)]"
                   >
-                    <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={13} />
-                    <span className="font-display font-extrabold text-[10px] sm:text-xs lg:text-sm text-white font-mono-num hud-stroke leading-none">
-                      {hudState.score}
-                    </span>
-                    {hudState.masteryCrownTier > 0 && (
-                      <img
-                        src={
-                          hudState.masteryCrownTier === 3
-                            ? '/assets/prey140/crown_gold.webp'
-                            : hudState.masteryCrownTier === 2
-                            ? '/assets/prey140/crown_silver.webp'
-                            : '/assets/prey140/crown_bronze.webp'
-                        }
-                        alt=""
-                        className="w-3.5 h-3.5 object-contain shrink-0 drop-shadow"
-                      />
-                    )}
-                    {hudState.heatLevel > 0 && (
-                      <span className="px-1 py-0.2 rounded bg-orange-500/35 text-orange-200 font-mono-num font-black text-[8px] leading-none">
-                        H{hudState.heatLevel}
+                    {/* Genes */}
+                    <div
+                      className="flex items-center gap-0.5 sm:gap-1 shrink-0"
+                      title={t('hud_genes')}
+                    >
+                      <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
+                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-emerald-300 font-mono-num hud-stroke leading-none">
+                        {hudState.genes}
                       </span>
-                    )}
-                  </div>
+                    </div>
 
-                  {/* Genes */}
-                  <div
-                    className="flex items-center gap-0.5 sm:gap-1 shrink-0"
-                    title={t('hud_genes')}
-                  >
-                    <UiAtlasIcon iconKey="UI_ICON_GENE" size={13} />
-                    <span className="font-display font-bold text-[10px] sm:text-xs lg:text-sm text-emerald-300 font-mono-num hud-stroke leading-none">
-                      {hudState.genes}
-                    </span>
-                  </div>
+                    {/* Coins */}
+                    <div
+                      className="flex items-center gap-0.5 sm:gap-1 shrink-0"
+                      title={t('hud_coins')}
+                    >
+                      <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
+                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
+                        {hudState.coins}
+                      </span>
+                    </div>
 
-                  {/* Coins */}
-                  <div
-                    className="flex items-center gap-0.5 sm:gap-1 shrink-0"
-                    title={t('hud_coins')}
-                  >
-                    <UiAtlasIcon iconKey="UI_ICON_COIN" size={13} />
-                    <span className="font-display font-bold text-[10px] sm:text-xs lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
-                      {hudState.coins}
-                    </span>
-                  </div>
+                    {/* Depth */}
+                    <div
+                      className="flex items-center gap-0.5 sm:gap-1 shrink-0"
+                      title={t(hudState.zoneKey)}
+                    >
+                      <UiAtlasIcon iconKey="UI_ICON_DEPTH" size={12} />
+                      <span className="font-mono-num font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-sky-200 hud-stroke leading-none">
+                        {hudState.depth}m
+                      </span>
+                    </div>
 
-                  {/* Depth */}
-                  <div
-                    className="flex items-center gap-0.5 sm:gap-1 shrink-0"
-                    title={t(hudState.zoneKey)}
-                  >
-                    <UiAtlasIcon iconKey="UI_ICON_DEPTH" size={13} />
-                    <span className="font-mono-num font-bold text-[10px] sm:text-xs lg:text-sm text-sky-200 hud-stroke leading-none">
-                      {hudState.depth}m
-                    </span>
-                  </div>
+                    {/* Golden Frenzy Charge (0/6 Golden Mutant Fish) - visible across all viewports */}
+                    <div
+                      data-testid="hud-golden-charge"
+                      className="flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-1.5 border-l border-white/10 shrink-0"
+                      title={t('hud_golden_charge', {
+                        count: hudState.goldenMutantCharge,
+                        need: hudState.goldenMutantRequired,
+                      })}
+                    >
+                      <UiAtlasIcon iconKey="UI_BTN_GOLD_FRENZY" size={12} />
+                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
+                        {hudState.goldenMutantCharge}/{hudState.goldenMutantRequired}
+                      </span>
+                    </div>
+                  </motion.div>
+                </div>
 
-                  {/* Golden Frenzy Charge (0/6 Golden Mutant Fish) - visible across all viewports */}
-                  <div
-                    data-testid="hud-golden-charge"
-                    className="flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-1.5 border-l border-white/10 shrink-0"
-                    title={t('hud_golden_charge', {
-                      count: hudState.goldenMutantCharge,
-                      need: hudState.goldenMutantRequired,
-                    })}
-                  >
-                    <UiAtlasIcon iconKey="UI_BTN_GOLD_FRENZY" size={13} />
-                    <span className="font-display font-bold text-[10px] sm:text-xs lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
-                      {hudState.goldenMutantCharge}/{hudState.goldenMutantRequired}
-                    </span>
-                  </div>
-                </motion.div>
-
-                {/* 3. Top-Right: Compact Pause Medallion */}
+                {/* 3. Top-Right: 5 Compact Action Medallions (Evolution, Prey Atlas, Missions, BGM, Pause) */}
                 <motion.div
                   initial={{ opacity: 0, x: 24, y: -8 }}
                   animate={{ opacity: 1, x: 0, y: 0 }}
@@ -362,7 +332,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     damping: 28,
                     delay: 0.02,
                   }}
-                  className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0"
+                  className="order-2 min-[540px]:order-3 flex items-center gap-1 sm:gap-1.5 lg:gap-2 pointer-events-auto shrink-0"
                 >
                   {/* Compact Debug Panel Toggle Pill (Hidden by default per configuration; code retained) */}
                   <button
@@ -385,7 +355,48 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     </span>
                   </button>
 
-                  {/* Compact Missions & Achievements Medallion with Badge */}
+                  {/* 1. Compact Evolution Atlas Medallion */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-testid="hud-evolution-btn"
+                    {...bindMultiTouchButton(() => setShowAtlasModal(true))}
+                    aria-label={t('hud_open_atlas_tooltip', {
+                      unlocked: hudState.unlockedFormsCount,
+                    })}
+                    title={t('hud_open_atlas_tooltip', {
+                      unlocked: hudState.unlockedFormsCount,
+                    })}
+                    className="game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full bg-slate-950/80 border border-cyan-400/55 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
+                  >
+                    <UiAtlasIcon iconKey="UI_BTN_MORPH_EVOLVE" size={19} />
+                    <span className="absolute -bottom-1 px-1 py-0.2 rounded-full bg-slate-950/92 border border-cyan-400/35 text-cyan-200 font-display font-black text-[6.5px] sm:text-[7.5px] leading-none whitespace-nowrap pointer-events-none">
+                      {t('hud_btn_evolution_short')}
+                    </span>
+                  </button>
+
+                  {/* 2. Compact Marine Prey Atlas Medallion */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-testid="hud-prey-atlas-btn"
+                    {...bindMultiTouchButton(() => setShowPreyAtlasModal(true))}
+                    aria-label={t('hud_prey_atlas_aria')}
+                    title={t('hud_prey_atlas_tooltip')}
+                    className="game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full bg-slate-950/80 border border-sky-400/55 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
+                  >
+                    <img
+                      src="/assets/aistudio/emblem_unlock_atlas.webp"
+                      alt=""
+                      draggable={false}
+                      className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 object-contain select-none"
+                    />
+                    <span className="absolute -bottom-1 px-1 py-0.2 rounded-full bg-slate-950/92 border border-sky-400/35 text-sky-200 font-display font-black text-[6.5px] sm:text-[7.5px] leading-none whitespace-nowrap pointer-events-none">
+                      {t('hud_btn_prey_atlas_short')}
+                    </span>
+                  </button>
+
+                  {/* 3. Compact Missions & Achievements Medallion with Badge */}
                   <button
                     type="button"
                     tabIndex={-1}
@@ -399,13 +410,16 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           })
                         : t('hud_missions_tooltip')
                     }
-                    className="game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border border-amber-400/50 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
+                    className="game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full bg-slate-950/80 border border-amber-400/50 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
                   >
-                    <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={20} />
+                    <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={18} />
+                    <span className="absolute -bottom-1 px-1 py-0.2 rounded-full bg-slate-950/92 border border-amber-400/35 text-amber-200 font-display font-black text-[6.5px] sm:text-[7.5px] leading-none whitespace-nowrap pointer-events-none">
+                      {t('hud_btn_missions_short')}
+                    </span>
                     {hudState.unclaimedRetentionCount > 0 && (
                       <span
                         data-testid="hud-missions-badge"
-                        className="absolute -top-1 -right-1 z-20 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 border border-slate-950 text-slate-950 font-mono-num font-black text-[9px] flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-bounce pointer-events-none"
+                        className="absolute -top-1 -right-1 z-20 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-400 border border-slate-950 text-slate-950 font-mono-num font-black text-[8px] flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-bounce pointer-events-none"
                       >
                         {hudState.unclaimedRetentionCount}
                       </span>
@@ -432,13 +446,13 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         bpm: activeBgmMeta.bpm,
                       }
                     )}
-                    className={`game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/80 border shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0 ${
+                    className={`game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full bg-slate-950/80 border shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0 ${
                       isMuted
                         ? 'border-slate-600/60 text-slate-400'
                         : 'border-cyan-400/50 text-cyan-200'
                     }`}
                   >
-                    <span className="text-sm sm:text-base leading-none">
+                    <span className="text-xs sm:text-sm lg:text-base leading-none">
                       {isMuted ? '🔇' : '🎵'}
                     </span>
                   </button>
@@ -451,9 +465,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     {...bindMultiTouchButton(() => setGameState('paused'))}
                     aria-label={t('btn_pause')}
                     title={`${t('btn_pause')} [P]`}
-                    className="game-btn-spring relative w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center cursor-pointer touch-manipulation opacity-85 hover:opacity-100 shrink-0"
+                    className="game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full flex items-center justify-center cursor-pointer touch-manipulation opacity-85 hover:opacity-100 shrink-0"
                   >
-                    <UiAtlasIcon iconKey="UI_ICON_PAUSE" size={34} />
+                    <UiAtlasIcon iconKey="UI_ICON_PAUSE" size={28} />
                   </button>
                 </motion.div>
               </div>
@@ -509,13 +523,13 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         stiffness: 380,
                         damping: 26,
                       }}
-                      className="pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-slate-900/95 to-amber-950/90 border border-amber-400/75 shadow-[0_0_24px_rgba(251,191,36,0.45)] max-w-[92vw]"
+                      className="pointer-events-none flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-slate-900/95 to-amber-950/90 border border-amber-400/75 shadow-[0_0_24px_rgba(251,191,36,0.45)] max-w-[90vw]"
                     >
-                      <span className="text-base sm:text-lg shrink-0">
+                      <span className="text-sm sm:text-lg shrink-0">
                         {hudState.retentionToast.badgeIcon}
                       </span>
                       <div className="flex flex-col">
-                        <span className="font-display font-black text-[11px] sm:text-xs text-amber-300 leading-tight">
+                        <span className="font-display font-black text-[10px] sm:text-xs text-amber-300 leading-tight">
                           {hudState.retentionToast.kind === 'DAILY_MISSION_READY' &&
                           hudState.retentionToast.templateId
                             ? t('toast_daily_mission_ready_title', {
@@ -538,13 +552,13 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                               })
                             : hudState.retentionToast.titleEn}
                         </span>
-                        <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] text-slate-200 leading-tight inline-flex items-center gap-1">
+                        <span className="font-display font-bold text-[9px] sm:text-[10.5px] text-slate-200 leading-tight inline-flex items-center gap-1">
                           <span className="text-amber-300 font-mono-num inline-flex items-center gap-0.5">
-                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={11} />
+                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
                             +{hudState.retentionToast.rewardCoins}
                           </span>
                           <span className="text-emerald-300 font-mono-num inline-flex items-center gap-0.5">
-                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={11} />
+                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
                             +{hudState.retentionToast.rewardGenes}
                           </span>
                         </span>
@@ -567,7 +581,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         stiffness: 380,
                         damping: 28,
                       }}
-                      className={`pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full shadow-lg max-w-[96vw] sm:max-w-lg ${
+                      className={`pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-lg max-w-[92vw] sm:max-w-lg ${
                         tutorialStep === 'HANDS_ON_UPGRADE'
                           ? 'bg-amber-950/90 shadow-[0_0_20px_rgba(251,191,36,0.35)]'
                           : tutorialStep === 'CELEBRATE'
@@ -971,7 +985,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             width: 'var(--sat-size)',
                             height: 'var(--sat-size)',
                             right: 'calc(var(--boost-half) - var(--sat-half))',
-                            bottom: 'calc(var(--boost-half) + var(--fan-radius) * 1.58 - var(--sat-half))',
+                            bottom: 'calc(var(--boost-half) + var(--fan-radius) * 1.44 - var(--sat-half))',
                           }}
                           className={`game-btn-spring absolute rounded-full flex items-center justify-center cursor-pointer touch-manipulation transition-all z-20 ${
                             evoReady

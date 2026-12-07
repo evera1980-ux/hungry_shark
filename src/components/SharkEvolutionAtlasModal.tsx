@@ -17,8 +17,12 @@ import {
   SharkMetaSaveData,
 } from '../game/sharkEvolutionConfig';
 import { SharkFormCanvasPreview } from './SharkFormCanvasPreview';
-import { getLineageUiIconKey, UiAtlasIcon } from './UiAtlasIcon';
+import { AutoMarqueeSpan, getLineageUiIconKey, UiAtlasIcon } from './UiAtlasIcon';
 import { spriteSheetManager } from '../game/spriteSheetManager';
+import {
+  getUnlockedPreySpeciesCount,
+  PREY_140_RECORDS,
+} from '../game/preyDatabase140';
 
 interface SharkEvolutionAtlasModalProps {
   lang: Lang;
@@ -32,6 +36,7 @@ interface SharkEvolutionAtlasModalProps {
   onUpgradeShark: (sharkId: string) => void;
   onUnlockShark: (sharkId: string) => void;
   onSupplyDropAd?: () => void;
+  onSwitchToPreyAtlas?: () => void;
   onClose: () => void;
 }
 
@@ -84,6 +89,128 @@ const MetallicCloseSvg: React.FC<{ size?: number }> = ({ size = 12 }) => (
   </svg>
 );
 
+const LockPadlockSvg: React.FC<{ size?: number; className?: string }> = ({
+  size = 11,
+  className = '',
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+  >
+    <rect
+      x="5"
+      y="11"
+      width="14"
+      height="10"
+      rx="2"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      fill="rgba(8,25,45,0.85)"
+    />
+    <path
+      d="M8 11V7a4 4 0 0 1 8 0v4"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+/**
+ * 1:1 with PreyAtlasModal.tsx 3-Zone Chamfered Metallic Sci-Fi Card Armor Frame:
+ * - Multi-bevel gunmetal armor frame, 4 chamfered corner shoulder brackets with hex rivets,
+ *   recessed top header slot (with left octagonal Tier compartment & angled metallic divider strut),
+ *   recessed center specimen chamber, and recessed bottom bevel footer slot.
+ */
+function buildSharkCardArmorDataUri(
+  state: 'active' | 'unlocked' | 'ready' | 'locked'
+): string {
+  const rimStroke =
+    state === 'active'
+      ? '#34d399'
+      : state === 'ready'
+      ? '#fbbf24'
+      : state === 'unlocked'
+      ? '#22d3ee'
+      : '#2d587a';
+  const innerRimStroke =
+    state === 'active'
+      ? 'rgba(52,211,153,0.65)'
+      : state === 'ready'
+      ? 'rgba(251,191,36,0.65)'
+      : state === 'unlocked'
+      ? 'rgba(0,240,255,0.55)'
+      : 'rgba(56,189,248,0.25)';
+  const tierFill =
+    state === 'active'
+      ? '#06332a'
+      : state === 'ready'
+      ? '#382506'
+      : state === 'unlocked'
+      ? '#082c49'
+      : '#081829';
+  const headerFill =
+    state === 'active'
+      ? '#072a25'
+      : state === 'ready'
+      ? '#2b1e08'
+      : state === 'unlocked'
+      ? '#09223a'
+      : '#061322';
+  const footerFill =
+    state === 'active'
+      ? '#06241f'
+      : state === 'ready'
+      ? '#241806'
+      : state === 'unlocked'
+      ? '#071d33'
+      : '#05101d';
+  const headerLine =
+    state === 'active'
+      ? '#34d399'
+      : state === 'ready'
+      ? '#fbbf24'
+      : state === 'unlocked'
+      ? '#38bdf8'
+      : '#284c6b';
+  const footerLine =
+    state === 'active'
+      ? '#34d399'
+      : state === 'ready'
+      ? '#f59e0b'
+      : state === 'unlocked'
+      ? '#2dd4bf'
+      : '#244562';
+  const rimWidth = state === 'locked' ? '1.2' : '1.6';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 156" preserveAspectRatio="none">
+    <polygon points="11,1 169,1 179,11 179,145 169,155 11,155 1,145 1,11" fill="#1b3148" stroke="#4f7ba1" stroke-width="1.5"/>
+    <polygon points="1,19 1,11 11,1 24,1 21,5 12,5 5,12 5,19" fill="#537fa6"/>
+    <polygon points="179,19 179,11 169,1 156,1 159,5 168,5 175,12 175,19" fill="#537fa6"/>
+    <polygon points="1,137 1,145 11,155 24,155 21,151 12,151 5,144 5,137" fill="#294866"/>
+    <polygon points="179,137 179,145 169,155 156,155 159,151 168,151 175,144 175,137" fill="#294866"/>
+    <polygon points="14,6 166,6 174,14 174,142 166,150 14,150 6,142 6,14" fill="#040f1e" stroke="${rimStroke}" stroke-width="${rimWidth}"/>
+    <polygon points="15,8 165,8 172,15 172,34 8,34 8,15" fill="${headerFill}" stroke="${innerRimStroke}" stroke-width="1"/>
+    <polygon points="15,8 56,8 50,34 8,34 8,15" fill="${tierFill}" stroke="${rimStroke}" stroke-width="1.1"/>
+    <line x1="8" y1="34.5" x2="172" y2="34.5" stroke="${headerLine}" stroke-width="1.4"/>
+    <polygon points="8,124 172,124 172,141 165,148 15,148 8,141" fill="${footerFill}" stroke="${innerRimStroke}" stroke-width="1"/>
+    <line x1="8" y1="123.5" x2="172" y2="123.5" stroke="${footerLine}" stroke-width="1.3"/>
+    <circle cx="11" cy="11" r="1.7" fill="#7aa6cc"/>
+    <circle cx="169" cy="11" r="1.7" fill="#7aa6cc"/>
+    <circle cx="11" cy="145" r="1.7" fill="#496e8f"/>
+    <circle cx="169" cy="145" r="1.7" fill="#496e8f"/>
+  </svg>`;
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+}
+
+const SHARK_CARD_ARMOR_ACTIVE_BG = buildSharkCardArmorDataUri('active');
+const SHARK_CARD_ARMOR_UNLOCKED_BG = buildSharkCardArmorDataUri('unlocked');
+const SHARK_CARD_ARMOR_READY_BG = buildSharkCardArmorDataUri('ready');
+const SHARK_CARD_ARMOR_LOCKED_BG = buildSharkCardArmorDataUri('locked');
+
 function formatCompactMilestoneScore(n: number, lang: Lang): string {
   if (n >= 100000) {
     return translate('evo_score_compact_100k', lang, {
@@ -108,6 +235,7 @@ export const SharkEvolutionAtlasModal: React.FC<
   onUpgradeShark,
   onUnlockShark,
   onSupplyDropAd,
+  onSwitchToPreyAtlas,
   onClose,
 }) => {
   // Pre-compute all locked sharks that currently meet all 3 evolution gates
@@ -143,6 +271,7 @@ export const SharkEvolutionAtlasModal: React.FC<
     return activeForm.index;
   }, []);
 
+  const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
   const [wheelPos, setWheelPos] = useState<number>(initialIndex);
   const wheelPosRef = useRef<number>(initialIndex);
   const wheelVelRef = useRef<number>(0); // slots per second
@@ -298,15 +427,42 @@ export const SharkEvolutionAtlasModal: React.FC<
     [animateToSlot]
   );
 
-  // Keyboard Left/Right Arrow navigation for non-touch desktop convenience
+  const handleOpenDetailAtIndex = useCallback(
+    (targetIdx: number) => {
+      stopPhysicsLoop();
+      const clamped = clampIndex(targetIdx);
+      wheelPosRef.current = clamped;
+      wheelVelRef.current = 0;
+      targetSlotRef.current = clamped;
+      hasLockedTargetRef.current = true;
+      lastDetentSlotRef.current = clamped;
+      setWheelPos(clamped);
+      setIsDetailOpen(true);
+      soundFX.playWheelDetentTick(0.75);
+    },
+    [stopPhysicsLoop]
+  );
+
+  const handleBackToList = useCallback(() => {
+    stopPhysicsLoop();
+    setIsDetailOpen(false);
+    soundFX.playWheelDetentTick(0.5);
+  }, [stopPhysicsLoop]);
+
+  // Keyboard Left/Right Arrow navigation & Escape handling
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        stepCarousel(-1);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        stepCarousel(1);
+      if (isDetailOpen) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepCarousel(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepCarousel(1);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          handleBackToList();
+        }
       } else if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -314,7 +470,7 @@ export const SharkEvolutionAtlasModal: React.FC<
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, stepCarousel]);
+  }, [handleBackToList, isDetailOpen, onClose, stepCarousel]);
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -556,7 +712,7 @@ export const SharkEvolutionAtlasModal: React.FC<
       if (ro) ro.disconnect();
       window.removeEventListener('resize', updateSize);
     };
-  }, []);
+  }, [isDetailOpen]);
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>) =>
@@ -596,36 +752,264 @@ export const SharkEvolutionAtlasModal: React.FC<
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Trapezoidal Sci-Fi Tech Header Plate — Strictly bounded inside the frame's top center header tab (width 18.8%, top 2.5%, height 5.2%) */}
-        <div className="pointer-events-none absolute top-[2.5%] left-1/2 -translate-x-1/2 z-20 w-[18.8%] h-[5.2%] flex items-center justify-center px-1">
-          <span className="font-display text-[11px] sm:text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap">
-            {t('evo_crest_title')}
-          </span>
+        {/* Top Header Row: Real Flex Row (12.6% height, min 38px) so Left Button, Center Title, and Right Close Button NEVER overlap each other or the content below on any viewport */}
+        <div className="relative z-30 shrink-0 h-[12.6%] min-h-[38px] max-h-[50px] flex items-center justify-between gap-1.5 px-[4.4%] pt-[1%]">
+          {/* Left Slot: Back to List (when in Detail Page) OR Switch to Prey Atlas (when on List Page) */}
+          <div className="shrink-0 flex items-center">
+            {isDetailOpen ? (
+              <button
+                type="button"
+                data-testid="atlas-back-to-list-btn"
+                onClick={handleBackToList}
+                className="flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#d8f3ff] hover:brightness-125 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundImage: `url('${BOUNTY_PLATE_URL}')`,
+                  backgroundSize: '100% 100%',
+                  backgroundRepeat: 'no-repeat',
+                }}
+              >
+                <span>{t('evo_btn_back_to_list')}</span>
+              </button>
+            ) : (
+              onSwitchToPreyAtlas && (
+                <button
+                  type="button"
+                  data-testid="switch-to-prey-atlas-tab"
+                  onClick={() => {
+                    soundFX.playWheelDetentTick(0.6);
+                    onSwitchToPreyAtlas();
+                  }}
+                  className="flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#d8f3ff] hover:brightness-125 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                  style={{
+                    backgroundImage: `url('${BOUNTY_PLATE_URL}')`,
+                    backgroundSize: '100% 100%',
+                    backgroundRepeat: 'no-repeat',
+                  }}
+                >
+                  <img
+                    src={EMBLEM_UNLOCK_ATLAS_URL}
+                    alt=""
+                    className="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain shrink-0"
+                    draggable={false}
+                  />
+                  <span>
+                    {t('prey_atlas_tab_prey', {
+                      unlocked: getUnlockedPreySpeciesCount(
+                        metaSave.preyEatenCounts
+                      ),
+                      total: PREY_140_RECORDS.length,
+                    })}
+                  </span>
+                </button>
+              )
+            )}
+          </div>
+
+          {/* Center Slot: Top Trapezoidal Sci-Fi Tech Header Plate (Title + Collection Progress) */}
+          <div className="pointer-events-none flex-1 min-w-0 flex flex-col items-center justify-center px-1 overflow-hidden">
+            <span className="font-display text-[10px] sm:text-xs md:text-sm font-bold tracking-[0.1em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap truncate max-w-full leading-tight">
+              {t('evo_crest_title')}
+            </span>
+            <span className="text-[8.5px] sm:text-[10px] font-mono font-bold text-[#7ee8fa] whitespace-nowrap truncate max-w-full leading-none mt-0.5">
+              {t('prey_atlas_progress_label', {
+                unlocked: atlasBonuses.unlockedCount,
+                total: TOTAL_SHARKS,
+                pct: Number(
+                  ((atlasBonuses.unlockedCount / TOTAL_SHARKS) * 100).toFixed(1)
+                ),
+              })}
+            </span>
+          </div>
+
+          {/* Right Slot: Dedicated Top-Right Sci-Fi Close Button */}
+          <button
+            type="button"
+            data-testid="close-atlas-btn"
+            aria-label={t('evo_close')}
+            onClick={onClose}
+            className="shrink-0 flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
+            }}
+          >
+            <MetallicCloseSvg size={11} />
+            <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
+              {t('evo_close')}
+            </span>
+          </button>
         </div>
 
-        {/* Dedicated Top-Right Sci-Fi Close Button — Pinned & visible on all viewports */}
-        <button
-          type="button"
-          data-testid="close-atlas-btn"
-          aria-label={t('evo_close')}
-          onClick={onClose}
-          className="absolute top-[2.2%] right-[4.4%] z-30 flex items-center justify-center gap-1 px-3.5 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
-          style={{
-            backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-            filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
-          }}
-        >
-          <MetallicCloseSvg size={11} />
-          <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-            {t('evo_close')}
-          </span>
-        </button>
+        {/* Main Recessed Console Viewport (Flush inside the v2 sci-fi frame's inner neon border) */}
+        <div className="relative z-10 flex-1 flex flex-col min-h-0 mx-[4.6%] sm:mx-[4.8%] mt-0.5 overflow-hidden">
+          {!isDetailOpen ? (
+            /* ==================== FRONT 48-SHARK LIST PAGE (1:1 DESIGN STYLE WITH PREY ATLAS) ==================== */
+            <div
+              data-testid="shark-atlas-grid"
+              className="flex-1 min-h-0 overflow-y-auto pr-0.5 grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5 content-start"
+            >
+              {SHARK_EVOLUTION_FORMS.map((shark) => {
+                const unlocked = metaSave.unlockedSharkIds.includes(shark.id);
+                const isActive = metaSave.selectedSharkId === shark.id;
+                const upgradeLv = metaSave.sharkUpgradeLevels[shark.id] ?? 1;
+                const isMaxLevel = unlocked && upgradeLv >= 10;
+                const claimedCrown =
+                  metaSave.sharkMasteryTiers?.[shark.id] ?? 0;
+                const check = !unlocked
+                  ? evaluateSharkUnlock(
+                      shark,
+                      metaSave,
+                      liveRunCoins,
+                      liveRunGenes,
+                      liveRunLevel,
+                      liveRunMaxDepth
+                    )
+                  : null;
+                const canUnlockNow = Boolean(
+                  !trialLockedInRun && !unlocked && check?.canUnlockNow
+                );
+                const sharkName = t(`shark_name_${shark.id}`);
+                const cardArmorBg = isActive
+                  ? SHARK_CARD_ARMOR_ACTIVE_BG
+                  : unlocked
+                  ? SHARK_CARD_ARMOR_UNLOCKED_BG
+                  : canUnlockNow
+                  ? SHARK_CARD_ARMOR_READY_BG
+                  : SHARK_CARD_ARMOR_LOCKED_BG;
 
-        {/* Main Recessed Console Viewport (Flush inside the v2 sci-fi frame's inner neon border: top ~6.8%, bottom ~3.6%, sides ~4.6%) */}
-        <div className="relative z-10 flex-1 flex flex-col min-h-0 mx-[4.6%] sm:mx-[4.8%] mt-[6.8%] sm:mt-[7.0%] mb-[3.6%] sm:mb-[3.8%] overflow-hidden">
-          {/* ==================== 1. HIGH-DENSITY INTEGRATED TELEMETRY BAR (CLEAN RECESSED SCI-FI BAR) ==================== */}
+                return (
+                  <button
+                    key={shark.id}
+                    type="button"
+                    data-testid={`shark-list-card-${shark.id}`}
+                    data-unlocked={unlocked ? 'true' : 'false'}
+                    data-max-level={isMaxLevel ? 'true' : 'false'}
+                    onClick={() => handleOpenDetailAtIndex(shark.index)}
+                    className="group relative h-[114px] sm:h-[124px] w-full flex flex-col justify-between text-left transition-transform cursor-pointer overflow-hidden hover:brightness-115 active:scale-[0.98]"
+                    style={{
+                      backgroundImage: cardArmorBg,
+                      backgroundSize: '100% 100%',
+                      backgroundRepeat: 'no-repeat',
+                    }}
+                  >
+                    {/* Top Chamfered Header Slot: Left Tier Socket (26% width) + Right Name/Status Socket (74% width) */}
+                    <div className="relative z-10 w-full h-[21.5%] flex items-center px-[5%] pt-[1%]">
+                      <div className="w-[26%] flex items-center justify-center shrink-0">
+                        <span
+                          className={`text-[10px] sm:text-[11px] font-mono font-black leading-none ${
+                            isActive
+                              ? 'text-[#34d399] drop-shadow-[0_0_6px_rgba(52,211,153,0.45)]'
+                              : unlocked
+                              ? 'text-[#67e8f9] drop-shadow-[0_0_6px_rgba(0,240,255,0.45)]'
+                              : canUnlockNow
+                              ? 'text-[#fbbf24]'
+                              : 'text-[#6b8fa8]'
+                          }`}
+                        >
+                          {unlocked || canUnlockNow
+                            ? `T${shark.baseBiteTier}`
+                            : '???'}
+                        </span>
+                      </div>
+
+                      <div className="w-[74%] pl-1.5 pr-1 flex items-center justify-end gap-1 min-w-0 overflow-hidden">
+                        {unlocked ? (
+                          <>
+                            {claimedCrown > 0 && (
+                              <img
+                                src={
+                                  CROWN_ICON_URLS[
+                                    Math.min(
+                                      3,
+                                      Math.max(1, claimedCrown)
+                                    ) as 1 | 2 | 3
+                                  ]
+                                }
+                                alt=""
+                                className="w-3 h-3 object-contain shrink-0"
+                                draggable={false}
+                              />
+                            )}
+                            <div className="w-full min-w-0 overflow-hidden text-right text-[10.5px] sm:text-[11.5px] font-bold text-[#e6f9ff]">
+                              <AutoMarqueeSpan align="center">
+                                {sharkName}
+                              </AutoMarqueeSpan>
+                            </div>
+                          </>
+                        ) : canUnlockNow ? (
+                          <span className="text-[9.5px] sm:text-[10.5px] font-black text-[#fbbf24] animate-pulse shrink-0">
+                            {t('evo_card_ready_short')}
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-[#88adc7] shrink-0">
+                            <LockPadlockSvg
+                              size={10}
+                              className="text-[#67e8f9]/85"
+                            />
+                            <span>{t('prey_atlas_card_locked')}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Center Specimen Chamber: Vibrant Thumbnail ONLY at Max Level (Lv.10/10), Deep-Sea Silhouette otherwise */}
+                    <div className="relative z-10 w-full h-[57%] px-2.5 py-1 flex items-center justify-center">
+                      <div
+                        className={`pointer-events-none absolute inset-x-4 inset-y-1.5 rounded-full transition ${
+                          isActive
+                            ? 'bg-[#34d399]/20 group-hover:bg-[#34d399]/30'
+                            : unlocked
+                            ? 'bg-[#00f0ff]/16 group-hover:bg-[#00f0ff]/26'
+                            : canUnlockNow
+                            ? 'bg-[#fbbf24]/18 group-hover:bg-[#fbbf24]/28'
+                            : 'bg-[#38bdf8]/12 group-hover:bg-[#38bdf8]/20'
+                        }`}
+                      />
+                      <img
+                        src={shark.sprite3xUrl}
+                        alt={
+                          isMaxLevel ? sharkName : t('prey_atlas_card_locked')
+                        }
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        referrerPolicy="no-referrer"
+                        className={`relative z-10 max-w-[86%] max-h-[88%] object-contain select-none transition-transform duration-200 group-hover:scale-105 ${
+                          isMaxLevel ? 'opacity-100' : 'opacity-92 brightness-0'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Bottom Chamfered Footer Slot: Active/Level Status (Unlocked) vs Evolution Requirement Hint (Locked) */}
+                    <div
+                      className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none truncate ${
+                        isActive
+                          ? 'text-[#34d399]'
+                          : unlocked
+                          ? 'text-[#5eead4]'
+                          : canUnlockNow
+                          ? 'text-[#fcd34d]'
+                          : 'text-[#7397b0]'
+                      }`}
+                    >
+                      {isActive
+                        ? t('evo_status_active', { lv: upgradeLv })
+                        : unlocked
+                        ? t('evo_status_unlocked', { lv: upgradeLv })
+                        : t('evo_card_req_hint', {
+                            lv: shark.reqMaxInRunLevel,
+                            depth: shark.reqMaxDepth,
+                          })}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              {/* ==================== 1. HIGH-DENSITY INTEGRATED TELEMETRY BAR (CLEAN RECESSED SCI-FI BAR) ==================== */}
           <div className="h-6.5 sm:h-7.5 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 bg-[#061322]/90 border border-[#00f0ff]/25 shadow-[inset_0_1px_0_rgba(0,240,255,0.18)] rounded-md shrink-0 whitespace-nowrap overflow-hidden">
             {/* Left & Center: Integrated Atlas Progress + Mastery Crowns + Global Buffs + Career Record */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 overflow-hidden text-[10px] sm:text-[11px] font-mono leading-none">
@@ -644,6 +1028,32 @@ export const SharkEvolutionAtlasModal: React.FC<
                   <span className="text-[#698ca3]">/48</span>
                 </span>
               </div>
+
+              {onSwitchToPreyAtlas && (
+                <>
+                  <span className="text-[#4a728e] select-none hidden md:inline" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="switch-to-prey-atlas-tab"
+                    onClick={() => {
+                      soundFX.playWheelDetentTick(0.6);
+                      onSwitchToPreyAtlas();
+                    }}
+                    className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded border border-[#00f0ff]/45 bg-[#072238]/90 text-[#67e8f9] hover:text-white hover:border-[#00f0ff] font-sans font-bold transition cursor-pointer shrink-0"
+                  >
+                    <span>
+                      {t('prey_atlas_tab_prey', {
+                        unlocked: getUnlockedPreySpeciesCount(
+                          metaSave.preyEatenCounts
+                        ),
+                        total: PREY_140_RECORDS.length,
+                      })}
+                    </span>
+                  </button>
+                </>
+              )}
 
               <span className="text-[#4a728e] select-none" aria-hidden="true">
                 ·
@@ -1433,7 +1843,12 @@ export const SharkEvolutionAtlasModal: React.FC<
               </div>
             </div>
           </div>
+            </>
+          )}
         </div>
+
+        {/* Bottom Bezel Height Spacer (Relative to modal height, never width) */}
+        <div className="shrink-0 h-[6.2%] min-h-[12px] max-h-[24px]" aria-hidden="true" />
       </div>
     </div>
   );

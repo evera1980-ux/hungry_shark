@@ -151,10 +151,10 @@
   }
 }
 
-/* Dedicated Mobile Landscape Ergonomic Tuning (e.g. 667x375, 844x390, 932x430) */
+/* Dedicated Mobile Landscape Ergonomic Tuning (e.g. 568x320, 667x375, 844x390, 932x430) */
 @media (max-height: 480px) and (orientation: landscape) {
   .landscape-compact-pad {
-    padding: 0.375rem 0.625rem !important;
+    padding: 0.25rem 0.5rem !important;
   }
   .landscape-hud-biometric {
     width: 224px !important;
@@ -162,24 +162,24 @@
     gap: 0.2rem !important;
   }
   .landscape-thumb-joy {
-    width: 5.5rem !important;
-    height: 5.5rem !important;
+    width: 4.75rem !important;
+    height: 4.75rem !important;
   }
   .hud-joystick-ergonomic {
-    margin-left: calc(env(safe-area-inset-left, 0px) + clamp(1.75rem, 4.5vw, 3.25rem)) !important;
-    margin-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(0.9rem, 4.5vh, 1.65rem)) !important;
+    margin-left: calc(env(safe-area-inset-left, 0px) + clamp(1.1rem, 3.8vw, 2.5rem)) !important;
+    margin-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(0.45rem, 2.8vh, 1.15rem)) !important;
   }
   .hud-skill-fan-container {
-    --boost-size: 4.75rem !important; /* 76px */
-    --boost-half: 2.375rem !important; /* 38px */
-    --sat-size: 2.5rem !important; /* 40px */
-    --sat-half: 1.25rem !important; /* 20px */
-    --fan-radius: clamp(5.15rem, 22vh, 5.75rem) !important;
-    margin-right: calc(env(safe-area-inset-right, 0px) + clamp(1rem, 3vw, 2.25rem)) !important;
-    margin-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(0.65rem, 3.2vh, 1.35rem)) !important;
+    --boost-size: 4.1rem !important; /* 65.6px */
+    --boost-half: 2.05rem !important; /* 32.8px */
+    --sat-size: 2.15rem !important; /* 34.4px */
+    --sat-half: 1.075rem !important; /* 17.2px */
+    --fan-radius: clamp(4.2rem, 18.5vh, 4.95rem) !important;
+    margin-right: calc(env(safe-area-inset-right, 0px) + clamp(0.65rem, 2.4vw, 1.75rem)) !important;
+    margin-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(0.4rem, 2.2vh, 1rem)) !important;
   }
   .hud-skill-fan-container[data-fan-count="4"] {
-    --fan-radius: clamp(6.15rem, 26vh, 6.75rem) !important;
+    --fan-radius: clamp(4.85rem, 21vh, 5.55rem) !important;
   }
   .landscape-thumb-boost {
     width: var(--boost-size) !important;
@@ -218,7 +218,7 @@
 */
 .atlas-split-container {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(270px, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(245px, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
@@ -228,10 +228,10 @@
   height: 100%;
 }
 
-@media (max-width: 560px) and (orientation: portrait) {
+@media (max-width: 560px) {
   .atlas-split-container {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(170px, 0.95fr) minmax(0, 1.05fr);
+    grid-template-rows: minmax(150px, 0.88fr) minmax(0, 1.12fr);
   }
 }
 

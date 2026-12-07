@@ -1438,6 +1438,13 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
 
               const retDelta = economyUsesRef.current.pendingRetentionDelta;
               retDelta.preyEatenDelta = (retDelta.preyEatenDelta ?? 0) + 1;
+              if (!prey.config.isHazard) {
+                if (!retDelta.preySpeciesEatenDelta) {
+                  retDelta.preySpeciesEatenDelta = {};
+                }
+                retDelta.preySpeciesEatenDelta[prey.config.id] =
+                  (retDelta.preySpeciesEatenDelta[prey.config.id] ?? 0) + 1;
+              }
               if (outcome.isArmorCrush) {
                 retDelta.armorCrushedDelta = (retDelta.armorCrushedDelta ?? 0) + 1;
               }

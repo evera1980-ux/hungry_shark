@@ -19,6 +19,7 @@ public final class GameViewModel: ObservableObject {
     @Published public var biteTier: Int = 1
     @Published public var frenzyActive: Bool = false
     @Published public var showEvolutionAtlas: Bool = false
+    @Published public var showPreyAtlas: Bool = false
     @Published public var showMissionsSheet: Bool = false
     @Published public var goldOverdriveUseCount: Int = 0
     @Published public var geneSurgeUseCount: Int = 0
@@ -206,6 +207,14 @@ public final class GameViewModel: ObservableObject {
 
     /// O(1) in-run retention delta accumulator (avoids running `recordRunRetentionProgress` & `JSONEncoder` on every prey kill).
     public func queueRetentionDelta(_ delta: RunRetentionDelta) {
+        var mergedSpeciesDelta = pendingRetentionDelta.preySpeciesEatenDelta
+        if let incomingSpecies = delta.preySpeciesEatenDelta {
+            var dict = mergedSpeciesDelta ?? [:]
+            for (preyId, count) in incomingSpecies where count > 0 {
+                dict[preyId, default: 0] += count
+            }
+            mergedSpeciesDelta = dict
+        }
         pendingRetentionDelta = RunRetentionDelta(
             preyEatenDelta: pendingRetentionDelta.preyEatenDelta + delta.preyEatenDelta,
             bountiesCompletedDelta: pendingRetentionDelta.bountiesCompletedDelta + delta.bountiesCompletedDelta,
@@ -216,7 +225,8 @@ public final class GameViewModel: ObservableObject {
             terracesShatteredDelta: pendingRetentionDelta.terracesShatteredDelta + delta.terracesShatteredDelta,
             currentRunDepthM: max(pendingRetentionDelta.currentRunDepthM, delta.currentRunDepthM),
             currentRunLevel: max(pendingRetentionDelta.currentRunLevel, delta.currentRunLevel),
-            currentRunMaxCombo: max(pendingRetentionDelta.currentRunMaxCombo, delta.currentRunMaxCombo)
+            currentRunMaxCombo: max(pendingRetentionDelta.currentRunMaxCombo, delta.currentRunMaxCombo),
+            preySpeciesEatenDelta: mergedSpeciesDelta
         )
         hasPendingRetentionDelta = true
         isDiskPersistDirty = true

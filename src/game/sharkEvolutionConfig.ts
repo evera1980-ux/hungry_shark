@@ -197,6 +197,8 @@ export interface SharkMetaSaveData {
   goldOverdriveCoinDateKey?: string;
   goldOverdriveCoinCountToday?: number;
   goldOverdriveAdQualified?: boolean;
+  /** Per-prey species cumulative devoured count for the 234-species Prey Atlas (non-trial runs only) */
+  preyEatenCounts?: Record<string, number>;
 }
 
 export interface PermanentProgressRunContext {
@@ -500,6 +502,7 @@ export function createDefaultMetaSave(): SharkMetaSaveData {
     onboardingGiftClaimed: STARTER_CFG.onboardingGiftClaimed,
     sharkBestScores: {},
     sharkMasteryTiers: {},
+    preyEatenCounts: { 'PREY-001': 1 },
   };
 }
 
@@ -623,6 +626,10 @@ export function loadSharkMetaSave(): SharkMetaSaveData {
               ),
             }
           : undefined,
+      preyEatenCounts:
+        parsed.preyEatenCounts && typeof parsed.preyEatenCounts === 'object'
+          ? { ...parsed.preyEatenCounts }
+          : { 'PREY-001': 1 },
     };
   } catch {
     return createDefaultMetaSave();

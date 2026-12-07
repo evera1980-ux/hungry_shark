@@ -15,7 +15,15 @@ import {
 } from './adManager';
 import { BGM_THEME_META, resolveActiveBgmTheme } from './audio';
 import { GAME_CONFIG } from './config';
-import { PREY_140_RECORDS, PREY_SPAWNER_RULES, getTierForPreyBodyLengthCm } from './preyDatabase140';
+import {
+  PREY_140_RECORDS,
+  PREY_SPAWNER_RULES,
+  getPreyConfigById,
+  getPreySpeciesEatenCount,
+  getTierForPreyBodyLengthCm,
+  getUnlockedPreySpeciesCount,
+  isPreySpeciesUnlocked,
+} from './preyDatabase140';
 import type { SharkMetaSaveData } from './sharkEvolutionConfig';
 import {
   CAMERA_ZOOM_MIN,
@@ -6151,6 +6159,69 @@ test('Config-driven school mutation sanitization, pickup coalescing & DNA_CRYSTA
   const activeFloats = simText.floatTexts.filter((ft) => ft.active);
   assert.equal(activeFloats.length, 1, 'Rapid consecutive numeric float texts must coalesce');
   assert.equal(activeFloats[0].bonusText, '+25');
+});
+
+test('Prey Atlas (猎物生态图鉴): 234 species descriptions, discovery tracking, and Trial isolation', () => {
+  // 1. All 234 PREY_140_RECORDS have valid configs, non-empty bilingual nameKey & descKey
+  assert.equal(PREY_140_RECORDS.length, 234);
+  for (const rec of PREY_140_RECORDS) {
+    const cfg = getPreyConfigById(rec.id);
+    assert.ok(cfg, `getPreyConfigById(${rec.id}) must return a valid PreyConfig`);
+    assert.equal(cfg.descKey, rec.descKey);
+    const zhName = translate(cfg.nameKey, 'zh');
+    const enName = translate(cfg.nameKey, 'en');
+    const zhDesc = translate(rec.descKey, 'zh');
+    const enDesc = translate(rec.descKey, 'en');
+    assert.ok(zhName.length > 0 && zhName !== cfg.nameKey, `Missing zh name for ${rec.id}`);
+    assert.ok(enName.length > 0 && enName !== cfg.nameKey, `Missing en name for ${rec.id}`);
+    assert.ok(zhDesc.length > 10 && zhDesc !== rec.descKey, `Missing zh description for ${rec.id}`);
+    assert.ok(enDesc.length > 10 && enDesc !== rec.descKey, `Missing en description for ${rec.id}`);
+  }
+
+  // 2. Default save starts PREY-001 at 1 devoured (still locked under 99 threshold) and leaves PREY-002..PREY-400 at 0
+  const baseSave = createDefaultMetaSave();
+  assert.equal(isPreySpeciesUnlocked('PREY-001', baseSave.preyEatenCounts), false);
+  assert.equal(getPreySpeciesEatenCount('PREY-001', baseSave.preyEatenCounts), 1);
+  assert.equal(isPreySpeciesUnlocked('PREY-002', baseSave.preyEatenCounts), false);
+  assert.equal(getPreySpeciesEatenCount('PREY-002', baseSave.preyEatenCounts), 0);
+  assert.equal(getUnlockedPreySpeciesCount(baseSave.preyEatenCounts), 0);
+
+  // 3. Trial run strictly blocks Prey Atlas discovery even with >= 99 devoured (Red Line #7: allowEncyclopediaDiscovery === false)
+  const afterTrial = recordRunRetentionProgress(
+    baseSave,
+    { trialActive: true, activeInRun: true },
+    {
+      preyEatenDelta: 220,
+      preySpeciesEatenDelta: {
+        'PREY-001': 120,
+        'PREY-002': 99,
+      },
+    }
+  );
+  assert.equal(isPreySpeciesUnlocked('PREY-001', afterTrial.updatedSave.preyEatenCounts), false);
+  assert.equal(isPreySpeciesUnlocked('PREY-002', afterTrial.updatedSave.preyEatenCounts), false);
+  assert.equal(getUnlockedPreySpeciesCount(afterTrial.updatedSave.preyEatenCounts), 0);
+
+  // 4. Formal run accumulates species counts and unlocks species only once devoured count reaches >= 99
+  const afterFormal = recordRunRetentionProgress(
+    baseSave,
+    { trialActive: false, activeInRun: true },
+    {
+      preyEatenDelta: 301,
+      preySpeciesEatenDelta: {
+        'PREY-001': 98, // 1 + 98 = 99 -> unlocked
+        'PREY-002': 105, // 105 >= 99 -> unlocked
+        'PREY-015': 98, // 98 < 99 -> still locked silhouette
+      },
+    }
+  );
+  assert.equal(isPreySpeciesUnlocked('PREY-001', afterFormal.updatedSave.preyEatenCounts), true);
+  assert.equal(getPreySpeciesEatenCount('PREY-001', afterFormal.updatedSave.preyEatenCounts), 99);
+  assert.equal(isPreySpeciesUnlocked('PREY-002', afterFormal.updatedSave.preyEatenCounts), true);
+  assert.equal(getPreySpeciesEatenCount('PREY-002', afterFormal.updatedSave.preyEatenCounts), 105);
+  assert.equal(isPreySpeciesUnlocked('PREY-015', afterFormal.updatedSave.preyEatenCounts), false);
+  assert.equal(getPreySpeciesEatenCount('PREY-015', afterFormal.updatedSave.preyEatenCounts), 98);
+  assert.equal(getUnlockedPreySpeciesCount(afterFormal.updatedSave.preyEatenCounts), 2);
 });
 
 

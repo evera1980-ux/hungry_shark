@@ -24,18 +24,20 @@
 - 深海科幻控制台套系：`missions_ui_modal_frame.webp`、`missions_ui_detail_popup_frame.webp`、`missions_ui_bounty_card_plate.webp`、`missions_ui_claim_button_plate.webp`、`missions_ui_supply_chest.webp`、`emblem_*.webp`（12 枚）、`evolution_ui_*.webp`、`crown_*.webp`（3 枚）、`nav_chevron_left.webp`。
 - 字体与样式：Google Fonts `Oxanium` + `Chakra Petch` + `ZCOOL QingKe HuangYou`（关闭伪粗体，全局隐藏原生滚动条，禁止名称省略号截断；长标题统一用 `AutoMarqueeSpan` / iOS `AutoMarqueeBannerText` 平滑往返走马灯）。
 
-### 3.2 四态界面结构
-1. **标题页 (`TitleScreenOverlay.tsx`)**：左上角头像数据卡 + 置顶宽幅 Logo + 底部 4 按钮（开始潜入 / 进化图谱 / 任务成就含红点 / 免费试玩动态 `next_unowned_shark`）。
-2. **局内 HUD (`InGameHudOverlay.tsx`)**：
+### 3.2 四态界面结构与移动端零遮挡自适应规范（Web & iOS 原生双端一致）
+1. **标题页 (`TitleScreenOverlay.tsx` / iOS `titleScreenOverlay`)**：置顶宽幅 Logo（`< 540px` 竖屏自动增加顶部安全间距避让右上角 BGM 胶囊）+ 右上角 BGM 胶囊 + 底部仅保留 2 枚核心按钮（开始潜入 / 免费试玩动态 `next_unowned_shark`）。
+2. **局内 HUD (`InGameHudOverlay.tsx` / iOS `activeStateHudLayer`)**：
    - 左上：`UI_PLATE_AVATAR_BAR`（中空圆环实时预览 + XP 环 + `T{N}` + `Lv.X` + `图谱 X/48` + 斜切 HP/`ghostHp`/BOOST），点击直达图谱。
-   - 顶中：对齐上沿的单行 `hud-telemetry-pill`（得分、基因、金币、水深、`0/6` 狂暴充能）；第 2 行动态浮现连击/狂暴、3 步 `tutorialStep` 实操引导、`hud-retention-toast` 与 `pointer-events-none` 的 `hud-deep-dive-cue`（浅海无鱼 `>=1.5s` 触发）。
-   - 右上：`hud-missions-btn`（带红点）、`hud-bgm-toggle-btn`、`hud-pause-btn`（调试面板按钮默认 `hidden`）。
-   - 左下：`.landscape-thumb-joy.hud-joystick-ergonomic` 声呐摇杆。
-   - 右下：以 `UI_BTN_BOOST` 为锚点的 90° 极坐标技能弧（`UI_BTN_GOLD_FRENZY` 含充能环与金币/看广告/免费就绪状态角标、`UI_BTN_GENE_SURGE`、`UI_BTN_BODY_UPGRADE` + 常驻 `inrun-fixed-evolution-btn` + 缺资源时自动亮起的 `inrun-supply-drop-btn`）。
-3. **暂停 (`PauseModalOverlay.tsx`) / 结算 (`GameOverModalOverlay.tsx`)**：暂停含继续、语言/静音、任务、重温引导、重开、主菜单；死亡直进单屏《猎杀结算报告》（含 480ms 防误触保护、可选复活与可选双倍结算、无死亡强制插屏）。
-4. **进化图谱 (`SharkEvolutionAtlasModal.tsx`) & 任务成就 (`MissionsAndAchievementsModal.tsx`)**：
-   - 进化图谱：16:9 外框 + 全息水族馆舞台 + 连续浮点惯性弧形转盘（支持拖拽、点击、方向键、滚轮）+ 右侧 4 维属性/王冠/固定 `58% : 42%` 底部按钮；移除 `G1~G6` Tab 与 `#01~#48` 序号，前置未解锁直接显示具体前置鲨鱼全名并可点击跳转。
-   - 任务成就：16:9 宽屏，每日悬赏（左宝箱与右 3 卡底部严格水平对齐）+ 生涯成就（4 分类 5 星 3 列网格 + 二级详情简报弹窗）。
+   - 顶中：单行 `hud-telemetry-pill` / `HudTopTelemetryPillView`（仅保留基因、金币、水深、`0/6` 狂暴充能，移除左侧无意义单局得分）；移动端横屏（`540px~1279px`）处于 Flex 文档流居中，严禁与右上角 5 枚圆章重叠；窄竖屏（`< 540px`）自动折入第 2 行居中，确保第 1 行左头像栏与右 5 枚圆章 100% 完整可见。后续行动态浮现连击/狂暴、3 步 `tutorialStep` 实操引导、`hud-retention-toast` 与 `pointer-events-none` 的 `hud-deep-dive-cue`。
+   - 右上：5 枚紧凑战术圆章 `hud-evolution-btn`（进化）、`hud-prey-atlas-btn`（图鉴）、`hud-missions-btn`（任务成就，带红点）、`hud-bgm-toggle-btn`（BGM 静音）、`hud-pause-btn`（暂停）。
+   - 左下：`.landscape-thumb-joy.hud-joystick-ergonomic` 声呐摇杆（矮横屏 `max-height: 480px` 自动收紧尺寸）。
+   - 右下：以 `UI_BTN_BOOST` 为锚点的 90° 极坐标技能弧（`UI_BTN_GOLD_FRENZY`、`UI_BTN_GENE_SURGE`、`UI_BTN_BODY_UPGRADE` + 常驻 `inrun-fixed-evolution-btn` + 缺资源时自动亮起的 `inrun-supply-drop-btn`）；离屏猎物雷达标（`canvasRenderer.ts`）严格避让右下角技能弧/EVO 按钮与左下角摇杆安全区且互相错位防叠。
+3. **暂停 (`PauseModalOverlay.tsx` / iOS `pauseModalOverlay`) / 结算 (`GameOverModalOverlay.tsx`)**：暂停含继续、显式双语切换按钮（`语言: 中文 / EN` / `Language: EN / 中文`）、静音开关、任务、重温引导、重开、主菜单；死亡直进单屏《猎杀结算报告》（含 480ms 防误触保护、可选复活与可选双倍结算、无死亡强制插屏）。
+4. **进化图谱 (`SharkEvolutionAtlasModal.tsx` / `EvolutionAtlasSheetView.swift`)、猎物生态图鉴 (`PreyAtlasModal.tsx` / `PreyAtlasSheetView`) & 任务成就 (`MissionsAndAchievementsModal.tsx` / `MissionsAndAchievementsSheetView.swift`)**：
+   - 全模态框顶栏统一采用按容器高度比例分配的实体 Flex 顶栏行（禁止使用基于宽度的百分比 `margin-top` 导致竖屏顶栏压盖卡片网格），卡片网格按视口宽度自适应 `2/3/4/5/6` 列，详情页在 `< 560px` 窄屏自动切换为上下双行分栏（`.atlas-split-container`）。
+   - 进化图谱：16:9 外框 + 顶部双模态无缝切换（`鲨鱼进化` ⇄ `海洋猎物`）+ 前置三段式倒角金属装甲卡片列表页（列表缩略图需该鲨鱼已解锁且强化满级 `Lv.10/10` 才从纯黑剪影变为真实彩色 `@3x.webp` 图片）；点击任意鲨鱼卡片进入二级进化详情页（左上角提供“◀ 返回列表”按钮，详情页完整保留全息水族馆 + 连续浮点惯性弧形转盘 + 右侧 4 维属性/王冠/底部强化与出战按钮）。
+   - 猎物生态图鉴：16:9 宽屏控制台，直接铺开 234 物种三段式倒角金属装甲卡片矩阵（单种猎物累计捕猎满 `99` 条 `eatenCount >= 99` 才解锁图鉴并从深渊剪影变为真实彩色 `@3x.webp` 图片，未满 99 条保持剪影并显示 `X/99` 捕猎进度与栖息水深提示）；点击任意卡片弹出二级《猎物生态档案》，严格采用**左侧 1:1 复用鲨鱼进化图谱的全息水族馆 + 连续浮点惯性阻尼 3D 弧形转盘（无框内气泡，未满 99 条解锁的标本显示纯黑剪影 `SILHOUETTE` 且底栏铭牌显示 `???`）+ 右侧单语种名称标题（零中英文混排）+ 纯文字简介框（框内包含性格习性、生存水深与 `prey_140_desc_*` 正文；未满 99 条解锁物种右侧标题与简介全部保持 `???` 未知状态）+ 返回图鉴按钮**分栏布局。
+   - 任务成就：16:9 宽屏，小屏自动隐藏左侧世代徽章以保证双 Tab、金币/基因与一键领取按钮零裁切；含每日悬赏（左宝箱与右 3 卡底部严格水平对齐）+ 生涯成就（4 分类 5 星网格 + 二级详情简报弹窗）。
 
 ## 4. 移动端多指触控、视口与视差引擎
 

@@ -141,6 +141,7 @@ export interface RunRetentionDelta {
   currentRunDepthM?: number;
   currentRunLevel?: number;
   currentRunCombo?: number;
+  preySpeciesEatenDelta?: Record<string, number>;
 }
 
 export interface RetentionToastNotification {
@@ -566,6 +567,28 @@ export function recordRunRetentionProgress(
     return slot;
   }) as [DailyMissionSlotState, DailyMissionSlotState, DailyMissionSlotState];
 
+  let nextPreyEatenCounts = baseSave.preyEatenCounts;
+  if (
+    eligibility.allowEncyclopediaDiscovery &&
+    delta.preySpeciesEatenDelta &&
+    Object.keys(delta.preySpeciesEatenDelta).length > 0
+  ) {
+    const mergedCounts: Record<string, number> = {
+      ...(baseSave.preyEatenCounts ?? {}),
+    };
+    let countsChanged = false;
+    for (const [preyId, addCount] of Object.entries(delta.preySpeciesEatenDelta)) {
+      const cleanAdd = Math.max(0, Math.floor(addCount || 0));
+      if (cleanAdd > 0) {
+        mergedCounts[preyId] = Math.max(0, Math.floor(mergedCounts[preyId] ?? 0)) + cleanAdd;
+        countsChanged = true;
+      }
+    }
+    if (countsChanged) {
+      nextPreyEatenCounts = mergedCounts;
+    }
+  }
+
   let nextSave: SharkMetaSaveData = {
     ...baseSave,
     bestDepthReached: eligibility.allowRunRecords
@@ -575,6 +598,7 @@ export function recordRunRetentionProgress(
       ? nextBestLevel
       : baseSave.bestInRunLevel,
     lifetimeStats: eligibility.allowAchievements ? nextStats : prevStats,
+    preyEatenCounts: nextPreyEatenCounts,
     dailyMissions: dailyChanged
       ? {
           ...prevDaily,

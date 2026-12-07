@@ -20,7 +20,7 @@
 | **iOS-P1-3 · 上帝文件模块化拆解** | `[x]` | 全部文件拆入职责子目录，`SeabedTerrainBlockCache` 加 `NSLock` + `@unchecked Sendable` 并发保护 |
 | **iOS-P1-4 · 原生音频与 BGM 闭环** | `[x]` | `OceanAudioEngine.swift` 1:1 对齐 Web 四主题 64 步自适应 BGM、`GOLDEN_FRENZY` Sidechain 防爆音滤波、启动加载期静音隔离、`AVAudioSession .ambient`、Nemesis 咆哮/心跳与 52ms/85ms 音效触觉节流 |
 | **iOS-P2-1 · XCTest 原生单测** | `[x]` | `GameRulesTests.swift`（11 用例）覆盖 7 域配置契约、`game_data.json` 解码、真实体长比、9 阶海床碰撞、水深映射、200 并发地形缓存及王冠/进化门禁（`xcodebuild test` 需在 macOS 运行） |
-| **iOS-P2-2 · 发行合规、留存与内购** | `[-]` | **已完成**：`PrivacyInfo.xcprivacy`、`en`/`zh-Hans` `InfoPlist.strings`、`MissionsAndAchievementsSheetView.swift`、60FPS 视口矩形裁剪（修复 20 分钟长局停刷）与 Nemesis/反应 AI 对齐；**待办见下节** |
+| **iOS-P2-2 · 发行合规、留存、图鉴双端对齐与内购** | `[-]` | **已完成**：`PrivacyInfo.xcprivacy`、`en`/`zh-Hans` `InfoPlist.strings`、`MissionsAndAchievementsSheetView.swift`、首页双按钮（开始/免费试用）与局内右上 5 圆章（进化/图鉴/任务/BGM/暂停，支持窄屏双行零遮挡与顶中胶囊去得分）、`EvolutionAtlasSheetView.swift` 前置三段式装甲卡列表页（满级 `Lv.10` 解锁彩图，点击进详情页）与 `PreyAtlasSheetView` 234 物种生态图鉴（捕猎满 `99` 条解锁彩图与详情，复用 3D 惯性阻尼转盘水族馆，未满 99 条保持剪影与 `???` 未知状态）、60FPS 视口矩形裁剪与 Nemesis/反应 AI 对齐；**待办见下节** |
 
 ## 3. 待办清单 (`iOS-P2-2` 剩余项 & 真机复测)
 

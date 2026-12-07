@@ -339,44 +339,49 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Trapezoidal Sci-Fi Tech Header Plate — Aligned to the v2 frame's top center header tab (width 24%, top 2.6%, height 8.5%) */}
-        <div className="pointer-events-none absolute top-[2.5%] left-1/2 -translate-x-1/2 z-20 w-[18.8%] h-[5.2%] flex items-center justify-center px-1.5 overflow-hidden">
-          <AutoMarqueeSpan
-            align="center"
-            className="font-display text-[11px] sm:text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)]"
+        {/* Top Header Row: Real Flex Row (12.2% height, min 36px) so Center Title and Right Close Button NEVER overlap the command header below on any viewport */}
+        <div className="relative z-30 shrink-0 h-[12.2%] min-h-[36px] max-h-[48px] flex items-center justify-between gap-1.5 px-[4.4%] pt-[1%]">
+          <div className="w-[70px] sm:w-[88px] shrink-0" aria-hidden="true" />
+
+          {/* Center Slot: Top Trapezoidal Sci-Fi Tech Header Plate */}
+          <div className="pointer-events-none flex-1 min-w-0 flex items-center justify-center px-1.5 overflow-hidden">
+            <AutoMarqueeSpan
+              align="center"
+              className="font-display text-[10.5px] sm:text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)]"
+            >
+              {topCrestTitle}
+            </AutoMarqueeSpan>
+          </div>
+
+          {/* Right Slot: Dedicated Top-Right Sci-Fi Close Button */}
+          <button
+            type="button"
+            data-testid="missions-close-btn"
+            onClick={onClose}
+            className="shrink-0 flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
+            }}
+            aria-label={t('missions_close')}
           >
-            {topCrestTitle}
-          </AutoMarqueeSpan>
+            <MetallicCloseSvg size={11} />
+            <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
+              {t('missions_close')}
+            </span>
+          </button>
         </div>
 
-        {/* Dedicated Top-Right Sci-Fi Close Button — Always pinned & visible across both Daily Missions and Career Achievements tabs */}
-        <button
-          type="button"
-          data-testid="missions-close-btn"
-          onClick={onClose}
-          className="absolute top-[2.2%] right-[4.4%] z-30 flex items-center justify-center gap-1 px-3.5 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
-          style={{
-            backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-            filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
-          }}
-          aria-label={t('missions_close')}
-        >
-          <MetallicCloseSvg size={11} />
-          <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-            {t('missions_close')}
-          </span>
-        </button>
-
-        {/* Main Recessed Console Viewport (Flush inside the v2 sci-fi frame's inner neon border: top ~6.8%, bottom ~3.6%, sides ~4.6%) */}
-        <div className="relative z-10 flex-1 flex flex-col min-h-0 mx-[4.6%] sm:mx-[4.8%] mt-[6.8%] sm:mt-[7.0%] mb-[3.6%] sm:mb-[3.8%] overflow-hidden">
-          {/* Single-Row Integrated Widescreen Command Header */}
-          <div className="shrink-0 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 bg-[#061322]/90 border border-[#00f0ff]/25 shadow-[inset_0_1px_0_rgba(0,240,255,0.18)] rounded-md">
-            {/* Left: Generation Scaling Crest */}
-            <div className="flex items-center gap-2 shrink-0">
+        {/* Main Recessed Console Viewport (Flush inside the v2 sci-fi frame's inner neon border) */}
+        <div className="relative z-10 flex-1 flex flex-col min-h-0 mx-[4.6%] sm:mx-[4.8%] mt-0.5 overflow-hidden">
+          {/* Single-Row Integrated Widescreen Command Header (Wraps cleanly on portrait, never clips currency or Claim All on mobile landscape) */}
+          <div className="shrink-0 flex flex-wrap min-[560px]:flex-nowrap items-center justify-between gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 bg-[#061322]/90 border border-[#00f0ff]/25 shadow-[inset_0_1px_0_rgba(0,240,255,0.18)] rounded-md">
+            {/* Left: Generation Scaling Crest (Hidden on compact mobile <768px so tabs + currency + Claim All never clip) */}
+            <div className="hidden md:flex items-center gap-2 shrink-0">
               <div
-                className="relative shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-1"
+                className="relative shrink-0 flex items-center gap-1.5 px-2.5 md:px-3 py-1"
                 style={{
                   backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
                   backgroundSize: '100% 100%',
@@ -389,7 +394,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   className="w-3.5 h-3.5 object-contain"
                   draggable={false}
                 />
-                <span className="text-[10px] sm:text-[11px] font-bold tracking-wider text-[#241302] drop-shadow-[0_1px_0_rgba(255,235,170,0.75)] whitespace-nowrap">
+                <span className="text-[10px] md:text-[11px] font-bold tracking-wider text-[#241302] drop-shadow-[0_1px_0_rgba(255,235,170,0.75)] whitespace-nowrap">
                   {t('missions_gen_tier', { gen: currentGeneration })}
                 </span>
               </div>
@@ -404,14 +409,14 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
             </div>
 
             {/* Center: Textured Widescreen Mode Switcher (Daily Bounties vs Career Honors) */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <button
                 type="button"
                 data-testid="tab-daily-missions"
                 onClick={() => setActiveTab('DAILY_MISSIONS')}
-                className={`relative flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1 min-w-[114px] sm:min-w-[144px] transition-transform active:scale-95 cursor-pointer ${
+                className={`relative flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 md:px-4 py-1 min-w-0 md:min-w-[136px] transition-transform active:scale-95 cursor-pointer ${
                   activeTab === 'DAILY_MISSIONS'
-                    ? 'text-[#201202] font-bold scale-[1.02]'
+                    ? 'text-[#201202] font-bold scale-[1.01]'
                     : 'text-[#b5d0e0] hover:text-white font-bold opacity-85 hover:opacity-100'
                 }`}
                 style={{
@@ -429,11 +434,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                 <img
                   src={EMBLEM_URLS.BOUNTY}
                   alt=""
-                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                  className="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain shrink-0"
                   draggable={false}
                 />
                 <span
-                  className={`text-[10.5px] sm:text-[11.5px] tracking-wide whitespace-nowrap ${
+                  className={`text-[9.5px] sm:text-[10.5px] md:text-[11.5px] tracking-wide whitespace-nowrap ${
                     activeTab === 'DAILY_MISSIONS'
                       ? 'text-[#231202] drop-shadow-[0_1px_0_rgba(255,235,160,0.65)]'
                       : 'text-[#d4e7f2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]'
@@ -442,7 +447,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   {t('missions_tab_daily')}
                 </span>
                 <span
-                  className={`text-[9.5px] px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
+                  className={`text-[8.5px] sm:text-[9.5px] px-1 sm:px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
                     activeTab === 'DAILY_MISSIONS'
                       ? 'bg-[#2a1704]/85 text-[#ffd875]'
                       : 'bg-[#07121c]/90 text-[#66e0ff]'
@@ -453,7 +458,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                 {badgeCounts.missionsReady > 0 && (
                   <span
                     data-testid="tab-daily-badge"
-                    className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gradient-to-b from-[#ff5e5e] to-[#b81414] text-white text-[9.5px] font-bold flex items-center justify-center shadow-[0_2px_6px_rgba(220,20,20,0.85)]"
+                    className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-gradient-to-b from-[#ff5e5e] to-[#b81414] text-white text-[8.5px] font-bold flex items-center justify-center shadow-[0_2px_6px_rgba(220,20,20,0.85)]"
                   >
                     {badgeCounts.missionsReady}
                   </span>
@@ -464,9 +469,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                 type="button"
                 data-testid="tab-achievements"
                 onClick={() => setActiveTab('ACHIEVEMENTS')}
-                className={`relative flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1 min-w-[114px] sm:min-w-[144px] transition-transform active:scale-95 cursor-pointer ${
+                className={`relative flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 md:px-4 py-1 min-w-0 md:min-w-[136px] transition-transform active:scale-95 cursor-pointer ${
                   activeTab === 'ACHIEVEMENTS'
-                    ? 'text-[#201202] font-bold scale-[1.02]'
+                    ? 'text-[#201202] font-bold scale-[1.01]'
                     : 'text-[#b5d0e0] hover:text-white font-bold opacity-85 hover:opacity-100'
                 }`}
                 style={{
@@ -484,11 +489,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                 <img
                   src={EMBLEM_URLS.CROWN_HONOR}
                   alt=""
-                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                  className="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain shrink-0"
                   draggable={false}
                 />
                 <span
-                  className={`text-[10.5px] sm:text-[11.5px] tracking-wide whitespace-nowrap ${
+                  className={`text-[9.5px] sm:text-[10.5px] md:text-[11.5px] tracking-wide whitespace-nowrap ${
                     activeTab === 'ACHIEVEMENTS'
                       ? 'text-[#231202] drop-shadow-[0_1px_0_rgba(255,235,160,0.65)]'
                       : 'text-[#d4e7f2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]'
@@ -497,7 +502,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   {t('missions_tab_ach')}
                 </span>
                 <span
-                  className={`text-[9.5px] px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
+                  className={`text-[8.5px] sm:text-[9.5px] px-1 sm:px-1.5 py-0.2 rounded font-mono font-bold whitespace-nowrap ${
                     activeTab === 'ACHIEVEMENTS'
                       ? 'bg-[#2a1704]/85 text-[#ffd875]'
                       : 'bg-[#07121c]/90 text-[#ffd166]'
@@ -508,7 +513,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                 {badgeCounts.achievementsReady > 0 && (
                   <span
                     data-testid="tab-achievements-badge"
-                    className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gradient-to-b from-[#ff5e5e] to-[#b81414] text-white text-[9.5px] font-bold flex items-center justify-center shadow-[0_2px_6px_rgba(220,20,20,0.85)]"
+                    className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-gradient-to-b from-[#ff5e5e] to-[#b81414] text-white text-[8.5px] font-bold flex items-center justify-center shadow-[0_2px_6px_rgba(220,20,20,0.85)]"
                   >
                     {badgeCounts.achievementsReady}
                   </span>
@@ -517,21 +522,21 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
             </div>
 
             {/* Right: Metallic Currency Readouts + One-Tap Claim All */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#071524]/90 border border-[#38bdf8]/25">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto min-[560px]:ml-0">
+              <div className="flex items-center gap-1.5 px-2 py-0.5 sm:py-1 rounded bg-[#071524]/90 border border-[#38bdf8]/25">
                 <span
                   data-testid="missions-modal-coins"
-                  className="flex items-center gap-1 text-[10.5px] sm:text-[11.5px] font-mono font-bold text-[#ffd56b] whitespace-nowrap"
+                  className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#ffd56b] whitespace-nowrap"
                 >
-                  <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
+                  <UiAtlasIcon iconKey="UI_ICON_COIN" size={11} />
                   <span>{displayCoins.toLocaleString()}</span>
                 </span>
-                <span className="w-[1px] h-3 bg-[#49677d]" />
+                <span className="w-[1px] h-2.5 bg-[#49677d]" />
                 <span
                   data-testid="missions-modal-genes"
-                  className="flex items-center gap-1 text-[10.5px] sm:text-[11.5px] font-mono font-bold text-[#5bf0d5] whitespace-nowrap"
+                  className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#5bf0d5] whitespace-nowrap"
                 >
-                  <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
+                  <UiAtlasIcon iconKey="UI_ICON_GENE" size={11} />
                   <span>{displayGenes.toLocaleString()}</span>
                 </span>
               </div>
@@ -541,7 +546,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   type="button"
                   data-testid="missions-claim-all-btn"
                   onClick={onClaimAll}
-                  className="relative px-3.5 py-1 text-[10px] sm:text-[11px] font-bold text-[#241302] tracking-wide transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="relative px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10.5px] font-bold text-[#241302] tracking-wide transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
                   style={{
                     backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
                     backgroundSize: '100% 100%',
@@ -1244,6 +1249,9 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
             )}
           </div>
         </div>
+
+        {/* Bottom Bezel Height Spacer (Relative to modal height, never width) */}
+        <div className="shrink-0 h-[6.2%] min-h-[12px] max-h-[24px]" aria-hidden="true" />
 
         {/* =========================================================================
          * SECONDARY LEVEL: Click-to-Open Tactical Detail Popup

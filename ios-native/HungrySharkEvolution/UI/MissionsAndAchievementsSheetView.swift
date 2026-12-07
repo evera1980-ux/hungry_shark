@@ -146,19 +146,21 @@ public struct MissionsAndAchievementsSheetView: View {
     // MARK: - 1. Top Command Header Bar
     private func topCommandHeaderBar(innerW: CGFloat, targetH: CGFloat) -> some View {
         let barH = max(28, targetH * 0.076)
-        return HStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Circle().fill(Color.cyan).frame(width: 6, height: 6).shadow(color: .cyan, radius: 3)
-                Text(vm.t("missions_gen_tier", ["gen": "\(dailyBoard.generationIndex)"]))
-                    .font(.system(size: max(9, barH * 0.33), weight: .black, design: .rounded))
-                    .foregroundColor(Color(hex: "FDE68A"))
+        return HStack(spacing: 5) {
+            if innerW >= 580 {
+                HStack(spacing: 4) {
+                    Circle().fill(Color.cyan).frame(width: 6, height: 6).shadow(color: .cyan, radius: 3)
+                    Text(vm.t("missions_gen_tier", ["gen": "\(dailyBoard.generationIndex)"]))
+                        .font(.system(size: max(9, barH * 0.33), weight: .black, design: .rounded))
+                        .foregroundColor(Color(hex: "FDE68A"))
+                }
+                .padding(.horizontal, 8).frame(height: barH * 0.84)
+                .background(
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(Color(red: 7/255, green: 20/255, blue: 42/255).opacity(0.92))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.cyan.opacity(0.35), lineWidth: 1))
+                )
             }
-            .padding(.horizontal, 8).frame(height: barH * 0.84)
-            .background(
-                RoundedRectangle(cornerRadius: 7)
-                    .fill(Color(red: 7/255, green: 20/255, blue: 42/255).opacity(0.92))
-                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.cyan.opacity(0.35), lineWidth: 1))
-            )
 
             HStack(spacing: 5) {
                 modeTabButton(tabKey: "DAILY", title: vm.t("missions_tab_daily"), badgeCount: badgeSummary.dailyReady, barH: barH)
