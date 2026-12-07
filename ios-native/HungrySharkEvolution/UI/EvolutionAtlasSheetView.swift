@@ -62,13 +62,15 @@ public struct EvolutionAtlasSheetView: View {
         let progressPct = String(format: "%.1f", (Double(globalBonuses.unlockedCount) / Double(max(1, totalForms))) * 100.0)
 
         GeometryReader { geo in
-            let availW = max(310, geo.size.width - 10)
-            let availH = max(230, geo.size.height - 8)
+            let availW = max(310, geo.size.width - 16)
+            let availH = max(230, geo.size.height - 12)
             let isPortraitLayout = availW < 520
-            let targetW = min(availW, 1020)
             let targetH = isPortraitLayout
                 ? min(availH, 620)
-                : min(availH, min(540, targetW * 9.0 / 16.0))
+                : min(availH, min(465, availW * 9.0 / 16.0))
+            let targetW = isPortraitLayout
+                ? min(availW, 500)
+                : min(availW, targetH * 16.0 / 9.0)
 
             ZStack {
                 // Backdrop Dimmer
@@ -87,9 +89,17 @@ public struct EvolutionAtlasSheetView: View {
                         .shadow(color: .black.opacity(0.92), radius: 24, x: 0, y: 12)
                         .allowsHitTesting(false)
 
+                    let topInsetH = max(10, targetH * 0.036)
+                    let topRowH = max(30, min(42, targetH * 0.104))
+                    let bottomSpacerH = max(12, min(24, targetH * 0.058))
+                    let innerW = targetW * 0.888
+                    let innerH = max(170, targetH - topInsetH - topRowH - bottomSpacerH - 4)
+
                     VStack(spacing: 2) {
-                        // Top Header Row (Real height-proportional row: Left Switch/Back + Center Title + Right Close)
-                        let topRowH = max(36, min(48, targetH * 0.122))
+                        Spacer(minLength: 0)
+                            .frame(height: topInsetH)
+
+                        // Top Header Row (Real height-proportional row inside frame bezel: Left Switch/Back + Center Title + Right Close)
                         HStack(spacing: 6) {
                             // Left Slot: Back to List (Detail Page) OR Switch to Prey Atlas (List Page)
                             if isDetailOpen {
@@ -97,15 +107,20 @@ public struct EvolutionAtlasSheetView: View {
                                     vm.playUiTick()
                                     isDetailOpen = false
                                 } label: {
-                                    ZStack {
-                                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
-                                        Text(vm.t("evo_btn_back_to_list"))
-                                            .font(.system(size: max(9, topRowH * 0.25), weight: .black))
-                                            .foregroundColor(Color(hex: "D8F3FF"))
-                                            .padding(.horizontal, 8)
-                                    }
-                                    .frame(height: max(24, topRowH * 0.64))
-                                    .fixedSize(horizontal: true, vertical: false)
+                                    Text(vm.t("evo_btn_back_to_list"))
+                                        .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
+                                        .foregroundColor(Color(hex: "D8F3FF"))
+                                        .lineLimit(1)
+                                        .padding(.horizontal, 10)
+                                        .frame(height: max(24, topRowH * 0.72))
+                                        .background(
+                                            BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                                        )
+                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .stroke(Color.cyan.opacity(0.45), lineWidth: 1)
+                                        )
                                 }
                                 .buttonStyle(.plain)
                             } else {
@@ -114,22 +129,27 @@ public struct EvolutionAtlasSheetView: View {
                                     vm.showEvolutionAtlas = false
                                     vm.showPreyAtlas = true
                                 } label: {
-                                    ZStack {
-                                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
-                                        HStack(spacing: 4) {
-                                            BundledWebpImageView(assetName: "emblem_unlock_atlas")
-                                                .frame(width: 12, height: 12)
-                                            Text(vm.t("prey_atlas_tab_prey", [
-                                                "unlocked": "\(unlockedPreyCount)",
-                                                "total": "\(totalPreyCount)"
-                                            ]))
-                                            .font(.system(size: max(9, topRowH * 0.24), weight: .black))
-                                            .foregroundColor(Color(hex: "D8F3FF"))
-                                        }
-                                        .padding(.horizontal, 8)
+                                    HStack(spacing: 4) {
+                                        BundledWebpImageView(assetName: "emblem_unlock_atlas")
+                                            .frame(width: 13, height: 13)
+                                        Text(vm.t("prey_atlas_tab_prey", [
+                                            "unlocked": "\(unlockedPreyCount)",
+                                            "total": "\(totalPreyCount)"
+                                        ]))
+                                        .font(.system(size: max(9.5, topRowH * 0.26), weight: .black))
+                                        .foregroundColor(Color(hex: "D8F3FF"))
+                                        .lineLimit(1)
                                     }
-                                    .frame(height: max(24, topRowH * 0.64))
-                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: max(24, topRowH * 0.72))
+                                    .background(
+                                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                                    )
+                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .stroke(Color.cyan.opacity(0.45), lineWidth: 1)
+                                    )
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -139,17 +159,19 @@ public struct EvolutionAtlasSheetView: View {
                             // Center Slot: Title + Collection Progress
                             VStack(spacing: 1) {
                                 Text(vm.t("evo_crest_title"))
-                                    .font(.system(size: max(10, topRowH * 0.28), weight: .black))
+                                    .font(.system(size: max(10, topRowH * 0.29), weight: .black))
                                     .foregroundColor(Color(hex: "E6F9FF"))
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                 Text(vm.t("prey_atlas_progress_label", [
                                     "unlocked": "\(globalBonuses.unlockedCount)",
                                     "total": "\(totalForms)",
                                     "pct": progressPct
                                 ]))
-                                .font(.system(size: max(8, topRowH * 0.21), weight: .bold, design: .monospaced))
+                                .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
                                 .foregroundColor(Color(hex: "7EE8FA"))
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             }
 
                             Spacer(minLength: 4)
@@ -159,26 +181,22 @@ public struct EvolutionAtlasSheetView: View {
                                 vm.playUiTick()
                                 vm.showEvolutionAtlas = false
                             } label: {
-                                ZStack {
-                                    BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
-                                    Text("✕ \(vm.t("evo_close"))")
-                                        .font(.system(size: max(9, topRowH * 0.25), weight: .black))
-                                        .foregroundColor(Color(hex: "241201"))
-                                        .padding(.horizontal, 9)
-                                }
-                                .frame(height: max(24, topRowH * 0.64))
-                                .fixedSize(horizontal: true, vertical: false)
+                                Text("✕ \(vm.t("evo_close"))")
+                                    .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
+                                    .foregroundColor(Color(hex: "241201"))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 11)
+                                    .frame(height: max(24, topRowH * 0.72))
+                                    .background(
+                                        BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                    )
+                                    .clipShape(RoundedRectangle(cornerRadius: 6))
                             }
                             .buttonStyle(.plain)
                         }
-                        .padding(.horizontal, targetW * 0.046)
-                        .frame(width: targetW, height: topRowH)
+                        .frame(width: innerW, height: topRowH)
 
                         // Interior Recessed Viewport
-                        let innerW = targetW * 0.904
-                        let bottomSpacerH = max(12, min(22, targetH * 0.056))
-                        let innerH = max(180, targetH - topRowH - bottomSpacerH - 4)
-
                         if !isDetailOpen {
                             sharkAtlasFrontListGrid(innerW: innerW, innerH: innerH)
                         } else {
@@ -709,6 +727,7 @@ public struct EvolutionAtlasSheetView: View {
             .frame(width: stageW, height: stageH)
         }
         .frame(width: stageW, height: stageH)
+        .clipped()
     }
 
     private func statusBadgePill(form: SharkFormConfig, isTrial: Bool, isActive: Bool, isUnlocked: Bool, canUnlockNow: Bool) -> some View {
@@ -1387,13 +1406,15 @@ public struct PreyAtlasSheetView: View {
         let unlockedSharksCount = vm.save.unlockedSharkIds.count
 
         GeometryReader { geo in
-            let availW = max(310, geo.size.width - 10)
-            let availH = max(230, geo.size.height - 8)
+            let availW = max(310, geo.size.width - 16)
+            let availH = max(230, geo.size.height - 12)
             let isPortraitLayout = availW < 520
-            let targetW = min(availW, 1020)
             let targetH = isPortraitLayout
                 ? min(availH, 620)
-                : min(availH, min(540, targetW * 9.0 / 16.0))
+                : min(availH, min(465, availW * 9.0 / 16.0))
+            let targetW = isPortraitLayout
+                ? min(availW, 500)
+                : min(availW, targetH * 16.0 / 9.0)
 
             ZStack {
                 Color(red: 2/255, green: 6/255, blue: 18/255)
@@ -1414,28 +1435,42 @@ public struct PreyAtlasSheetView: View {
                         .shadow(color: .black.opacity(0.92), radius: 24, x: 0, y: 12)
                         .allowsHitTesting(false)
 
+                    let topInsetH = max(10, targetH * 0.036)
+                    let topRowH = max(30, min(42, targetH * 0.104))
+                    let bottomSpacerH = max(12, min(24, targetH * 0.058))
+                    let innerW = targetW * 0.888
+                    let innerH = max(170, targetH - topInsetH - topRowH - bottomSpacerH - 4)
+
                     VStack(spacing: 2) {
-                        // Top Header Row (Real Flex Row: Left Switch to Shark Evo + Center Title + Right Close)
-                        let topRowH = max(36, min(48, targetH * 0.122))
+                        Spacer(minLength: 0)
+                            .frame(height: topInsetH)
+
+                        // Top Header Row (Real Flex Row inside frame bezel: Left Switch to Shark Evo + Center Title + Right Close)
                         HStack(spacing: 6) {
                             Button {
                                 vm.playUiTick()
+                                isDetailOpen = false
                                 vm.showPreyAtlas = false
                                 vm.showEvolutionAtlas = true
                             } label: {
-                                ZStack {
-                                    BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
-                                    HStack(spacing: 4) {
-                                        BundledWebpImageView(assetName: "emblem_unlock_atlas")
-                                            .frame(width: 12, height: 12)
-                                        Text(vm.t("prey_atlas_tab_sharks", ["unlocked": "\(unlockedSharksCount)"]))
-                                            .font(.system(size: max(9, topRowH * 0.24), weight: .black))
-                                            .foregroundColor(Color(hex: "D8F3FF"))
-                                    }
-                                    .padding(.horizontal, 8)
+                                HStack(spacing: 4) {
+                                    BundledWebpImageView(assetName: "emblem_unlock_atlas")
+                                        .frame(width: 13, height: 13)
+                                    Text(vm.t("prey_atlas_tab_sharks", ["unlocked": "\(unlockedSharksCount)"]))
+                                        .font(.system(size: max(9.5, topRowH * 0.26), weight: .black))
+                                        .foregroundColor(Color(hex: "D8F3FF"))
+                                        .lineLimit(1)
                                 }
-                                .frame(height: max(24, topRowH * 0.64))
-                                .fixedSize(horizontal: true, vertical: false)
+                                .padding(.horizontal, 10)
+                                .frame(height: max(24, topRowH * 0.72))
+                                .background(
+                                    BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(Color.cyan.opacity(0.45), lineWidth: 1)
+                                )
                             }
                             .buttonStyle(.plain)
 
@@ -1443,17 +1478,19 @@ public struct PreyAtlasSheetView: View {
 
                             VStack(spacing: 1) {
                                 Text(vm.t("prey_atlas_crest_title"))
-                                    .font(.system(size: max(10, topRowH * 0.28), weight: .black))
+                                    .font(.system(size: max(10, topRowH * 0.29), weight: .black))
                                     .foregroundColor(Color(hex: "E6F9FF"))
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                 Text(vm.t("prey_atlas_progress_label", [
                                     "unlocked": "\(unlockedSpeciesCount)",
                                     "total": "\(totalSpecies)",
                                     "pct": progressPct
                                 ]))
-                                .font(.system(size: max(8, topRowH * 0.21), weight: .bold, design: .monospaced))
+                                .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
                                 .foregroundColor(Color(hex: "7EE8FA"))
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             }
 
                             Spacer(minLength: 4)
@@ -1462,24 +1499,20 @@ public struct PreyAtlasSheetView: View {
                                 vm.playUiTick()
                                 vm.showPreyAtlas = false
                             } label: {
-                                ZStack {
-                                    BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
-                                    Text("✕ \(vm.t("evo_close"))")
-                                        .font(.system(size: max(9, topRowH * 0.25), weight: .black))
-                                        .foregroundColor(Color(hex: "241201"))
-                                        .padding(.horizontal, 9)
-                                }
-                                .frame(height: max(24, topRowH * 0.64))
-                                .fixedSize(horizontal: true, vertical: false)
+                                Text("✕ \(vm.t("evo_close"))")
+                                    .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
+                                    .foregroundColor(Color(hex: "241201"))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 11)
+                                    .frame(height: max(24, topRowH * 0.72))
+                                    .background(
+                                        BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                    )
+                                    .clipShape(RoundedRectangle(cornerRadius: 6))
                             }
                             .buttonStyle(.plain)
                         }
-                        .padding(.horizontal, targetW * 0.046)
-                        .frame(width: targetW, height: topRowH)
-
-                        let innerW = targetW * 0.904
-                        let bottomSpacerH = max(12, min(22, targetH * 0.056))
-                        let innerH = max(180, targetH - topRowH - bottomSpacerH - 4)
+                        .frame(width: innerW, height: topRowH)
 
                         ZStack {
                             preyAtlasListGrid(innerW: innerW, innerH: innerH)
@@ -1944,32 +1977,43 @@ public struct PreyAtlasSheetView: View {
                 Spacer()
 
                 // Bottom Pedestal Telemetry Plaques (Category + Standard Body Length, kept as ??? when locked < 99)
-                HStack {
-                    ZStack {
-                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
-                        Text(isUnlocked ? categoryLabel : "???")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(Color(hex: "67E8F9"))
-                            .padding(.horizontal, 8)
-                    }
-                    .frame(height: 22)
-                    .fixedSize(horizontal: true, vertical: false)
-
-                    Spacer()
-
-                    ZStack {
-                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
-                        Text(
-                            isUnlocked
-                                ? vm.t("prey_atlas_detail_std_length", ["len": stdLengthStr, "size": sizeClassLabel])
-                                : vm.t("prey_atlas_detail_size_class", ["size": "???"])
-                        )
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .foregroundColor(Color(hex: "CDE8F7"))
+                HStack(spacing: 6) {
+                    Text(isUnlocked ? categoryLabel : "???")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(Color(hex: "67E8F9"))
+                        .lineLimit(1)
                         .padding(.horizontal, 8)
-                    }
+                        .frame(height: 22)
+                        .background(
+                            BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 5)
+                                .stroke(Color.cyan.opacity(0.38), lineWidth: 1)
+                        )
+
+                    Spacer(minLength: 4)
+
+                    Text(
+                        isUnlocked
+                            ? vm.t("prey_atlas_detail_std_length", ["len": stdLengthStr, "size": sizeClassLabel])
+                            : vm.t("prey_atlas_detail_size_class", ["size": "???"])
+                    )
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundColor(Color(hex: "CDE8F7"))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .padding(.horizontal, 8)
                     .frame(height: 22)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .background(
+                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5)
+                            .stroke(Color.cyan.opacity(0.38), lineWidth: 1)
+                    )
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 6)
@@ -1977,6 +2021,7 @@ public struct PreyAtlasSheetView: View {
             .frame(width: stageW, height: stageH)
         }
         .frame(width: stageW, height: stageH)
+        .clipped()
     }
 
     private func preyRotaryDialStage(dialW: CGFloat, dialH: CGFloat, now: TimeInterval) -> some View {
@@ -2059,10 +2104,11 @@ public struct PreyAtlasSheetView: View {
         VStack(alignment: .leading, spacing: 6) {
             // Zone 1: Pure Single-Language Species Name (Zero Chinese/English Mixing)
             Text(isUnlocked ? localizedName : vm.t("prey_atlas_detail_unknown_title"))
-                .font(.system(size: max(13, min(17, deckH * 0.085)), weight: .black))
+                .font(.system(size: max(12.5, min(16.5, deckH * 0.082)), weight: .black))
                 .foregroundColor(Color(hex: "E6F9FF"))
                 .shadow(color: Color.cyan.opacity(0.35), radius: 6)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             // Zone 2: Full-Body Ecological Description Panel (No Dossier Subtitle, No Prey ID; Temperament & Habitat Depth Included Inside)
             ZStack(alignment: .topLeading) {
@@ -2096,6 +2142,7 @@ public struct PreyAtlasSheetView: View {
                             .foregroundColor(isUnlocked ? Color(hex: "DFF4FF") : Color(hex: "7FA7C4"))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(11)
                 }
             }
@@ -2108,20 +2155,22 @@ public struct PreyAtlasSheetView: View {
                     vm.playUiTick()
                     isDetailOpen = false
                 } label: {
-                    ZStack {
-                        BundledWebpImageView(assetName: "evolution_ui_emerald_button_plate", contentMode: .fill)
-                        Text(vm.t("prey_atlas_btn_back"))
-                            .font(.system(size: 11, weight: .black))
-                            .foregroundColor(Color(hex: "03221C"))
-                            .padding(.horizontal, 16)
-                    }
-                    .frame(height: 28)
-                    .fixedSize(horizontal: true, vertical: false)
+                    Text(vm.t("prey_atlas_btn_back"))
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(Color(hex: "03221C"))
+                        .lineLimit(1)
+                        .padding(.horizontal, 18)
+                        .frame(height: 28)
+                        .background(
+                            BundledWebpImageView(assetName: "evolution_ui_emerald_button_plate", contentMode: .fill)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
                 .buttonStyle(.plain)
             }
         }
         .frame(width: deckW, height: deckH)
+        .clipped()
     }
 
     // MARK: - Prey Rotary Wheel Physics
