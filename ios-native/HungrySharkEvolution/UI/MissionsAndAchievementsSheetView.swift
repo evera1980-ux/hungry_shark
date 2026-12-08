@@ -926,3 +926,460 @@ public struct MissionsAndAchievementsSheetView: View {
         return val == key ? vm.t("ach_obj_DEFAULT", ["n": target.formatted()]) : val
     }
 }
+
+// MARK: - Diamond & Gene Shop Widescreen Sci-Fi Console (1:1 Parity with Web DiamondAndGeneShopModal.tsx & MissionsAndAchievementsModal.tsx)
+public struct DiamondAndGeneShopSheetView: View {
+    @ObservedObject var vm: GameViewModel
+    @State private var activeTab: String = "GENE_BUNDLES"
+    @State private var toastMsg: String? = nil
+
+    public init(vm: GameViewModel) {
+        self._vm = ObservedObject(wrappedValue: vm)
+        self._activeTab = State(initialValue: vm.shopInitialTab)
+    }
+
+    private var geneBundles: [DiamondGeneBundleConfig] {
+        GameRules.getDiamondGeneBundles()
+    }
+
+    private var rechargeTiers: [DiamondRechargeTierConfig] {
+        GameRules.getDiamondRechargeTiers()
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            let availW = max(320, geo.size.width - 16)
+            let availH = max(230, geo.size.height - 12)
+            let targetH = min(availH, min(460, availW * 9.0 / 16.0))
+            let targetW = min(availW, targetH * 16.0 / 9.0)
+
+            ZStack {
+                Color(red: 2/255, green: 6/255, blue: 18/255).opacity(0.85).ignoresSafeArea()
+                    .onTapGesture {
+                        vm.playUiTick()
+                        vm.showDiamondShop = false
+                    }
+
+                ZStack {
+                    BundledWebpImageView(assetName: "missions_ui_modal_frame", contentMode: .fill)
+                        .frame(width: targetW, height: targetH)
+                        .shadow(color: .black.opacity(0.92), radius: 24, x: 0, y: 12)
+                        .allowsHitTesting(false)
+
+                    // Top Trapezoidal Crest Header
+                    AutoMarqueeBannerText(
+                        text: vm.t("shop_modal_title"),
+                        fontSize: max(11, min(15, targetH * 0.036)),
+                        fontWeight: .black,
+                        color: Color(hex: "E6F9FF"),
+                        shadowRadius: 3,
+                        alignment: .center
+                    )
+                    .frame(width: targetW * 0.30, height: targetH * 0.088)
+                    .position(x: targetW * 0.50, y: targetH * 0.061)
+                    .allowsHitTesting(false)
+
+                    // Top-Right Close Button inside frame
+                    Button {
+                        vm.playUiTick()
+                        vm.showDiamondShop = false
+                    } label: {
+                        ZStack {
+                            BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                            Text("\(vm.t("evo_close")) ✕")
+                                .font(.system(size: max(9, targetH * 0.024), weight: .black))
+                                .foregroundColor(Color(hex: "241201"))
+                        }
+                        .frame(width: max(56, targetW * 0.085), height: max(22, targetH * 0.062))
+                    }
+                    .buttonStyle(.plain)
+                    .position(x: targetW * 0.892, y: targetH * 0.095)
+
+                    // Safe Interior Viewport
+                    let innerW = targetW * 0.884
+                    let innerH = targetH * 0.788
+                    VStack(spacing: max(5, targetH * 0.015)) {
+                        shopCommandHeaderBar(innerW: innerW, targetH: targetH)
+                        if activeTab == "GENE_BUNDLES" {
+                            geneBundlesDeck(innerW: innerW, deckH: innerH - max(32, targetH * 0.09))
+                        } else {
+                            diamondRechargeDeck(innerW: innerW, deckH: innerH - max(32, targetH * 0.09))
+                        }
+                    }
+                    .frame(width: innerW, height: innerH)
+                    .position(x: targetW * 0.50, y: targetH * 0.532)
+                }
+                .frame(width: targetW, height: targetH)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            activeTab = vm.shopInitialTab
+        }
+    }
+
+    private func shopCommandHeaderBar(innerW: CGFloat, targetH: CGFloat) -> some View {
+        let barH = max(28, targetH * 0.076)
+        return HStack(spacing: 5) {
+            if innerW >= 580 {
+                ZStack {
+                    BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                    Text("💎 \(vm.save.lang == "zh" ? "深海补给站" : "SUPPLY DEPOT")")
+                        .font(.system(size: max(9, barH * 0.32), weight: .black))
+                        .foregroundColor(Color(hex: "221202"))
+                }
+                .frame(width: 96, height: barH * 0.80)
+
+                Text(toastMsg ?? vm.t("shop_modal_subtitle"))
+                    .font(.system(size: max(8.5, barH * 0.30), weight: .bold))
+                    .foregroundColor(toastMsg != nil ? Color(hex: "FDE047") : Color(hex: "7EE8FA"))
+                    .lineLimit(1)
+            }
+
+            HStack(spacing: 5) {
+                shopTabButton(
+                    tabKey: "GENE_BUNDLES",
+                    emblemName: "emblem_upgrade",
+                    title: vm.t("shop_tab_gene_bundles"),
+                    count: geneBundles.count,
+                    barH: barH
+                )
+                shopTabButton(
+                    tabKey: "DIAMOND_RECHARGE",
+                    emblemName: "emblem_golden",
+                    title: vm.t("shop_tab_diamond_recharge"),
+                    count: rechargeTiers.count,
+                    barH: barH
+                )
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 6) {
+                HStack(spacing: 3) {
+                    Text("💎").font(.system(size: barH * 0.38))
+                    Text(vm.save.bankedDiamonds.formatted())
+                        .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
+                        .foregroundColor(Color(hex: "67E8F9")).lineLimit(1)
+                }
+                .padding(.horizontal, 7).frame(height: barH * 0.80)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(red: 2/255, green: 8/255, blue: 22/255).opacity(0.9))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.cyan.opacity(0.35), lineWidth: 1))
+                )
+
+                HStack(spacing: 3) {
+                    UiAtlasIconView(iconKey: "UI_ICON_GENE", size: barH * 0.48)
+                    Text(vm.save.bankedGenes.formatted())
+                        .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
+                        .foregroundColor(Color(hex: "64F5DC")).lineLimit(1)
+                }
+                .padding(.horizontal, 7).frame(height: barH * 0.80)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(red: 2/255, green: 8/255, blue: 22/255).opacity(0.9))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.mint.opacity(0.35), lineWidth: 1))
+                )
+            }
+        }
+        .padding(.horizontal, 8).frame(width: innerW, height: barH)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color(red: 6/255, green: 19/255, blue: 34/255).opacity(0.90))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.cyan.opacity(0.25), lineWidth: 1))
+        )
+    }
+
+    private func shopTabButton(tabKey: String, emblemName: String, title: String, count: Int, barH: CGFloat) -> some View {
+        let isSelected = activeTab == tabKey
+        return Button {
+            vm.playUiTick()
+            activeTab = tabKey
+        } label: {
+            HStack(spacing: 4) {
+                BundledWebpImageView(assetName: emblemName)
+                    .frame(width: barH * 0.46, height: barH * 0.46)
+                Text(title)
+                    .font(.system(size: max(9.5, barH * 0.34), weight: .black))
+                    .foregroundColor(isSelected ? Color(hex: "201202") : Color(hex: "B5D0E0")).lineLimit(1)
+                Text("\(count)")
+                    .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                    .foregroundColor(Color(hex: "67E8F9"))
+                    .padding(.horizontal, 4.5).padding(.vertical, 1)
+                    .background(Capsule().fill(Color(hex: "092038")))
+            }
+            .padding(.horizontal, 10).frame(height: barH * 0.82)
+            .background(
+                ZStack {
+                    if isSelected {
+                        BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                    } else {
+                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+                    }
+                }
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func geneBundlesDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
+        let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+        let cardH = max(118, (deckH - 8) / 2.0)
+        return ScrollView(.vertical, showsIndicators: true) {
+            LazyVGrid(columns: cols, spacing: 6) {
+                ForEach(Array(geneBundles.enumerated()), id: \.element.id) { idx, bundle in
+                    let canAfford = vm.save.bankedDiamonds >= bundle.diamondCost
+                    let emblemName = resolveGeneBundleEmblem(idx: idx)
+                    let gaugePct = Double(idx + 1) / Double(max(1, geneBundles.count))
+
+                    ZStack {
+                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(alignment: .top, spacing: 6) {
+                                BundledWebpImageView(assetName: emblemName)
+                                    .frame(width: 30, height: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack {
+                                        AutoMarqueeBannerText(
+                                            text: vm.t(bundle.nameKey),
+                                            fontSize: 10.5,
+                                            fontWeight: .black,
+                                            color: Color(hex: "EAF8FF"),
+                                            shadowRadius: 1.5,
+                                            alignment: .leading
+                                        )
+                                        Spacer(minLength: 2)
+                                        if let badgeKey = bundle.badgeKey, !badgeKey.isEmpty {
+                                            Text(vm.t(badgeKey))
+                                                .font(.system(size: 7.5, weight: .black))
+                                                .foregroundColor(Color(hex: "241201"))
+                                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                                .background(
+                                                    BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                                )
+                                        }
+                                    }
+                                    Text(vm.t(bundle.descKey))
+                                        .font(.system(size: 8.5, weight: .bold))
+                                        .foregroundColor(Color(hex: "A7D4ED"))
+                                        .lineLimit(1)
+                                }
+                            }
+
+                            VStack(spacing: 2) {
+                                HStack {
+                                    Text("+\(bundle.genes.formatted()) \(vm.t("shop_balance_genes"))")
+                                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(Color(hex: "64F5DC"))
+                                    Spacer()
+                                    Text(bundle.bonusPct > 0 ? vm.t("shop_bonus_tag_pct", ["pct": "\(bundle.bonusPct)"]) : "100%")
+                                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(bundle.bonusPct > 0 ? Color(hex: "FBD371") : Color(hex: "5EEAD4"))
+                                }
+                                GeometryReader { barGeo in
+                                    ZStack(alignment: .leading) {
+                                        RoundedRectangle(cornerRadius: 2).fill(Color(hex: "050D16"))
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(
+                                                LinearGradient(
+                                                    colors: canAfford
+                                                        ? [Color(hex: "F59E0B"), Color(hex: "FDE047"), Color(hex: "2DD4BF")]
+                                                        : [Color(hex: "0284C7"), Color(hex: "38BDF8")],
+                                                    startPoint: .leading,
+                                                    endPoint: .trailing
+                                                )
+                                            )
+                                            .frame(width: barGeo.size.width * gaugePct)
+                                    }
+                                }
+                                .frame(height: 5)
+                            }
+
+                            HStack {
+                                HStack(spacing: 3) {
+                                    UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
+                                    Text("+\(bundle.genes.formatted())")
+                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(Color(hex: "64F5DC"))
+                                }
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
+
+                                Spacer()
+
+                                Button {
+                                    let res = vm.buyGeneBundleWithDiamonds(bundleId: bundle.id)
+                                    if res.reason == "INSUFFICIENT_DIAMONDS" {
+                                        activeTab = "DIAMOND_RECHARGE"
+                                        toastMsg = vm.t("shop_toast_insufficient_diamonds")
+                                    } else if res.purchased {
+                                        toastMsg = vm.t("shop_toast_purchased_genes", [
+                                            "cost": "\(res.diamondCost)",
+                                            "genes": "\(res.genesGranted)"
+                                        ])
+                                    }
+                                } label: {
+                                    HStack(spacing: 3) {
+                                        Text("💎").font(.system(size: 9.5))
+                                        Text(vm.t("shop_btn_buy_with_diamonds", ["cost": bundle.diamondCost.formatted()]))
+                                            .font(.system(size: 9.5, weight: .black))
+                                            .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
+                                    }
+                                    .padding(.horizontal, 9).padding(.vertical, 4)
+                                    .background(
+                                        BundledWebpImageView(
+                                            assetName: canAfford ? "missions_ui_claim_button_plate" : "missions_ui_bounty_card_plate",
+                                            contentMode: .fill
+                                        )
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 9)
+                    }
+                    .frame(height: cardH)
+                }
+            }
+        }
+        .frame(width: innerW, height: deckH)
+    }
+
+    private func diamondRechargeDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
+        let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+        let cardH = max(118, (deckH - 8) / 2.0)
+        return ScrollView(.vertical, showsIndicators: true) {
+            LazyVGrid(columns: cols, spacing: 6) {
+                ForEach(Array(rechargeTiers.enumerated()), id: \.element.id) { idx, tier in
+                    let firstDouble = GameRules.isFirstRechargeAvailable(tierId: tier.id, save: vm.save)
+                    let bonusAmount = firstDouble ? tier.diamonds : tier.bonusDiamonds
+                    let totalGranted = tier.diamonds + bonusAmount
+                    let emblemName = resolveDiamondTierEmblem(idx: idx)
+                    let gaugePct = Double(idx + 1) / Double(max(1, rechargeTiers.count))
+
+                    ZStack {
+                        BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(alignment: .top, spacing: 6) {
+                                BundledWebpImageView(assetName: emblemName)
+                                    .frame(width: 30, height: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack {
+                                        AutoMarqueeBannerText(
+                                            text: vm.t(tier.nameKey),
+                                            fontSize: 10.5,
+                                            fontWeight: .black,
+                                            color: Color(hex: "EAF8FF"),
+                                            shadowRadius: 1.5,
+                                            alignment: .leading
+                                        )
+                                        Spacer(minLength: 2)
+                                        if firstDouble {
+                                            Text(vm.t("shop_badge_first_2x"))
+                                                .font(.system(size: 7.5, weight: .black))
+                                                .foregroundColor(Color(hex: "241201"))
+                                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                                .background(
+                                                    BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                                )
+                                        } else if let badgeKey = tier.badgeKey, !badgeKey.isEmpty {
+                                            Text(vm.t(badgeKey))
+                                                .font(.system(size: 7.5, weight: .black))
+                                                .foregroundColor(Color(hex: "67E8F9"))
+                                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                                .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "071524")))
+                                        }
+                                    }
+                                    Text(
+                                        firstDouble
+                                            ? vm.t("shop_bonus_diamonds_tag", ["bonus": tier.diamonds.formatted()])
+                                            : tier.bonusDiamonds > 0
+                                            ? vm.t("shop_normal_bonus_diamonds_tag", ["bonus": tier.bonusDiamonds.formatted()])
+                                            : "\(tier.diamonds.formatted()) 💎"
+                                    )
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundColor(Color(hex: "A7D4ED"))
+                                    .lineLimit(1)
+                                }
+                            }
+
+                            VStack(spacing: 2) {
+                                HStack {
+                                    Text("💎 \(tier.diamonds.formatted())\(bonusAmount > 0 ? " + \(bonusAmount.formatted())" : "")")
+                                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(Color(hex: "67E8F9"))
+                                    Spacer()
+                                    Text("= \(totalGranted.formatted()) 💎")
+                                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(firstDouble ? Color(hex: "FBD371") : Color(hex: "5EEAD4"))
+                                }
+                                GeometryReader { barGeo in
+                                    ZStack(alignment: .leading) {
+                                        RoundedRectangle(cornerRadius: 2).fill(Color(hex: "050D16"))
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(
+                                                LinearGradient(
+                                                    colors: firstDouble
+                                                        ? [Color(hex: "F59E0B"), Color(hex: "FDE047"), Color(hex: "FEF08A")]
+                                                        : [Color(hex: "0284C7"), Color(hex: "38BDF8")],
+                                                    startPoint: .leading,
+                                                    endPoint: .trailing
+                                                )
+                                            )
+                                            .frame(width: barGeo.size.width * gaugePct)
+                                    }
+                                }
+                                .frame(height: 5)
+                            }
+
+                            HStack {
+                                HStack(spacing: 3) {
+                                    Text("💎").font(.system(size: 9.5))
+                                    Text("+\(totalGranted.formatted())")
+                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                        .foregroundColor(Color(hex: "67E8F9"))
+                                }
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
+
+                                Spacer()
+
+                                Button {
+                                    let res = vm.rechargeDiamondsTier(tierId: tier.id)
+                                    if res.recharged {
+                                        toastMsg = vm.t("shop_toast_recharged", ["diamonds": "\(res.diamondsGranted)"])
+                                    }
+                                } label: {
+                                    Text(vm.t(tier.priceKey))
+                                        .font(.system(size: 9.5, weight: .black))
+                                        .foregroundColor(Color(hex: "241201"))
+                                        .padding(.horizontal, 10).padding(.vertical, 4)
+                                        .background(
+                                            BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 9)
+                    }
+                    .frame(height: cardH)
+                }
+            }
+        }
+        .frame(width: innerW, height: deckH)
+    }
+
+    private func resolveGeneBundleEmblem(idx: Int) -> String {
+        let list = ["emblem_upgrade", "emblem_devour", "emblem_bounty", "emblem_crown_honor", "emblem_behemoth"]
+        return list[idx % list.count]
+    }
+
+    private func resolveDiamondTierEmblem(idx: Int) -> String {
+        let list = ["emblem_golden", "emblem_frenzy", "emblem_bounty", "emblem_crown_honor", "emblem_behemoth", "missions_ui_supply_chest"]
+        return list[idx % list.count]
+    }
+}

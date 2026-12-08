@@ -2735,10 +2735,44 @@ public enum GameRules {
         vx: Double,
         vy: Double,
         motionZoom: Double,
-        dt: Double
+        dt: Double,
+        isPursuing: Bool = false,
+        targetDx: Double? = nil,
+        targetDy: Double? = nil
     ) -> (visualFacingDir: Double, visualPitch: Double) {
         let speed = hypot(vx, vy)
         var nextFacingDir: Double = curFacingDir >= 0.0 ? 1.0 : -1.0
+
+        if isPursuing {
+            let aimX: Double
+            let aimY: Double
+            if let tdx = targetDx, let tdy = targetDy, hypot(tdx, tdy) > 1.0 {
+                aimX = tdx
+                aimY = tdy
+            } else {
+                aimX = vx
+                aimY = vy
+            }
+            let aimMag = max(1.0, hypot(aimX, aimY))
+            let pursuitFlipDeadzone = max(10.0 * motionZoom, aimMag * 0.085)
+            let velFlipDeadzone = max(10.0 * motionZoom, speed * 0.12)
+            let isMovingStronglyOpposite = (aimX * vx < 0.0) && (abs(vx) > max(22.0 * motionZoom, speed * 0.35))
+
+            if !isMovingStronglyOpposite && abs(aimX) > pursuitFlipDeadzone {
+                nextFacingDir = aimX >= 0.0 ? 1.0 : -1.0
+            } else if abs(vx) > velFlipDeadzone {
+                nextFacingDir = vx >= 0.0 ? 1.0 : -1.0
+            }
+
+            let rawPursuitPitch = atan2(
+                aimY,
+                max(abs(aimX), aimMag * 0.14 + 8.0 * motionZoom)
+            )
+            let targetPitch = max(-1.28, min(1.28, rawPursuitPitch))
+            let nextPitch = curPitch + (targetPitch - curPitch) * min(1.0, max(0.0, dt) * 10.5)
+            return (nextFacingDir, nextPitch)
+        }
+
         let flipDeadzone = max(14.0 * motionZoom, speed * 0.22)
         if abs(vx) > flipDeadzone {
             nextFacingDir = vx >= 0.0 ? 1.0 : -1.0
@@ -2864,18 +2898,29 @@ public enum GameRules {
                 ? 0.35
                 : ((input.behavior == .HEAVY_CRUISER || input.behavior == .KRAKEN_BOSS || input.isBoss) ? 0.24 : 0.14)
             let attackSpeedMult = 1.28 + min(0.38, Double(tierDelta) * 0.05) + (isCloseStrike ? archetypeLungeBonus : 0.0)
-            let attackSpeed = max(110.0 * motionZoom, individualBaseSpeed * attackSpeedMult)
+            let fullAttackSpeed = max(110.0 * motionZoom, individualBaseSpeed * attackSpeedMult)
+            let curSpeed = hypot(input.preyVx, input.preyVy)
+            let curHeading = curSpeed > 2.0 ? atan2(input.preyVy, input.preyVx) : roamAngle
+            var headingDiff = attackAngle - curHeading
+            while headingDiff > Double.pi { headingDiff -= Double.pi * 2.0 }
+            while headingDiff < -Double.pi { headingDiff += Double.pi * 2.0 }
+            let absHeadingDiff = abs(headingDiff)
+            let turnBoost = 1.0 + 0.9 * (absHeadingDiff / Double.pi)
+            let alignFactor = absHeadingDiff > Double.pi * 0.42
+                ? max(0.22, 0.55 + 0.45 * cos(headingDiff))
+                : 1.0
+            let effectiveAttackSpeed = fullAttackSpeed * alignFactor
 
             let steered = steerVelocityAlongSmoothArc(
                 curVx: input.preyVx,
                 curVy: input.preyVy,
                 fallbackAngle: roamAngle,
                 targetAngle: attackAngle,
-                targetSpeed: attackSpeed,
+                targetSpeed: effectiveAttackSpeed,
                 dt: dt,
-                turnAgility: isCloseStrike ? 4.8 : 3.6,
-                maxTurnRadPerSec: isCloseStrike ? 4.2 : 3.4,
-                speedAgility: 5.0
+                turnAgility: (isCloseStrike ? 6.2 : 4.8) * turnBoost,
+                maxTurnRadPerSec: (isCloseStrike ? 5.6 : 4.5) * turnBoost,
+                speedAgility: absHeadingDiff > Double.pi * 0.42 ? 8.5 : 5.5
             )
             if isCloseStrike && telegraphTimer <= 0.0 {
                 telegraphTimer = 0.35

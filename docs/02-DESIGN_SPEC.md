@@ -13,7 +13,7 @@
 
 - **单一真源**：`drawPreyEntity()` 与物理碰撞（`stepSimulation.ts`）必须共调 `getPreyRelativeVisualScale(prey, shark.stats, prey.mutationVariant, frenzyActive)` 并透传 `shark.stats.realBodyLengthM`；`frenzyActive === true` 时保持常态视觉体型不变，允许正面生吞巨兽。
 - **五大步态 (`getPreySwimGait` in `preyDatabase140.ts`)**：`CARANGIFORM`、`SHARK_APEX`、`ANGUILLIFORM`、`PUFFER_BUOYANT`、`RIGID_PROPULSION`（海龟与 `cyber_mine`）。
-- **水深带懒加载与情绪姿态**：235 项 `@3x.webp`（含 `PREY-301~400` AI 造型）已离线 `+2px` 预裁切（<=420px），按当前水深桶 `preloadPreyForDepth` 懒加载；`drawPreyEntity` / iOS `PreySimulation` 通过 `computeSmoothedPreyVisualOrientation` 平滑俯仰（`[-0.36, +0.36] rad`）与水平翻转迟滞防抖、配合扑咬微拉长及 `telegraphTimer > 0` 红色威胁闪耀（`AGGRO` / SpriteKit 着色）。
+- **水深带懒加载与情绪姿态**：235 项 `@3x.webp`（含 `PREY-301~400` AI 造型）已离线 `+2px` 预裁切（<=420px），按当前水深桶 `preloadPreyForDepth` 懒加载；`drawPreyEntity` / iOS `PreySimulation` 通过 `computeSmoothedPreyVisualOrientation` 平滑俯仰（常规游弋 `[-0.36, +0.36] rad`；Boss/天敌/主动追击态 `isPursuing = true` 解锁全向追击俯仰 `[-1.28, +1.28] rad` 使鱼头平滑指向鲨鱼，并在垂直轴 `±5°` 窄死区内保持水平朝向迟滞防抖）、配合扑咬微拉长及 `telegraphTimer > 0` 红色威胁闪耀（`AGGRO` / SpriteKit 着色）。
 
 ## 3. UI 图集、HUD 布局与全弹窗规范
 

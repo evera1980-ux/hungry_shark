@@ -41,6 +41,10 @@ export function renderPhysicalSeabed(
   const zoom = Math.max(MIN_RENDER_ZOOM_FLOOR, params.renderZoom);
   const halfSpanEngineX = params.viewW / (2 * zoom) + 180;
   const halfSpanEngineY = params.viewH / (2 * zoom) + 180;
+  const minEngineX = params.cameraEngineX - halfSpanEngineX;
+  const maxEngineX = params.cameraEngineX + halfSpanEngineX;
+  const stripMinEngineX = minEngineX - 160;
+  const stripMaxEngineX = maxEngineX + 160;
   const minEngineY = params.cameraEngineY - halfSpanEngineY;
   const maxEngineY = params.cameraEngineY + halfSpanEngineY;
   const lowDetailLod = zoom < 0.45;
@@ -55,8 +59,8 @@ export function renderPhysicalSeabed(
     return;
   }
 
-  const leftWorldX = (params.cameraEngineX - halfSpanEngineX) * WORLD_UNITS_PER_METER;
-  const rightWorldX = (params.cameraEngineX + halfSpanEngineX) * WORLD_UNITS_PER_METER;
+  const leftWorldX = minEngineX * WORLD_UNITS_PER_METER;
+  const rightWorldX = maxEngineX * WORLD_UNITS_PER_METER;
   const minChunkX = Math.floor(leftWorldX / config.chunk.width);
   const maxChunkX = Math.floor(rightWorldX / config.chunk.width);
 
@@ -80,7 +84,7 @@ export function renderPhysicalSeabed(
   const tileSpanEngineX = 520;
 
   /**
-   * 沿斜率切变绘制无缝水平循环条带（支持跨 u=1.0 循环边界自动双段无缝拼接，彻底消除边界像素拉伸）
+   * 沿斜率切变绘制无缝水平循环条带（支持跨 u=1.0 循环边界自动双段无缝拼接，采用可逆仿射变换零 ctx.save/restore 开销）
    */
   const drawSeamlessShearedStrip = (
     stripCanvas: HTMLCanvasElement,
@@ -94,6 +98,7 @@ export function renderPhysicalSeabed(
     tileSpan: number = tileSpanEngineX
   ) => {
     if (alpha <= 0.01 || segW <= 0) return;
+    if (ex0 + segW < stripMinEngineX || ex0 > stripMaxEngineX) return;
     const sw = stripCanvas.width;
     const sh = stripCanvas.height;
     if (sw <= 2 || sh <= 2) return;
@@ -103,7 +108,6 @@ export function renderPhysicalSeabed(
     const sx = Math.min(sw - 1, Math.floor(u0 * sw));
     const totalSw = Math.max(2, Math.round(uSpan * sw));
 
-    ctx.save();
     ctx.transform(1, slope, 0, 1, ex0, ey0);
     ctx.globalAlpha = alpha;
 
@@ -149,7 +153,8 @@ export function renderPhysicalSeabed(
         drawH
       );
     }
-    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.transform(1, -slope, 0, 1, -ex0, slope * ex0 - ey0);
   };
 
   // ==========================================================================
@@ -316,18 +321,19 @@ export function renderPhysicalSeabed(
           for (let i = 0; i < bowlPts.length - 1; i++) {
             const p0 = bowlPts[i];
             const p1 = bowlPts[i + 1];
+            if (p1.x < stripMinEngineX || p0.x > stripMaxEngineX) continue;
             const w = p1.x - p0.x;
             if (w <= 0) continue;
             const sl = (p1.rimY - p0.rimY) / w;
             const backWallThick = Math.max(p0.botY - p0.rimY, p1.botY - p1.rimY);
-            const bwStepY = 82;
-            const bwDrawH = 162;
-            for (let bTier = 0; bTier < 6; bTier++) {
+            const bwStepY = 108;
+            const bwDrawH = 166;
+            for (let bTier = 0; bTier < 4; bTier++) {
               const offsetY = 22 + bTier * bwStepY;
               if (offsetY > backWallThick + 20) break;
               const tierTex = bTier === 0 ? archSubPrimary : (archSubSecondary ?? archSubPrimary);
-              const slopeFactor = Math.max(0.38, 0.92 - bTier * 0.16);
-              const alphaFactor = Math.max(0.34, 0.84 - bTier * 0.14);
+              const slopeFactor = Math.max(0.38, 0.92 - bTier * 0.18);
+              const alphaFactor = Math.max(0.34, 0.84 - bTier * 0.16);
               const phase = (0.21 + bTier * 0.37 + seamIdx * (0.13 + bTier * 0.07) + tIdx * 0.19) % 1;
               drawSeamlessShearedStrip(
                 tierTex,
@@ -580,11 +586,12 @@ export function renderPhysicalSeabed(
 
             ctx.clip();
             if (archSubPrimary) {
-              const subStepY = 82;
-              const subDrawH = 164;
+              const subStepY = 108;
+              const subDrawH = 168;
               for (let i = 0; i < topPts.length - 1; i++) {
                 const p0 = topPts[i];
                 const p1 = topPts[i + 1];
+                if (p1.x < stripMinEngineX || p0.x > stripMaxEngineX) continue;
                 const w = p1.x - p0.x;
                 if (w <= 0) continue;
                 const sl = (p1.topY - p0.topY) / w;
@@ -593,12 +600,12 @@ export function renderPhysicalSeabed(
                   p1.bottomY - p1.topY
                 );
 
-                for (let sTier = 0; sTier < 8; sTier++) {
+                for (let sTier = 0; sTier < 5; sTier++) {
                   const offsetY = 24 + sTier * subStepY;
                   if (sTier > 0 && offsetY > archThick + 12) break;
                   const tierTex = sTier <= 1 ? archSubPrimary : (archSubSecondary ?? archSubPrimary);
-                  const slopeFactor = Math.max(0.45, 0.95 - sTier * 0.13);
-                  const alphaFactor = Math.max(0.78, 0.98 - sTier * 0.04);
+                  const slopeFactor = Math.max(0.45, 0.95 - sTier * 0.14);
+                  const alphaFactor = Math.max(0.78, 0.98 - sTier * 0.05);
                   const phase = (0.37 + sTier * 0.37 + cellIdx * (0.17 + sTier * 0.09) + tIdx * 0.23) % 1;
                   drawSeamlessShearedStrip(
                     tierTex,
@@ -996,11 +1003,11 @@ export function renderPhysicalSeabed(
         prevSubY = nextSubY;
       }
 
-      // 2.2 深部多层地质基岩层（Tier 3..28，从表层以下 280px 一路无缝叠铺至视野底端 maxEngineY）
+      // 2.2 深部多层地质基岩层（Tier 3..20，从表层以下 280px 一路无缝叠铺至视野底端 maxEngineY）
       // 按 100m 网格段高效绘制，每层水平相位按黄金分割偏移、斜率逐层平缓化，彻底消除山体内部空洞感
-      const tierStepY = 92;
-      const tierDrawH = 168;
-      for (let tier = 3; tier <= 28; tier++) {
+      const tierStepY = 122;
+      const tierDrawH = 172;
+      for (let tier = 3; tier <= 20; tier++) {
         const tierOffsetY = 280 + (tier - 3) * tierStepY;
         if (minSegEy + tierOffsetY > maxEngineY + 80) break;
 

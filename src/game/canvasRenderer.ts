@@ -84,37 +84,41 @@ const RIGID_PROPULSION_IDS = new Set<string>([
 /**
  * Classifies each marine species into one of 5 authentic biomechanical swimming gaits.
  */
+const swimGaitBySpeciesIdCache = new Map<string, SwimGaitType>();
+
 export function getPreySwimGait(config: PreyTierConfig): SwimGaitType {
+  const cached = swimGaitBySpeciesIdCache.get(config.id);
+  if (cached) return cached;
+
+  let gait: SwimGaitType = 'CARANGIFORM';
   if (
     PREY_140_SHARK_LIKE_IDS.has(config.id) ||
     config.id === 'cyber_mecha_shark_boss'
   ) {
-    return 'SHARK_APEX';
-  }
-  if (
+    gait = 'SHARK_APEX';
+  } else if (
     PREY_140_ELONGATED_IDS.has(config.id) ||
     ANGUILLIFORM_IDS.has(config.id)
   ) {
-    return 'ANGUILLIFORM';
-  }
-  if (MEDUSOID_JET_IDS.has(config.id)) {
-    return 'MEDUSOID_JET';
-  }
-  if (
+    gait = 'ANGUILLIFORM';
+  } else if (MEDUSOID_JET_IDS.has(config.id)) {
+    gait = 'MEDUSOID_JET';
+  } else if (
     PREY_140_PUFFER_IDS.has(config.id) ||
     PUFFER_BUOYANT_IDS.has(config.id) ||
     config.behavior === 'PUFFER_INFLATE'
   ) {
-    return 'PUFFER_BUOYANT';
-  }
-  if (
+    gait = 'PUFFER_BUOYANT';
+  } else if (
     PREY_140_RIGID_IDS.has(config.id) ||
     RIGID_PROPULSION_IDS.has(config.id) ||
     config.isHazard
   ) {
-    return 'RIGID_PROPULSION';
+    gait = 'RIGID_PROPULSION';
   }
-  return 'CARANGIFORM';
+
+  swimGaitBySpeciesIdCache.set(config.id, gait);
+  return gait;
 }
 
 /**
@@ -280,7 +284,7 @@ export type SpriteTintVariant =
   | 'SILHOUETTE'
   | 'AGGRO';
 
-const MAX_TINTED_FRAME_CACHE_ENTRIES = 24;
+const MAX_TINTED_FRAME_CACHE_ENTRIES = 128;
 const tintedFrameCache = new Map<
   HTMLCanvasElement,
   Partial<Record<SpriteTintVariant, HTMLCanvasElement>>

@@ -339,11 +339,7 @@ export function computePreyGoldBaseByTier(tier: number): number {
   return 10;
 }
 
-/**
- * Computes the one-time Gold Frame (Stage 3: >= 199 devoured) gene exchange reward
- * combining Ecological Bite Tier (T1~T48) and Schooling Habit Difficulty (schoolingGroupSize & apex status).
- */
-export function computePreyGoldGeneReward(preyId: string): {
+export interface PreyGoldGeneRewardSpec {
   totalGenes: number;
   baseGenes: number;
   multiplier: number;
@@ -351,14 +347,24 @@ export function computePreyGoldGeneReward(preyId: string): {
   habitTier: PreySchoolingHabitTier;
   schoolingGroupSize: number;
   i18nTagKey: string;
-} {
+}
+
+const preyGoldGeneRewardCache = new Map<string, PreyGoldGeneRewardSpec>();
+
+/**
+ * Computes the one-time Gold Frame (Stage 3: >= 199 devoured) gene exchange reward
+ * combining Ecological Bite Tier (T1~T48) and Schooling Habit Difficulty (schoolingGroupSize & apex status).
+ */
+export function computePreyGoldGeneReward(preyId: string): PreyGoldGeneRewardSpec {
+  const cached = preyGoldGeneRewardCache.get(preyId);
+  if (cached) return cached;
   const cfg = SPECIES_BY_ID[preyId];
   const tier = Math.max(1, Math.min(48, cfg?.tier ?? 1));
   const rawBase = computePreyGoldBaseByTier(tier);
   const baseGenes = Math.round(rawBase);
   const habit = getPreySchoolingHabitInfo(preyId);
   const totalGenes = Math.max(1, Math.round(rawBase * habit.multiplier));
-  return {
+  const result: PreyGoldGeneRewardSpec = {
     totalGenes,
     baseGenes,
     multiplier: habit.multiplier,
@@ -367,6 +373,8 @@ export function computePreyGoldGeneReward(preyId: string): {
     schoolingGroupSize: habit.schoolingGroupSize,
     i18nTagKey: habit.i18nTagKey,
   };
+  preyGoldGeneRewardCache.set(preyId, result);
+  return result;
 }
 
 export function isPreyGoldGeneClaimed(

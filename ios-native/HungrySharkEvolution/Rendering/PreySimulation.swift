@@ -759,13 +759,18 @@ extension OceanGameScene {
                         var angleDiff = desiredAngle - p.roamAngle
                         while angleDiff > .pi { angleDiff -= .pi * 2 }
                         while angleDiff < -.pi { angleDiff += .pi * 2 }
-                        let maxTurnStep = nemCfg.turnRateRadPerSec * dt
-                        if abs(angleDiff) <= maxTurnStep {
+                        let absAngleDiff = abs(angleDiff)
+                        let turnBoost = 1.0 + 0.75 * (absAngleDiff / .pi)
+                        let maxTurnStep = nemCfg.turnRateRadPerSec * turnBoost * dt
+                        if absAngleDiff <= maxTurnStep {
                             p.roamAngle = desiredAngle
                         } else {
                             p.roamAngle += (angleDiff >= 0 ? 1.0 : -1.0) * maxTurnStep
                         }
-                        let chaseSpeed = stats.moveSpeed * nemCfg.pursuitSpeedRatio * invZoom
+                        let turnAlign = absAngleDiff > .pi * 0.42
+                            ? max(0.32, 0.65 + 0.35 * cos(angleDiff))
+                            : 1.0
+                        let chaseSpeed = stats.moveSpeed * nemCfg.pursuitSpeedRatio * turnAlign * invZoom
                         p.vx = cos(p.roamAngle) * chaseSpeed
                         p.vy = sin(p.roamAngle) * chaseSpeed
                     }
@@ -878,13 +883,17 @@ extension OceanGameScene {
                     p.roamAngle = flock.roamAngle
                 }
             }
+            let isPursuingNow = (p.isNemesis && p.nemesisState != .DISENGAGING) || (!p.isNemesis && p.reactiveIntent == .ACTIVE_ATTACK)
             let smoothedOrient = GameRules.computeSmoothedPreyVisualOrientation(
                 curFacingDir: p.visualFacingDir,
                 curPitch: p.visualPitch,
                 vx: p.vx,
                 vy: p.vy,
                 motionZoom: senseZoom,
-                dt: dt
+                dt: dt,
+                isPursuing: isPursuingNow,
+                targetDx: isPursuingNow ? (sharkX - p.x) : nil,
+                targetDy: isPursuingNow ? (sharkY - p.y) : nil
             )
             p.visualFacingDir = smoothedOrient.visualFacingDir
             p.visualPitch = smoothedOrient.visualPitch
@@ -1213,12 +1222,12 @@ extension OceanGameScene {
         sharkVx = -nx * knockbackForce * invZoom
         sharkVy = -ny * knockbackForce * invZoom
         let scaleHalf = max(1.0, worldScale * 0.5)
-        p.x += nx * maxPush * scaleHalf
-        p.y = max(p.config.minDepth + 14.0, min(p.config.maxDepth - 14.0, p.y + ny * (maxPush * 0.8) * scaleHalf))
-        let recoilSpd = max(85.0, p.config.baseSpeed * 0.9) * senseZoom
-        p.roamAngle = atan2(ny, nx)
-        p.vx = nx * recoilSpd
-        p.vy = ny * recoilSpd
+        p.x += nx * maxPush * scaleHalf * 0.45
+        p.y = max(p.config.minDepth + 14.0, min(p.config.maxDepth - 14.0, p.y + ny * (maxPush * 0.35) * scaleHalf))
+        let followThroughSpd = max(45.0, p.config.baseSpeed * 0.45) * senseZoom
+        p.roamAngle = atan2(-ny, -nx)
+        p.vx = -nx * followThroughSpd
+        p.vy = -ny * followThroughSpd
     }
 
     private func settlePreyKill(

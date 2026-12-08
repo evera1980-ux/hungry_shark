@@ -84,7 +84,9 @@ function applyPreyKinematicsResult(
   prey: PreyEntity,
   kinStep: PreyReactiveKinematicsResult,
   motionZoom: number,
-  dt: number
+  dt: number,
+  deltaXToShark?: number,
+  deltaYToShark?: number
 ): void {
   prey.vx = kinStep.vx;
   prey.vy = kinStep.vy;
@@ -99,6 +101,7 @@ function applyPreyKinematicsResult(
   prey.attackCooldownTimer = kinStep.attackCooldownTimer;
   prey.evadeBurstTimer = kinStep.evadeBurstTimer;
   prey.reactiveIntent = kinStep.intent;
+  const isPursuing = kinStep.intent === 'ACTIVE_ATTACK';
   const smoothed = computeSmoothedPreyVisualOrientation(
     prey.visualFacingDir,
     prey.visualPitch,
@@ -106,7 +109,10 @@ function applyPreyKinematicsResult(
     kinStep.vy,
     kinStep.angle,
     motionZoom,
-    dt
+    dt,
+    isPursuing,
+    isPursuing ? deltaXToShark : undefined,
+    isPursuing ? deltaYToShark : undefined
   );
   prey.visualFacingDir = smoothed.visualFacingDir;
   prey.visualPitch = smoothed.visualPitch;
@@ -1036,14 +1042,24 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 let angleDiff = desiredAngle - prey.angle;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-                const maxTurnStep = nemCfg.turnRateRadPerSec * simDt;
-                if (Math.abs(angleDiff) <= maxTurnStep) {
+                const absAngleDiff = Math.abs(angleDiff);
+                const turnBoost = 1 + 0.75 * (absAngleDiff / Math.PI);
+                const maxTurnStep =
+                  nemCfg.turnRateRadPerSec * turnBoost * simDt;
+                if (absAngleDiff <= maxTurnStep) {
                   prey.angle = desiredAngle;
                 } else {
                   prey.angle += Math.sign(angleDiff) * maxTurnStep;
                 }
+                const turnAlign =
+                  absAngleDiff > Math.PI * 0.42
+                    ? Math.max(0.32, 0.65 + 0.35 * Math.cos(angleDiff))
+                    : 1.0;
                 const chaseSpeed =
-                  shark.stats.moveSpeed * nemCfg.pursuitSpeedRatio * invZoom;
+                  shark.stats.moveSpeed *
+                  nemCfg.pursuitSpeedRatio *
+                  turnAlign *
+                  invZoom;
                 prey.vx = Math.cos(prey.angle) * chaseSpeed;
                 prey.vy = Math.sin(prey.angle) * chaseSpeed;
               }
@@ -1065,6 +1081,27 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 continue;
               }
             }
+            const nemMotionZoom = computePreyMotionZoomScaleFromInvZoom(invZoom);
+            const nemIsPursuing = prey.nemesisState !== 'DISENGAGING';
+            const nemDxToShark = infiniteWorldManager.getShortestDeltaX(
+              prey.x,
+              shark.x
+            );
+            const nemDyToShark = shark.y - prey.y;
+            const nemOrient = computeSmoothedPreyVisualOrientation(
+              prey.visualFacingDir,
+              prey.visualPitch,
+              prey.vx,
+              prey.vy,
+              prey.angle,
+              nemMotionZoom,
+              simDt,
+              nemIsPursuing,
+              nemIsPursuing ? nemDxToShark : undefined,
+              nemIsPursuing ? nemDyToShark : undefined
+            );
+            prey.visualFacingDir = nemOrient.visualFacingDir;
+            prey.visualPitch = nemOrient.visualPitch;
           } else {
             const behemothSpeedMult =
               prey.mutationVariant === 'ABYSS_BEHEMOTH'
@@ -1187,7 +1224,14 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               }
             }
 
-            applyPreyKinematicsResult(prey, kinStep, motionZoom, simDt);
+            applyPreyKinematicsResult(
+              prey,
+              kinStep,
+              motionZoom,
+              simDt,
+              deltaXToShark,
+              shark.y - prey.y
+            );
           }
 
           // Advance prey swimming phase dynamically coupled to actual instantaneous speed (normalized against zoom-scaled baseSpeed)
@@ -1331,7 +1375,10 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 const curArmorHp = prey.armorHp ?? neededHits;
                 if (curArmorHp > 1) {
                   prey.armorHp = curArmorHp - 1;
-                  const bounceAng = Math.atan2(shark.y - prey.y, shark.x - prey.x);
+                  const bounceAng = Math.atan2(
+                    shark.y - prey.y,
+                    infiniteWorldManager.getShortestDeltaX(prey.x, shark.x)
+                  );
                   shark.invulnerableTimer = Math.max(shark.invulnerableTimer, 0.28);
                   shark.vx = Math.cos(bounceAng) * 210 * invZoom;
                   shark.vy = Math.sin(bounceAng) * 210 * invZoom;
@@ -1591,7 +1638,14 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               );
             } else {
               // Oversized Prey, Active Mine Hazard, or Lethal Instant-Kill Nemesis
-              const bounceAngle = Math.atan2(shark.y - prey.y, shark.x - prey.x);
+              const dxFromPreyToShark = infiniteWorldManager.getShortestDeltaX(
+                prey.x,
+                shark.x
+              );
+              const bounceAngle = Math.atan2(
+                shark.y - prey.y,
+                dxFromPreyToShark
+              );
               if (shark.invulnerableTimer > 0) {
                 shark.x += Math.cos(bounceAngle) * 10 * invZoom;
                 shark.y += Math.sin(bounceAngle) * 10 * invZoom;
@@ -1637,12 +1691,15 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
               shark.vy = Math.sin(bounceAngle) * outcome.knockbackForce * invZoom;
               shark.x += Math.cos(bounceAngle) * 18 * invZoom;
               shark.y += Math.sin(bounceAngle) * 18 * invZoom;
-              prey.attackCooldownTimer = 1.35;
-              prey.roamAngle = bounceAngle + Math.PI;
-              const recoilSpeed =
-                Math.max(85, prey.config.baseSpeed * 0.9) * preyMotionZoom;
-              prey.vx = -Math.cos(bounceAngle) * recoilSpeed;
-              prey.vy = -Math.sin(bounceAngle) * recoilSpeed;
+              // Keep predator/Boss nose pointed toward the shark with a controlled follow-through pace
+              // instead of reversing velocity 180-deg backwards (which caused post-bite moonwalking).
+              prey.attackCooldownTimer = 0.55;
+              prey.roamAngle = bounceAngle;
+              prey.angle = bounceAngle;
+              const followThroughSpeed =
+                Math.max(45, prey.config.baseSpeed * 0.45) * preyMotionZoom;
+              prey.vx = Math.cos(bounceAngle) * followThroughSpeed;
+              prey.vy = Math.sin(bounceAngle) * followThroughSpeed;
 
               soundFX.playHit();
               spawnFloatText(

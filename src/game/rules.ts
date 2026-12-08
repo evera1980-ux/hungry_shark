@@ -2071,6 +2071,9 @@ export function computeSchoolFlockingVelocity(
 /**
  * Smooths sprite horizontal flip (deadzone hysteresis around vx=0) and body pitch
  * so vertical pursuits/evasions never trigger rapid mirror-flipping or nose shaking.
+ * When `isPursuing` is true (Boss / Nemesis / ACTIVE_ATTACK), smoothly points the fish head
+ * directly toward the shark (`targetDx`, `targetDy` / pursuit velocity) up to ±73° pitch
+ * while holding horizontal flip inside a narrow vertical deadband to eliminate jitter.
  */
 export function computeSmoothedPreyVisualOrientation(
   curFacingDir: number | undefined,
@@ -2079,7 +2082,10 @@ export function computeSmoothedPreyVisualOrientation(
   vy: number,
   fallbackAngle: number,
   motionZoom: number,
-  dt: number
+  dt: number,
+  isPursuing: boolean = false,
+  targetDx?: number,
+  targetDy?: number
 ): { visualFacingDir: number; visualPitch: number } {
   const speed = Math.hypot(vx, vy);
   let nextFacingDir =
@@ -2090,6 +2096,54 @@ export function computeSmoothedPreyVisualOrientation(
       : vx < -0.5 || (Math.abs(vx) <= 0.5 && Math.cos(fallbackAngle) < 0)
       ? -1
       : 1;
+
+  if (isPursuing) {
+    const hasTargetVec =
+      typeof targetDx === 'number' &&
+      typeof targetDy === 'number' &&
+      Number.isFinite(targetDx) &&
+      Number.isFinite(targetDy) &&
+      Math.hypot(targetDx, targetDy) > 1;
+    // Blend direct vector to shark with instantaneous velocity so head points smoothly toward the shark
+    // without contradicting actual horizontal translation direction.
+    const aimX = hasTargetVec ? targetDx! : vx;
+    const aimY = hasTargetVec ? targetDy! : vy;
+    const aimMag = Math.max(1, Math.hypot(aimX, aimY));
+
+    // Narrow vertical deadband (~5 deg cone or 10px scaled) prevents left/right mirror jitter when shark is directly above/below,
+    // while flipping cleanly whenever the shark or pursuit velocity is on the opposite horizontal side.
+    const pursuitFlipDeadzone = Math.max(10 * motionZoom, aimMag * 0.085);
+    const velFlipDeadzone = Math.max(10 * motionZoom, speed * 0.12);
+    // Avoid flipping opposite to strong active horizontal velocity during the first ~2 braking frames of a U-turn
+    const isMovingStronglyOpposite =
+      aimX * vx < 0 && Math.abs(vx) > Math.max(22 * motionZoom, speed * 0.35);
+
+    if (!isMovingStronglyOpposite && Math.abs(aimX) > pursuitFlipDeadzone) {
+      nextFacingDir = aimX >= 0 ? 1 : -1;
+    } else if (Math.abs(vx) > velFlipDeadzone) {
+      nextFacingDir = vx >= 0 ? 1 : -1;
+    }
+
+    // Full dorsal-upright pursuit pitch (±1.28 rad ≈ ±73.3°) so the fish head points directly toward the shark.
+    // Denominator uses symmetric |aimX| with a soft positive floor so crossing aimX=0 vertically is 100% continuous (zero pitch jump).
+    const rawPursuitPitch = Math.atan2(
+      aimY,
+      Math.max(Math.abs(aimX), aimMag * 0.14 + 8 * motionZoom)
+    );
+    const targetPitch = Math.max(-1.28, Math.min(1.28, rawPursuitPitch));
+    const prevPitch =
+      typeof curPitch === 'number' && Number.isFinite(curPitch)
+        ? curPitch
+        : targetPitch;
+    const nextPitch =
+      prevPitch +
+      (targetPitch - prevPitch) * Math.min(1, Math.max(0, dt) * 10.5);
+
+    return {
+      visualFacingDir: nextFacingDir,
+      visualPitch: nextPitch,
+    };
+  }
 
   const flipDeadzone = Math.max(14 * motionZoom, speed * 0.22);
   if (Math.abs(vx) > flipDeadzone) {
@@ -2254,21 +2308,36 @@ export function stepPreyReactiveKinematics(
       1.28 +
       Math.min(0.38, tierDelta * 0.05) +
       (isCloseStrike ? archetypeLungeBonus : 0);
-    const attackSpeed = Math.max(
+    const fullAttackSpeed = Math.max(
       110 * motionZoom,
       individualBaseSpeed * attackSpeedMult
     );
+
+    // Compute current heading misalignment so reversing predators brake old backward drift and pivot rapidly toward the shark
+    const curSpeed = Math.hypot(input.preyVx, input.preyVy);
+    const curHeading =
+      curSpeed > 2 ? Math.atan2(input.preyVy, input.preyVx) : roamAngle;
+    let headingDiff = attackAngle - curHeading;
+    while (headingDiff > Math.PI) headingDiff -= Math.PI * 2;
+    while (headingDiff < -Math.PI) headingDiff += Math.PI * 2;
+    const absHeadingDiff = Math.abs(headingDiff);
+    const turnBoost = 1 + 0.9 * (absHeadingDiff / Math.PI);
+    const alignFactor =
+      absHeadingDiff > Math.PI * 0.42
+        ? Math.max(0.22, 0.55 + 0.45 * Math.cos(headingDiff))
+        : 1.0;
+    const effectiveAttackSpeed = fullAttackSpeed * alignFactor;
 
     const steered = steerVelocityAlongSmoothArc(
       input.preyVx,
       input.preyVy,
       roamAngle,
       attackAngle,
-      attackSpeed,
+      effectiveAttackSpeed,
       dt,
-      isCloseStrike ? 4.8 : 3.6,
-      isCloseStrike ? 4.2 : 3.4,
-      5.0
+      (isCloseStrike ? 6.2 : 4.8) * turnBoost,
+      (isCloseStrike ? 5.6 : 4.5) * turnBoost,
+      absHeadingDiff > Math.PI * 0.42 ? 8.5 : 5.5
     );
     if (isCloseStrike && telegraphTimer <= 0) {
       telegraphTimer = 0.35;

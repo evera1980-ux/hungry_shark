@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { detectDefaultLang, Lang, translate } from './game/i18n';
 import { GAME_CONFIG, PreyTierConfig } from './game/config';
@@ -2187,8 +2187,21 @@ export default function App() {
   }, [handleDebugMaxPreysChange, handleDebugPreySizeChange]);
 
   const unlockedTotalCount = metaSave.unlockedSharkIds.length;
-  const unlockedPreyCount = getUnlockedPreySpeciesCount(
-    metaSave.preyEatenCounts
+  const unlockedPreyCount = useMemo(
+    () => getUnlockedPreySpeciesCount(metaSave.preyEatenCounts),
+    [metaSave.preyEatenCounts]
+  );
+  const unclaimedPreyGoldGeneCount = useMemo(
+    () =>
+      getUnclaimedPreyGoldGeneSummary(
+        metaSave.preyEatenCounts,
+        metaSave.claimedPreyGoldGeneIds
+      ).unclaimedCount,
+    [metaSave.preyEatenCounts, metaSave.claimedPreyGoldGeneIds]
+  );
+  const unclaimedRetentionCount = useMemo(
+    () => getUnclaimedRetentionBadgeCount(metaSave).totalReady,
+    [metaSave]
   );
   const activeHudSharkForm = getSharkFormById(hudState.activeSharkId);
   const nextEvoTargetForm = hudState.nextEvoTargetId
@@ -2204,7 +2217,11 @@ export default function App() {
     depthMeters: hudState.depth,
     frenzyTimer: hudState.frenzyTimer,
     isAdPlaying: Boolean(simAd?.active) || adManager.isAdInFlight(),
-    isModalPaused: showAtlasModal || showPreyAtlasModal || showMissionsModal,
+    isModalPaused:
+      showAtlasModal ||
+      showPreyAtlasModal ||
+      showMissionsModal ||
+      showShopModal,
     muted: isMuted,
   });
   const activeBgmMeta = BGM_THEME_META[activeBgmDecision.theme];
@@ -2265,9 +2282,7 @@ export default function App() {
         unlockedTotalCount={unlockedTotalCount}
         unlockedPreyCount={unlockedPreyCount}
         totalPreyCount={PREY_140_RECORDS.length}
-        unclaimedRetentionCount={
-          getUnclaimedRetentionBadgeCount(metaSave).totalReady
-        }
+        unclaimedRetentionCount={unclaimedRetentionCount}
         trialTargetForm={trialTargetForm}
         isMuted={isMuted}
         activeBgmMeta={activeBgmMeta}
@@ -2290,12 +2305,7 @@ export default function App() {
         setShowPreyAtlasModal={setShowPreyAtlasModal}
         setShowMissionsModal={setShowMissionsModal}
         bankedDiamonds={getBankedDiamonds(metaSave)}
-        unclaimedPreyGoldGeneCount={
-          getUnclaimedPreyGoldGeneSummary(
-            metaSave.preyEatenCounts,
-            metaSave.claimedPreyGoldGeneIds
-          ).unclaimedCount
-        }
+        unclaimedPreyGoldGeneCount={unclaimedPreyGoldGeneCount}
         onOpenShop={handleOpenShop}
         showDebugPanel={showDebugPanel}
         setShowDebugPanel={setShowDebugPanel}
@@ -2377,8 +2387,12 @@ export default function App() {
             setShowPreyAtlasModal(false);
             setShowAtlasModal(true);
           }}
-          onUpdateSave={handleExternalSaveAndCurrencySync}
-          onOpenShop={(tab) => handleOpenShop(tab)}
+          onClaimPreyGoldGenes={(nextSave, genesAwarded) =>
+            handleExternalSaveAndCurrencySync(nextSave, {
+              genesAdded: genesAwarded,
+            })
+          }
+          onOpenShop={() => handleOpenShop('GENE_BUNDLES')}
         />
       )}
 

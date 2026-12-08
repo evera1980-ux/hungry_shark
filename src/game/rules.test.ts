@@ -5613,6 +5613,69 @@ test('Prey Movement & Tier-Reactive AI: randomized speed/direction, higher-tier 
     'Near-vertical minor negative vx must keep existing facingDir via deadzone hysteresis (no flip-flop)'
   );
 
+  // 4c. Pursuing Boss / Nemesis head smoothly points toward the shark without swimming backwards or vertical jitter
+  const pursuitDiagonalLeft = computeSmoothedPreyVisualOrientation(
+    1,
+    0.05,
+    -52,
+    240,
+    Math.atan2(240, -52),
+    1.0,
+    0.05,
+    true,
+    -65,
+    260
+  );
+  assert.equal(
+    pursuitDiagonalLeft.visualFacingDir,
+    -1,
+    'Pursuing Boss moving diagonally left toward the shark must flip visualFacingDir to -1 instead of swimming backwards (+1)'
+  );
+  assert.ok(
+    pursuitDiagonalLeft.visualPitch > 0.38,
+    `Pursuing Boss diving toward shark must tilt head downward (> 0.36 rad roam cap) toward the shark, got ${pursuitDiagonalLeft.visualPitch.toFixed(3)}`
+  );
+
+  // Near-vertical pursuit holds horizontal facing inside narrow anti-jitter deadband while tilting head toward shark
+  const pursuitVerticalHoldA = computeSmoothedPreyVisualOrientation(
+    1,
+    0.8,
+    -3,
+    250,
+    Math.PI / 2,
+    1.0,
+    0.05,
+    true,
+    -4,
+    250
+  );
+  const pursuitVerticalHoldB = computeSmoothedPreyVisualOrientation(
+    pursuitVerticalHoldA.visualFacingDir,
+    pursuitVerticalHoldA.visualPitch,
+    3,
+    250,
+    Math.PI / 2,
+    1.0,
+    0.05,
+    true,
+    4,
+    250
+  );
+  assert.equal(
+    pursuitVerticalHoldA.visualFacingDir,
+    1,
+    'Near-vertical pursuit within ±5 deg deadband must hold visualFacingDir without left/right jitter'
+  );
+  assert.equal(
+    pursuitVerticalHoldB.visualFacingDir,
+    1,
+    'Oscillating ±4px across vertical axis during pursuit must never trigger mirror flip jitter'
+  );
+  assert.ok(
+    pursuitVerticalHoldB.visualPitch > 0.9,
+    `Vertical pursuit must smoothly pitch fish head toward the shark below (> 0.9 rad), got ${pursuitVerticalHoldB.visualPitch.toFixed(3)}`
+  );
+
   // 5. Boost Armor-Crush threat (1 <= tierDelta <= 3 && isBoosting) switches from ACTIVE_ATTACK to EVADE_DODGE; lethal predator (tierDelta >= 4) still attacks
   const armorThreatEvade = stepPreyReactiveKinematics({
     dt: 0.16,
@@ -6273,7 +6336,7 @@ test('Prey Atlas (猎物生态图鉴): 3-stage mastery (10 / 99 / 199), 2D Gold 
   assert.equal(computePreyGoldBaseByTier(8), 15);
   assert.equal(computePreyGoldBaseByTier(48), 120);
   const megaSpecies = PREY_140_RECORDS.find(
-    (p) => (getPreyConfigById(p.id).schoolingGroupSize ?? 0) >= 30
+    (p) => (getPreyConfigById(p.id)?.schoolingGroupSize ?? 0) >= 30
   )!;
   const megaHabit = getPreySchoolingHabitInfo(megaSpecies.id);
   assert.equal(megaHabit.habitTier, 'MEGA_SCHOOL');
@@ -6282,8 +6345,8 @@ test('Prey Atlas (猎物生态图鉴): 3-stage mastery (10 / 99 / 199), 2D Gold 
   const bossSpecies = PREY_140_RECORDS.find((p) => {
     const cfg = getPreyConfigById(p.id);
     return (
-      (cfg.schoolingGroupSize ?? 0) <= 1 &&
-      (Boolean(cfg.isBoss) ||
+      (cfg?.schoolingGroupSize ?? 0) <= 1 &&
+      (Boolean(cfg?.isBoss) ||
         p.category === '巨型海洋生物' ||
         p.bodyLengthCm >= 350)
     );

@@ -868,7 +868,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
         trialActive: Boolean(trialLockedInRun),
       });
       if (res.claimed && res.genesAwarded > 0) {
-        soundFX.playEvolutionSelect();
+        soundFX.playEvolution();
         onClaimPreyGoldGenes?.(res.updatedSave, res.genesAwarded);
         setClaimToastText(
           t('prey_atlas_toast_claimed_single', {
@@ -887,7 +887,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
       trialActive: Boolean(trialLockedInRun),
     });
     if (res.claimedCount > 0 && res.genesAwarded > 0) {
-      soundFX.playEvolutionSelect();
+      soundFX.playEvolution();
       onClaimPreyGoldGenes?.(res.updatedSave, res.genesAwarded);
       setClaimToastText(
         t('prey_atlas_toast_claimed_batch', {
@@ -903,6 +903,181 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
     const timer = window.setTimeout(() => setClaimToastText(null), 2600);
     return () => window.clearTimeout(timer);
   }, [claimToastText]);
+
+  const preyGridNodes = useMemo(
+    () =>
+      PREY_140_RECORDS.map((rec, idx) => {
+        const stage = getPreyAtlasStage(rec.id, preyEatenCounts);
+        const unlocked = stage >= 1;
+        const eatenCount = getPreySpeciesEatenCount(rec.id, preyEatenCounts);
+        const tier = PREY_140_TIER_BY_ID[rec.id] ?? 1;
+        const speciesName = lang === 'zh' ? rec.nameZh : rec.nameEn;
+        const goldReward = computePreyGoldGeneReward(rec.id);
+        const isGoldClaimed = isPreyGoldGeneClaimed(
+          rec.id,
+          metaSave.claimedPreyGoldGeneIds
+        );
+        const canClaimGoldNow =
+          !trialLockedInRun &&
+          canClaimPreyGoldGene(
+            rec.id,
+            preyEatenCounts,
+            metaSave.claimedPreyGoldGeneIds
+          );
+
+        return (
+          <button
+            key={rec.id}
+            type="button"
+            data-testid={`prey-card-${rec.id}`}
+            data-unlocked={unlocked ? 'true' : 'false'}
+            data-stage={String(stage)}
+            onClick={() => handleOpenDetailAtIndex(idx)}
+            className="group relative h-[114px] sm:h-[124px] w-full flex flex-col justify-between text-left transition-transform cursor-pointer overflow-hidden hover:brightness-115 active:scale-[0.98]"
+            style={{
+              backgroundImage: PREY_CARD_ARMOR_BY_STAGE[stage],
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              contentVisibility: 'auto',
+              containIntrinsicSize: 'auto 124px',
+            }}
+          >
+            {/* Top Chamfered Header Slot: Left Tier Socket (26% width) + Right Name/Lock Socket (74% width) */}
+            <div className="relative z-10 w-full h-[21.5%] flex items-center px-[5%] pt-[1%]">
+              <div className="w-[26%] flex items-center justify-center shrink-0">
+                <span
+                  className={`text-[10px] sm:text-[11px] font-mono font-black leading-none ${
+                    stage === 3
+                      ? 'text-[#fde047] drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]'
+                      : stage === 2
+                      ? 'text-[#f1f5f9] drop-shadow-[0_0_6px_rgba(226,232,240,0.5)]'
+                      : unlocked
+                      ? 'text-[#67e8f9] drop-shadow-[0_0_6px_rgba(0,240,255,0.45)]'
+                      : 'text-[#6b8fa8]'
+                  }`}
+                >
+                  {unlocked ? `T${tier}` : '???'}
+                </span>
+              </div>
+
+              <div className="w-[74%] pl-1.5 pr-1 flex items-center justify-end min-w-0 overflow-hidden">
+                {unlocked ? (
+                  <div
+                    className={`w-full min-w-0 overflow-hidden text-right text-[10.5px] sm:text-[11.5px] font-bold ${
+                      stage === 3
+                        ? 'text-[#fef08a]'
+                        : stage === 2
+                        ? 'text-[#f8fafc]'
+                        : 'text-[#e6f9ff]'
+                    }`}
+                  >
+                    <AutoMarqueeSpan align="center">
+                      {speciesName}
+                    </AutoMarqueeSpan>
+                  </div>
+                ) : (
+                  <span className="flex items-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-[#88adc7] shrink-0">
+                    <LockPadlockSvg
+                      size={10}
+                      className="text-[#67e8f9]/85"
+                    />
+                    <span>
+                      {eatenCount > 0
+                        ? `${eatenCount}/${PREY_ATLAS_STAGE_1_THRESHOLD}`
+                        : t('prey_atlas_card_locked')}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Center Specimen Chamber: Vibrant Thumbnail (Stage >= 1) vs Deep-Sea Silhouette (Stage 0 < 10) */}
+            <div className="relative z-10 w-full h-[57%] px-2.5 py-1 flex items-center justify-center">
+              <div
+                className={`pointer-events-none absolute inset-x-4 inset-y-1.5 rounded-full transition ${
+                  stage === 3
+                    ? 'bg-[#fbbf24]/24 group-hover:bg-[#fbbf24]/34'
+                    : stage === 2
+                    ? 'bg-[#e2e8f0]/20 group-hover:bg-[#e2e8f0]/30'
+                    : unlocked
+                    ? 'bg-[#00f0ff]/16 group-hover:bg-[#00f0ff]/26'
+                    : 'bg-[#38bdf8]/12 group-hover:bg-[#38bdf8]/20'
+                }`}
+              />
+              <img
+                src={getPrey140ImageUrl(rec.id)}
+                alt={unlocked ? speciesName : t('prey_atlas_card_locked')}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                referrerPolicy="no-referrer"
+                className={`relative z-10 max-w-[84%] max-h-[88%] object-contain select-none transition-transform duration-200 group-hover:scale-105 ${
+                  unlocked ? 'opacity-100' : 'opacity-92 brightness-0'
+                }`}
+              />
+
+              {/* Stage 3 Gold Frame Unclaimed Gene Bounty Badge */}
+              {canClaimGoldNow && (
+                <span
+                  data-testid={`prey-card-claim-badge-${rec.id}`}
+                  onClick={(e) =>
+                    handleClaimSingleGoldGene(rec.id, speciesName, e)
+                  }
+                  className="absolute top-0.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-[#fbbf24] text-[#241201] font-mono font-black text-[8.5px] sm:text-[9px] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.85)] animate-bounce"
+                >
+                  {t('prey_atlas_gold_gene_card_tag', {
+                    genes: goldReward.totalGenes,
+                  })}
+                </span>
+              )}
+            </div>
+
+            {/* Bottom Chamfered Footer Slot: Stage Progression (10 -> 99 -> 199) or Habitat Depth Hint */}
+            <div
+              className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none truncate ${
+                stage === 3
+                  ? 'text-[#fde047]'
+                  : stage === 2
+                  ? 'text-[#e2e8f0]'
+                  : unlocked
+                  ? 'text-[#5eead4]'
+                  : 'text-[#7397b0]'
+              }`}
+            >
+              {stage === 3
+                ? isGoldClaimed
+                  ? `${t('prey_atlas_stage_3_badge', {
+                      count: eatenCount,
+                    })} · ✓`
+                  : t('prey_atlas_stage_3_badge', { count: eatenCount })
+                : stage === 2
+                ? t('prey_atlas_stage_2_badge', {
+                    cur: eatenCount,
+                    req: PREY_ATLAS_STAGE_3_THRESHOLD,
+                  })
+                : stage === 1
+                ? t('prey_atlas_stage_1_badge', {
+                    cur: eatenCount,
+                    req: PREY_ATLAS_STAGE_2_THRESHOLD,
+                  })
+                : t('prey_atlas_card_depth_hint', {
+                    min: rec.realMinDepth,
+                    max: rec.realMaxDepth,
+                  })}
+            </div>
+          </button>
+        );
+      }),
+    [
+      preyEatenCounts,
+      metaSave.claimedPreyGoldGeneIds,
+      trialLockedInRun,
+      lang,
+      t,
+      handleOpenDetailAtIndex,
+      handleClaimSingleGoldGene,
+    ]
+  );
 
   return (
     <div
@@ -1053,169 +1228,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
             data-testid="prey-atlas-grid"
             className="flex-1 min-h-0 overflow-y-auto pr-0.5 grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5 content-start"
           >
-            {PREY_140_RECORDS.map((rec, idx) => {
-              const stage = getPreyAtlasStage(rec.id, preyEatenCounts);
-              const unlocked = stage >= 1;
-              const eatenCount = getPreySpeciesEatenCount(
-                rec.id,
-                preyEatenCounts
-              );
-              const tier = PREY_140_TIER_BY_ID[rec.id] ?? 1;
-              const speciesName = lang === 'zh' ? rec.nameZh : rec.nameEn;
-              const goldReward = computePreyGoldGeneReward(rec.id);
-              const isGoldClaimed = isPreyGoldGeneClaimed(
-                rec.id,
-                metaSave.claimedPreyGoldGeneIds
-              );
-              const canClaimGoldNow =
-                !trialLockedInRun &&
-                canClaimPreyGoldGene(
-                  rec.id,
-                  preyEatenCounts,
-                  metaSave.claimedPreyGoldGeneIds
-                );
-
-              return (
-                <button
-                  key={rec.id}
-                  type="button"
-                  data-testid={`prey-card-${rec.id}`}
-                  data-unlocked={unlocked ? 'true' : 'false'}
-                  data-stage={String(stage)}
-                  onClick={() => handleOpenDetailAtIndex(idx)}
-                  className="group relative h-[114px] sm:h-[124px] w-full flex flex-col justify-between text-left transition-transform cursor-pointer overflow-hidden hover:brightness-115 active:scale-[0.98]"
-                  style={{
-                    backgroundImage: PREY_CARD_ARMOR_BY_STAGE[stage],
-                    backgroundSize: '100% 100%',
-                    backgroundRepeat: 'no-repeat',
-                  }}
-                >
-                  {/* Top Chamfered Header Slot: Left Tier Socket (26% width) + Right Name/Lock Socket (74% width) */}
-                  <div className="relative z-10 w-full h-[21.5%] flex items-center px-[5%] pt-[1%]">
-                    <div className="w-[26%] flex items-center justify-center shrink-0">
-                      <span
-                        className={`text-[10px] sm:text-[11px] font-mono font-black leading-none ${
-                          stage === 3
-                            ? 'text-[#fde047] drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]'
-                            : stage === 2
-                            ? 'text-[#f1f5f9] drop-shadow-[0_0_6px_rgba(226,232,240,0.5)]'
-                            : unlocked
-                            ? 'text-[#67e8f9] drop-shadow-[0_0_6px_rgba(0,240,255,0.45)]'
-                            : 'text-[#6b8fa8]'
-                        }`}
-                      >
-                        {unlocked ? `T${tier}` : '???'}
-                      </span>
-                    </div>
-
-                    <div className="w-[74%] pl-1.5 pr-1 flex items-center justify-end min-w-0 overflow-hidden">
-                      {unlocked ? (
-                        <div
-                          className={`w-full min-w-0 overflow-hidden text-right text-[10.5px] sm:text-[11.5px] font-bold ${
-                            stage === 3
-                              ? 'text-[#fef08a]'
-                              : stage === 2
-                              ? 'text-[#f8fafc]'
-                              : 'text-[#e6f9ff]'
-                          }`}
-                        >
-                          <AutoMarqueeSpan align="center">
-                            {speciesName}
-                          </AutoMarqueeSpan>
-                        </div>
-                      ) : (
-                        <span className="flex items-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-[#88adc7] shrink-0">
-                          <LockPadlockSvg
-                            size={10}
-                            className="text-[#67e8f9]/85"
-                          />
-                          <span>
-                            {eatenCount > 0
-                              ? `${eatenCount}/${PREY_ATLAS_STAGE_1_THRESHOLD}`
-                              : t('prey_atlas_card_locked')}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Center Specimen Chamber: Vibrant Thumbnail (Stage >= 1) vs Deep-Sea Silhouette (Stage 0 < 10) */}
-                  <div className="relative z-10 w-full h-[57%] px-2.5 py-1 flex items-center justify-center">
-                    <div
-                      className={`pointer-events-none absolute inset-x-4 inset-y-1.5 rounded-full transition ${
-                        stage === 3
-                          ? 'bg-[#fbbf24]/24 group-hover:bg-[#fbbf24]/34'
-                          : stage === 2
-                          ? 'bg-[#e2e8f0]/20 group-hover:bg-[#e2e8f0]/30'
-                          : unlocked
-                          ? 'bg-[#00f0ff]/16 group-hover:bg-[#00f0ff]/26'
-                          : 'bg-[#38bdf8]/12 group-hover:bg-[#38bdf8]/20'
-                      }`}
-                    />
-                    <img
-                      src={getPrey140ImageUrl(rec.id)}
-                      alt={unlocked ? speciesName : t('prey_atlas_card_locked')}
-                      loading="lazy"
-                      decoding="async"
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className={`relative z-10 max-w-[84%] max-h-[88%] object-contain select-none transition-transform duration-200 group-hover:scale-105 ${
-                        unlocked ? 'opacity-100' : 'opacity-92 brightness-0'
-                      }`}
-                    />
-
-                    {/* Stage 3 Gold Frame Unclaimed Gene Bounty Badge */}
-                    {canClaimGoldNow && (
-                      <span
-                        data-testid={`prey-card-claim-badge-${rec.id}`}
-                        onClick={(e) =>
-                          handleClaimSingleGoldGene(rec.id, speciesName, e)
-                        }
-                        className="absolute top-0.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-[#fbbf24] text-[#241201] font-mono font-black text-[8.5px] sm:text-[9px] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.85)] animate-bounce"
-                      >
-                        {t('prey_atlas_gold_gene_card_tag', {
-                          genes: goldReward.totalGenes,
-                        })}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Bottom Chamfered Footer Slot: Stage Progression (10 -> 99 -> 199) or Habitat Depth Hint */}
-                  <div
-                    className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none truncate ${
-                      stage === 3
-                        ? 'text-[#fde047]'
-                        : stage === 2
-                        ? 'text-[#e2e8f0]'
-                        : unlocked
-                        ? 'text-[#5eead4]'
-                        : 'text-[#7397b0]'
-                    }`}
-                  >
-                    {stage === 3
-                      ? isGoldClaimed
-                        ? `${t('prey_atlas_stage_3_badge', {
-                            count: eatenCount,
-                          })} · ✓`
-                        : t('prey_atlas_stage_3_badge', { count: eatenCount })
-                      : stage === 2
-                      ? t('prey_atlas_stage_2_badge', {
-                          cur: eatenCount,
-                          req: PREY_ATLAS_STAGE_3_THRESHOLD,
-                        })
-                      : stage === 1
-                      ? t('prey_atlas_stage_1_badge', {
-                          cur: eatenCount,
-                          req: PREY_ATLAS_STAGE_2_THRESHOLD,
-                        })
-                      : t('prey_atlas_card_depth_hint', {
-                          min: rec.realMinDepth,
-                          max: rec.realMaxDepth,
-                        })}
-                  </div>
-                </button>
-              );
-            })}
+            {preyGridNodes}
           </div>
 
           {/* ==================== SECONDARY PREY DETAIL POPUP MODAL ====================

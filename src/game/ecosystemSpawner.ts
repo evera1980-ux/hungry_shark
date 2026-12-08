@@ -12,6 +12,7 @@ import {
   CAMERA_ZOOM_MIN,
   canSpawnSchoolCandidate,
   computePreyMotionZoomScaleFromInvZoom,
+  computeSmoothedPreyVisualOrientation,
   getEffectiveSchoolSpawnCount,
   getRequiredArmorHits,
   resolveSchoolMemberMutation,
@@ -749,6 +750,27 @@ export class EcosystemSpawner {
     entity.nemesisOffScreenTimer = 0;
     entity.nemesisHasEnteredScreen = false;
     entity.nemesisBulletTimeTriggered = false;
+    entity.roamAngle = toSharkAngle;
+    entity.reactiveIntent = 'ACTIVE_ATTACK';
+    entity.schoolId = 0;
+    entity.attackCooldownTimer = 0;
+    entity.evadeBurstTimer = 0;
+    const initDxToShark = infiniteWorldManager.getShortestDeltaX(spawnX, sharkX);
+    const initDyToShark = sharkY - spawnY;
+    const initOrient = computeSmoothedPreyVisualOrientation(
+      initDxToShark >= 0 ? 1 : -1,
+      undefined,
+      entity.vx,
+      entity.vy,
+      toSharkAngle,
+      1.0,
+      0.16,
+      true,
+      initDxToShark,
+      initDyToShark
+    );
+    entity.visualFacingDir = initOrient.visualFacingDir;
+    entity.visualPitch = initOrient.visualPitch;
 
     activePreys.push(entity);
     return entity;

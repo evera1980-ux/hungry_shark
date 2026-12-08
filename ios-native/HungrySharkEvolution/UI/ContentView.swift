@@ -282,6 +282,11 @@ public struct ContentView: View {
                     .transition(.opacity)
                     .zIndex(55)
             }
+            if vm.showDiamondShop {
+                DiamondAndGeneShopSheetView(vm: vm)
+                    .transition(.opacity)
+                    .zIndex(58)
+            }
         }
     }
 
@@ -548,6 +553,24 @@ public struct ContentView: View {
             }
             .buttonStyle(.plain)
 
+            // 3.5. Diamond & Gene Shop Medallion
+            Button {
+                vm.openDiamondShop(tab: "GENE_BUNDLES")
+            } label: {
+                ZStack(alignment: .bottom) {
+                    Circle()
+                        .fill(Color(red: 2/255, green: 8/255, blue: 23/255).opacity(0.80))
+                        .frame(width: sz, height: sz)
+                        .overlay(Circle().stroke(Color(hex: "38BDF8").opacity(0.60), lineWidth: 1))
+                    Text("💎")
+                        .font(.system(size: isCompact ? 13 : 16))
+                        .frame(width: sz, height: sz)
+                    medallionBottomCaption(text: vm.t("hud_btn_shop_short"), color: Color(hex: "67E8F9"), borderColor: Color(hex: "38BDF8").opacity(0.45))
+                }
+                .frame(width: sz, height: sz)
+            }
+            .buttonStyle(.plain)
+
             // 4. Adaptive BGM & Audio Mute Medallion
             Button {
                 vm.toggleMute()
@@ -676,6 +699,17 @@ private struct HudTopTelemetryPillView: View {
         let fontSz: CGFloat = isCompact ? 11 : 12.5
 
         HStack(spacing: isCompact ? 7 : 10) {
+            Button {
+                vm.openDiamondShop(tab: "DIAMOND_RECHARGE")
+            } label: {
+                HStack(spacing: 3) {
+                    Text("💎").font(.system(size: isCompact ? 11 : 13))
+                    Text("\(vm.save.bankedDiamonds)")
+                        .foregroundColor(Color(red: 103/255, green: 232/255, blue: 249/255))
+                }
+            }
+            .buttonStyle(.plain)
+            Text("·").foregroundColor(.gray.opacity(0.6))
             HStack(spacing: 3) {
                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)
                 Text("\(telemetry.bankedGenes)")

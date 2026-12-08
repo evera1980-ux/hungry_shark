@@ -21,6 +21,8 @@ public final class GameViewModel: ObservableObject {
     @Published public var showEvolutionAtlas: Bool = false
     @Published public var showPreyAtlas: Bool = false
     @Published public var showMissionsSheet: Bool = false
+    @Published public var showDiamondShop: Bool = false
+    @Published public var shopInitialTab: String = "GENE_BUNDLES"
     @Published public var goldOverdriveUseCount: Int = 0
     @Published public var geneSurgeUseCount: Int = 0
 
@@ -1123,5 +1125,43 @@ public final class GameViewModel: ObservableObject {
             flushTelemetryImmediate()
             playSuccessSound()
         }
+    }
+
+    public func openDiamondShop(tab: String = "GENE_BUNDLES") {
+        playUiTick()
+        shopInitialTab = tab
+        showDiamondShop = true
+    }
+
+    public func buyGeneBundleWithDiamonds(bundleId: String) -> (purchased: Bool, reason: String?, genesGranted: Int, diamondCost: Int) {
+        if isTrialLockedInRun {
+            return (false, "TRIAL_LOCKED", 0, 0)
+        }
+        flushPendingSaveMutations(persistToDisk: false)
+        let res = GameRules.buyGeneBundleWithDiamonds(bundleId: bundleId, save: save)
+        if res.success {
+            save = res.updatedSave
+            persistSave()
+            flushTelemetryImmediate()
+            playSuccessSound()
+            return (true, nil, res.genesAdded, res.diamondCost)
+        }
+        return (false, res.reason, 0, res.diamondCost)
+    }
+
+    public func rechargeDiamondsTier(tierId: String) -> (recharged: Bool, diamondsGranted: Int, wasFirstRechargeDouble: Bool) {
+        if isTrialLockedInRun {
+            return (false, 0, false)
+        }
+        flushPendingSaveMutations(persistToDisk: false)
+        let res = GameRules.rechargeDiamonds(tierId: tierId, save: save)
+        if res.success {
+            save = res.updatedSave
+            persistSave()
+            flushTelemetryImmediate()
+            playSuccessSound()
+            return (true, res.diamondsAdded, res.wasFirstRechargeDouble)
+        }
+        return (false, 0, false)
     }
 }
