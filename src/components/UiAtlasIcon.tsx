@@ -669,17 +669,55 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
   }, []);
 
   const dataUrl =
-    variant === 'pause'
-      ? spriteSheetManager.getUiSettingDataUrl('SETTING_MODAL_FRAME')
-      : spriteSheetManager.getUiSettingCleanModalFrameDataUrl() ??
-        spriteSheetManager.getUiSettingDataUrl('SETTING_MODAL_FRAME');
+    spriteSheetManager.getUiSettingCleanModalFrameDataUrl() ??
+    spriteSheetManager.getUiSettingDataUrl('SETTING_MODAL_FRAME');
 
-  const headerIconUrl = headerIconKey
-    ? spriteSheetManager.getUiIconDataUrl(headerIconKey)
+  const resolvedHeaderIconKey =
+    headerIconKey ?? (variant === 'pause' ? 'UI_ICON_PAUSE' : undefined);
+  const headerIconUrl = resolvedHeaderIconKey
+    ? spriteSheetManager.getUiIconDataUrl(resolvedHeaderIconKey)
     : undefined;
 
+  const isPause = variant === 'pause';
   const isRevive = variant === 'revive';
   const isSettlement = variant === 'settlement';
+
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const [glyphOffsetY, setGlyphOffsetY] = useState<number>(0);
+
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const text = (el.textContent ?? '').trim();
+    if (!text) {
+      setGlyphOffsetY(0);
+      return;
+    }
+    const cs = window.getComputedStyle(el);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = ctx.measureText(text);
+    if (
+      typeof m.actualBoundingBoxAscent === 'number' &&
+      typeof m.actualBoundingBoxDescent === 'number' &&
+      typeof m.fontBoundingBoxAscent === 'number' &&
+      typeof m.fontBoundingBoxDescent === 'number'
+    ) {
+      // With leading-none / flex items-center, the element's box center sits at
+      // (fontBoundingBoxDescent - fontBoundingBoxAscent) / 2 relative to the baseline.
+      // The actual glyph ink center sits at
+      // (actualBoundingBoxDescent - actualBoundingBoxAscent) / 2 relative to the baseline.
+      // Shifting by (boxCenter - inkCenter) aligns the actual glyph ink centerline 1:1 with the icon centerline!
+      const boxCenterFromBaseline =
+        (m.fontBoundingBoxDescent - m.fontBoundingBoxAscent) * 0.5;
+      const inkCenterFromBaseline =
+        (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) * 0.5;
+      const deltaPx = boxCenterFromBaseline - inkCenterFromBaseline;
+      setGlyphOffsetY(Math.round(deltaPx * 100) / 100);
+    }
+  }, [title]);
 
   return (
     <div
@@ -718,40 +756,47 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
         />
       )}
 
-      {/* Layer 2A: Custom Icon inside Left Circular Header Medallion (for Revive & Settlement) */}
-      {variant !== 'pause' && headerIconUrl && (
-        <div
-          className="absolute z-10 flex items-center justify-center pointer-events-none"
-          style={{
-            left: '45.6%',
-            top: '7.8%',
-            height: '6.4%',
-            aspectRatio: '1 / 1',
-            transform: 'translate(-50%, -50%)',
-          }}
-        >
-          <img
-            src={headerIconUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="w-full h-full object-contain select-none pointer-events-none drop-shadow-[0_1px_4px_rgba(2,6,23,0.95)]"
-          />
-        </div>
-      )}
-
-      {/* Layer 2B: Header Title Text positioned right next to the circular medallion inside the top trapezoidal plate */}
+      {/* Layer 2A/2B: Centered Header Icon + Title Text inside the top trapezoidal plate */}
       <div
-        className="absolute z-10 flex items-center justify-start pointer-events-none"
+        className="absolute z-10 flex items-center justify-center gap-[1.15cqw] pointer-events-none"
         style={{
-          left: variant === 'pause' ? '49.6%' : '51.2%',
-          right: '22%',
+          left: '26%',
+          right: '26%',
           top: '2.2%',
           height: '11.4%',
         }}
       >
+        {isPause ? (
+          <span
+            className="inline-flex items-center justify-center rounded-full border border-cyan-300/65 bg-gradient-to-b from-cyan-400/25 to-sky-900/80 shadow-[0_0_12px_rgba(34,211,238,0.55),inset_0_1px_2px_rgba(255,255,255,0.35)] shrink-0"
+            style={{
+              width: '4.4cqw',
+              height: '4.4cqw',
+            }}
+          >
+            <span className="inline-flex items-center justify-center gap-[0.48cqw]">
+              <span className="block w-[0.55cqw] h-[1.85cqw] rounded-full bg-cyan-100 shadow-[0_0_6px_rgba(103,232,249,0.95)]" />
+              <span className="block w-[0.55cqw] h-[1.85cqw] rounded-full bg-cyan-100 shadow-[0_0_6px_rgba(103,232,249,0.95)]" />
+            </span>
+          </span>
+        ) : (
+          headerIconUrl && (
+            <img
+              src={headerIconUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="object-contain select-none pointer-events-none drop-shadow-[0_1px_4px_rgba(2,6,23,0.95)] shrink-0"
+              style={{
+                width: '4.6cqw',
+                height: '4.6cqw',
+              }}
+            />
+          )
+        )}
         <h2
-          className={`font-display font-extrabold text-[4.05cqw] tracking-[0.10em] leading-none whitespace-nowrap ${
+          ref={titleRef}
+          className={`m-0 p-0 inline-flex items-center font-display font-extrabold text-[4.05cqw] tracking-[0.10em] leading-none whitespace-nowrap ${
             isRevive
               ? 'text-rose-100'
               : isSettlement
@@ -759,6 +804,7 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
               : 'text-cyan-50'
           }`}
           style={{
+            transform: glyphOffsetY ? `translateY(${glyphOffsetY}px)` : undefined,
             textShadow: isRevive
               ? '0 0 12px rgba(244, 63, 94, 0.92), 0 2px 4px rgba(2, 6, 23, 0.95)'
               : isSettlement
@@ -776,7 +822,7 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
         style={{
           left: '4.6%',
           right: '4.6%',
-          top: '10.2%',
+          top: isPause ? '15.2%' : '10.2%',
           bottom: '3.4%',
         }}
       >

@@ -1031,12 +1031,41 @@ final class GameRulesTests: XCTestCase {
         XCTAssertTrue(node2.isHidden, "Recycled prey node must remain hidden on re-acquire so it never flashes at previous death position")
         XCTAssertEqual(node2.position.x, -9999, accuracy: 0.1)
 
-        // Prey Ecological Atlas 99-devoured unlock threshold parity check
-        XCTAssertEqual(GameRules.preyAtlasUnlockThreshold, 99)
-        let testCounts: [String: Int] = ["PREY-001": 98, "PREY-002": 99, "PREY-003": 150, "cyber_mine": 200]
+        // Prey Ecological Atlas 3-stage mastery (10 / 99 / 199) & 2D Gold Frame Gene reward parity check
+        XCTAssertEqual(GameRules.preyAtlasStage1Threshold, 10)
+        XCTAssertEqual(GameRules.preyAtlasUnlockThreshold, 10)
+        XCTAssertEqual(GameRules.preyAtlasStage2Threshold, 99)
+        XCTAssertEqual(GameRules.preyAtlasStage3Threshold, 199)
+        let testCounts: [String: Int] = ["PREY-001": 9, "PREY-002": 10, "PREY-003": 99, "PREY-004": 199, "cyber_mine": 200]
+        XCTAssertEqual(GameRules.getPreyAtlasStage(preyId: "PREY-001", preyEatenCounts: testCounts), 0)
+        XCTAssertEqual(GameRules.getPreyAtlasStage(preyId: "PREY-002", preyEatenCounts: testCounts), 1)
+        XCTAssertEqual(GameRules.getPreyAtlasStage(preyId: "PREY-003", preyEatenCounts: testCounts), 2)
+        XCTAssertEqual(GameRules.getPreyAtlasStage(preyId: "PREY-004", preyEatenCounts: testCounts), 3)
         XCTAssertFalse(GameRules.isPreySpeciesUnlocked(preyId: "PREY-001", preyEatenCounts: testCounts))
         XCTAssertTrue(GameRules.isPreySpeciesUnlocked(preyId: "PREY-002", preyEatenCounts: testCounts))
-        XCTAssertEqual(GameRules.getUnlockedPreySpeciesCount(preyEatenCounts: testCounts), 2)
+        XCTAssertEqual(GameRules.getUnlockedPreySpeciesCount(preyEatenCounts: testCounts), 3)
+
+        if let firstPrey = GameConfigGenerated.preyTiers.first(where: { !$0.isHazard }) {
+            let reward = GameRules.computePreyGoldGeneReward(prey: firstPrey)
+            XCTAssertGreaterThanOrEqual(reward.totalGenes, 8)
+            var testSave = SharkMetaSaveData.createDefault()
+            testSave.preyEatenCounts[firstPrey.id] = 199
+            let trialClaim = GameRules.claimPreyGoldGeneReward(
+                prey: firstPrey,
+                save: testSave,
+                runContext: PermanentProgressRunContext(isTrial: true, activeInRun: true)
+            )
+            XCTAssertFalse(trialClaim.claimed, "Trial mode must block Gold Frame gene claiming")
+            let formalClaim = GameRules.claimPreyGoldGeneReward(
+                prey: firstPrey,
+                save: testSave,
+                runContext: PermanentProgressRunContext(isTrial: false, activeInRun: true)
+            )
+            XCTAssertTrue(formalClaim.claimed)
+            XCTAssertEqual(formalClaim.genesGranted, reward.totalGenes)
+            XCTAssertEqual(formalClaim.updatedSave.preyEatenCounts[firstPrey.id], 199, "Claiming Gold Frame gene reward must not deduct capture count")
+        }
     }
 }
+
 

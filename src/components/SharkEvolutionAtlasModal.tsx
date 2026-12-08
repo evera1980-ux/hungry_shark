@@ -37,6 +37,7 @@ interface SharkEvolutionAtlasModalProps {
   onUnlockShark: (sharkId: string) => void;
   onSupplyDropAd?: () => void;
   onSwitchToPreyAtlas?: () => void;
+  onOpenShop?: (initialTab?: 'GENE_BUNDLES' | 'DIAMOND_RECHARGE') => void;
   onClose: () => void;
 }
 
@@ -236,6 +237,7 @@ export const SharkEvolutionAtlasModal: React.FC<
   onUnlockShark,
   onSupplyDropAd,
   onSwitchToPreyAtlas,
+  onOpenShop,
   onClose,
 }) => {
   // Pre-compute all locked sharks that currently meet all 3 evolution gates
@@ -821,25 +823,43 @@ export const SharkEvolutionAtlasModal: React.FC<
             </span>
           </div>
 
-          {/* Right Slot: Dedicated Top-Right Sci-Fi Close Button */}
-          <button
-            type="button"
-            data-testid="close-atlas-btn"
-            aria-label={t('evo_close')}
-            onClick={onClose}
-            className="shrink-0 flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
-              backgroundSize: '100% 100%',
-              backgroundRepeat: 'no-repeat',
-              filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
-            }}
-          >
-            <MetallicCloseSvg size={11} />
-            <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-              {t('evo_close')}
-            </span>
-          </button>
+          {/* Right Slot: Shop Shortcut + Dedicated Top-Right Sci-Fi Close Button */}
+          <div className="shrink-0 flex items-center gap-1.5">
+            {onOpenShop && (
+              <button
+                type="button"
+                data-testid="evo-header-shop-btn"
+                onClick={() => onOpenShop('GENE_BUNDLES')}
+                className="flex items-center justify-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#d8f3ff] hover:brightness-125 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundImage: `url('${BOUNTY_PLATE_URL}')`,
+                  backgroundSize: '100% 100%',
+                  backgroundRepeat: 'no-repeat',
+                }}
+              >
+                <span>💎</span>
+                <span>{t('hud_btn_shop_short')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="close-atlas-btn"
+              aria-label={t('evo_close')}
+              onClick={onClose}
+              className="shrink-0 flex items-center justify-center gap-1 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] font-bold text-[#241201] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+              style={{
+                backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
+                backgroundSize: '100% 100%',
+                backgroundRepeat: 'no-repeat',
+                filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85))',
+              }}
+            >
+              <MetallicCloseSvg size={11} />
+              <span className="drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
+                {t('evo_close')}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Main Recessed Console Viewport (Flush inside the v2 sci-fi frame's inner neon border) */}
@@ -1117,7 +1137,7 @@ export const SharkEvolutionAtlasModal: React.FC<
               </div>
             </div>
 
-            {/* Right: Integrated Live Coins & Genes Counter */}
+            {/* Right: Integrated Live Coins & Genes Counter + One-Tap Gene Shop Jump */}
             <div className="flex items-center gap-2 sm:gap-2.5 pl-2 text-[10.5px] sm:text-[11.5px] font-mono font-bold shrink-0">
               <div className="flex items-center gap-1 text-[#ffd56b]">
                 <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
@@ -1127,6 +1147,17 @@ export const SharkEvolutionAtlasModal: React.FC<
               <div className="flex items-center gap-1 text-[#5bf0d5]">
                 <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
                 <span>{totalGenes.toLocaleString()}</span>
+                {onOpenShop && (
+                  <button
+                    type="button"
+                    data-testid="evo-open-shop-btn"
+                    onClick={() => onOpenShop('GENE_BUNDLES')}
+                    className="ml-0.5 px-1.5 py-0.5 rounded bg-[#0c2d3a] border border-[#5bf0d5]/55 text-[#5bf0d5] hover:bg-[#5bf0d5] hover:text-[#031d19] text-[9px] font-black leading-none transition cursor-pointer"
+                    title={t('shop_jump_low_genes_btn')}
+                  >
+                    + {t('hud_btn_shop_short')}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1632,28 +1663,43 @@ export const SharkEvolutionAtlasModal: React.FC<
                       </span>
                     </div>
 
-                    {/* Row 2: Full-Width 10-Segment Sci-Fi Reinforcement Progress Bar */}
-                    <div
-                      className="w-full flex items-center gap-1"
-                      aria-hidden="true"
-                    >
-                      {Array.from({ length: 10 }, (_, idx) => {
-                        const segLv = idx + 1;
-                        const filled = segLv <= inspectedUpgradeLv;
-                        const isBreakthroughSeg = segLv === 5 || segLv === 10;
-                        return (
-                          <span
-                            key={segLv}
-                            className={`h-1.5 flex-1 rounded-xs ${
-                              filled
-                                ? isBreakthroughSeg
-                                  ? 'bg-[#ffd873] shadow-[0_0_6px_rgba(255,216,115,0.65)]'
-                                  : 'bg-[#00f0ff] shadow-[0_0_6px_rgba(0,240,255,0.5)]'
-                                : 'bg-[#091a2e]'
-                            }`}
-                          />
-                        );
-                      })}
+                    {/* Row 2: Full-Width 10-Segment Sci-Fi Reinforcement Progress Bar + One-Tap Gene Shop Supplement when Genes are Insufficient */}
+                    <div className="w-full flex items-center gap-1.5">
+                      <div
+                        className="flex-1 flex items-center gap-1"
+                        aria-hidden="true"
+                      >
+                        {Array.from({ length: 10 }, (_, idx) => {
+                          const segLv = idx + 1;
+                          const filled = segLv <= inspectedUpgradeLv;
+                          const isBreakthroughSeg = segLv === 5 || segLv === 10;
+                          return (
+                            <span
+                              key={segLv}
+                              className={`h-1.5 flex-1 rounded-xs ${
+                                filled
+                                  ? isBreakthroughSeg
+                                    ? 'bg-[#ffd873] shadow-[0_0_6px_rgba(255,216,115,0.65)]'
+                                    : 'bg-[#00f0ff] shadow-[0_0_6px_rgba(0,240,255,0.5)]'
+                                  : 'bg-[#091a2e]'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                      {onOpenShop &&
+                        inspectedUpgradeLv < 10 &&
+                        upgradeGeneCost > 0 &&
+                        totalGenes < upgradeGeneCost && (
+                          <button
+                            type="button"
+                            data-testid="evo-low-gene-shop-btn"
+                            onClick={() => onOpenShop('GENE_BUNDLES')}
+                            className="shrink-0 px-1.5 py-0.5 rounded bg-[#0c2d3a] border border-[#5bf0d5]/60 text-[#5bf0d5] hover:bg-[#5bf0d5] hover:text-[#031d19] font-bold text-[8.5px] sm:text-[9px] leading-none transition cursor-pointer"
+                          >
+                            {t('shop_jump_low_genes_btn')}
+                          </button>
+                        )}
                     </div>
                   </>
                 )}

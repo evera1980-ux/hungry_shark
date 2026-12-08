@@ -39,6 +39,7 @@ export interface GameOverModalOverlayProps {
   handleTrialSharkAd: () => void;
   trialTargetForm: SharkFormConfig;
   activeHudSharkForm: SharkFormConfig;
+  onOpenShop?: (initialTab?: 'GENE_BUNDLES' | 'DIAMOND_RECHARGE') => void;
 }
 
 export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
@@ -58,6 +59,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
   handleTrialSharkAd,
   trialTargetForm,
   activeHudSharkForm,
+  onOpenShop,
 }) => {
   // 480ms misclick guard on death so an active finger drag/tap never accidentally triggers an ad button on the frame of death
   const [inputReady, setInputReady] = useState<boolean>(false);
@@ -114,8 +116,8 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
               headerIconKey="UI_ICON_SCORE_TROPHY"
               title={t('settlement_modal_title')}
             >
-              {/* Row 0: Permanent Account Banked Currencies Strip */}
-              <div className="h-[5.8%] shrink-0 flex items-center justify-center gap-[1.3cqw] text-[2.0cqw] font-sans font-bold text-slate-200/95 tracking-wide leading-none">
+              {/* Row 0: Permanent Account Banked Currencies Strip + One-Tap Gene Shop Jump */}
+              <div className="h-[5.8%] shrink-0 flex items-center justify-center gap-[1.2cqw] text-[2.0cqw] font-sans font-bold text-slate-200/95 tracking-wide leading-none">
                 <span>
                   {t(
                     hudState.trialActive
@@ -139,6 +141,20 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   />
                   {metaSave.bankedGenes}
                 </span>
+                <span className="text-cyan-300 font-mono-num font-extrabold inline-flex items-center gap-[0.35cqw]">
+                  <span>💎</span>
+                  {metaSave.bankedDiamonds ?? 0}
+                </span>
+                {onOpenShop && (
+                  <button
+                    type="button"
+                    data-testid="settlement-open-shop-btn"
+                    onClick={() => onOpenShop('GENE_BUNDLES')}
+                    className="px-[1.1cqw] py-[0.35cqw] rounded bg-cyan-500/25 border border-cyan-400/60 text-cyan-200 hover:bg-cyan-500/40 font-black text-[1.7cqw] cursor-pointer transition"
+                  >
+                    + {t('hud_btn_shop_short')}
+                  </button>
+                )}
               </div>
 
               {/* Row 1: Returning Shark Summary Card + Direct Evolve Button */}

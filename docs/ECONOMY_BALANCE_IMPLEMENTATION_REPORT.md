@@ -14,7 +14,9 @@
 - **成长与防跳阶（`D7` + `[ECON-AUDIT]`）**：躯体强化咬合突破点（`Lv.5` / `Lv.10`）与基因收费节点合一，48 阶晋升 `0/47` 负跃迁；`allowVerticalParentUnlock: false` 强制线性前序 `index-1` 解锁；48 阶 `reqMaxInRunLevel` / `reqMaxDepth` 单调拉伸至 `Lv.32 / 8500m`；收敛局内升级/强化/切鲨回血；统一 iOS 吸口锥区（移除误混入的 `magnetRadius`）。
 - **狂暴、悬赏与广告（`D4` / `D8` / `2026-12`）**：废除 `frenzyStack` 与死分支 `FRENZY_PREY`；5 广告位（含 `next_unowned_shark` 试玩、6 代阶梯 `SUPPLY_DROP`、`DOUBLE_SETTLEMENT` 2x）统一频控；`2026-12-01` 移除旧版局内 `0/2` 随机小鱼悬赏链路，由 `retention_missions_achievements_config.json` 每日悬赏 + 12×5 生涯成就替代。
 
+- **猎物图鉴三阶精通与钻石基因商城（`2026-12-07`）**：`prey_ecology_config.json` `atlasMasteryConfig` 定义三阶段门槛（`10` 解锁彩图与详情 / `99` 银框 / `199` 金框）与按 `生态阶位 T1~T48 × 群居习性难度 (1.0x~2.2x)` 的一次性金框基因奖励（不扣捕获数）；`ads_and_monetization_config.json` `diamondShopConfig` 定义 6 档钻石充值（首充双倍）与 5 档钻石兑换基因包（不含金币包）。
+
 ## 3. 验证状态
 
-- `npm run sync:ios`、`npx tsx --test src/game/rules.test.ts`（**61 / 61**）、`npm run lint`、`npm run build` 全绿通过。
+- `npm run sync:ios`、`npx tsx --test src/game/rules.test.ts`（**65 / 65**）、`npm run lint`、`npm run build` 全绿通过。
 - `scripts/economy-simulator/simulator.test.ts` 为 `2026-11-26` Task 05 基线断言；自 `2026-12-03 [ECON-AUDIT]` 拉伸门禁至 `Lv.32 / 8500m` 并移除旧随机悬赏后，如再运行经济模拟需同步更新模拟器基线期望。

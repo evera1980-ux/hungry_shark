@@ -471,6 +471,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
     public var goldOverdriveCoinCountToday: Int?
     public var goldOverdriveAdQualified: Bool?
     public var preyEatenCounts: [String: Int]
+    public var bankedDiamonds: Int
+    public var claimedPreyGoldGeneIds: [String]
+    public var firstRechargeClaimedIds: [String]
 
     public init(
         selectedSharkId: String,
@@ -492,7 +495,10 @@ public struct SharkMetaSaveData: Codable, Sendable {
         goldOverdriveCoinDateKey: String? = nil,
         goldOverdriveCoinCountToday: Int? = nil,
         goldOverdriveAdQualified: Bool? = nil,
-        preyEatenCounts: [String: Int] = ["PREY-001": 1]
+        preyEatenCounts: [String: Int] = ["PREY-001": 1],
+        bankedDiamonds: Int? = nil,
+        claimedPreyGoldGeneIds: [String] = [],
+        firstRechargeClaimedIds: [String] = []
     ) {
         self.selectedSharkId = selectedSharkId
         self.unlockedSharkIds = unlockedSharkIds
@@ -514,6 +520,9 @@ public struct SharkMetaSaveData: Codable, Sendable {
         self.goldOverdriveCoinCountToday = goldOverdriveCoinCountToday
         self.goldOverdriveAdQualified = goldOverdriveAdQualified
         self.preyEatenCounts = preyEatenCounts
+        self.bankedDiamonds = bankedDiamonds ?? (DomainConfigs.adsAndMonetization.diamondShopConfig?.starterDiamonds ?? 120)
+        self.claimedPreyGoldGeneIds = claimedPreyGoldGeneIds
+        self.firstRechargeClaimedIds = firstRechargeClaimedIds
     }
 
     public init(from decoder: Decoder) throws {
@@ -557,10 +566,15 @@ public struct SharkMetaSaveData: Codable, Sendable {
         } else {
             self.preyEatenCounts = ["PREY-001": 1]
         }
+        let starterDiamonds = DomainConfigs.adsAndMonetization.diamondShopConfig?.starterDiamonds ?? 120
+        self.bankedDiamonds = max(0, (try? c.decode(Int.self, forKey: .bankedDiamonds)) ?? starterDiamonds)
+        self.claimedPreyGoldGeneIds = (try? c.decode([String].self, forKey: .claimedPreyGoldGeneIds)) ?? []
+        self.firstRechargeClaimedIds = (try? c.decode([String].self, forKey: .firstRechargeClaimedIds)) ?? []
     }
 
     public static func createDefault() -> SharkMetaSaveData {
         let defaults = DomainConfigs.worldAndProgression.starterSaveDefaults
+        let starterDiamonds = DomainConfigs.adsAndMonetization.diamondShopConfig?.starterDiamonds ?? 120
         var save = SharkMetaSaveData(
             selectedSharkId: defaults.selectedSharkId,
             unlockedSharkIds: defaults.unlockedSharkIds,
@@ -575,7 +589,10 @@ public struct SharkMetaSaveData: Codable, Sendable {
             onboardingGiftClaimed: defaults.onboardingGiftClaimed,
             language: "en",
             soundEnabled: true,
-            preyEatenCounts: ["PREY-001": 1]
+            preyEatenCounts: ["PREY-001": 1],
+            bankedDiamonds: starterDiamonds,
+            claimedPreyGoldGeneIds: [],
+            firstRechargeClaimedIds: []
         )
         save = GameRules.ensureRetentionStateInitialized(save: save)
         return save
@@ -2263,24 +2280,234 @@ public enum GameRules {
         return (dailyReady, achReady, dailyReady + achReady)
     }
 
-    // MARK: - Prey Ecological Atlas 99-Devoured Unlock Rules (1:1 Parity with Web src/game/retentionSystem.ts)
+    // MARK: - Prey Ecological Atlas 3-Stage Mastery (10 / 99 / 199) & 2D Gold Frame Gene Exchange (1:1 Parity with Web src/game/preyDatabase140.ts)
 
-    public static let preyAtlasUnlockThreshold: Int = 99
+    public static var preyAtlasStage1Threshold: Int {
+        DomainConfigs.preyEcology.atlasMasteryConfig?.stageThresholds.stage1ImageAndDesc ?? 10
+    }
+    public static var preyAtlasUnlockThreshold: Int {
+        preyAtlasStage1Threshold
+    }
+    public static var preyAtlasStage2Threshold: Int {
+        DomainConfigs.preyEcology.atlasMasteryConfig?.stageThresholds.stage2SilverFrame ?? 99
+    }
+    public static var preyAtlasStage3Threshold: Int {
+        DomainConfigs.preyEcology.atlasMasteryConfig?.stageThresholds.stage3GoldFrame ?? 199
+    }
 
     public static func getPreySpeciesEatenCount(preyId: String, preyEatenCounts: [String: Int]) -> Int {
         return max(0, preyEatenCounts[preyId] ?? 0)
     }
 
+    public static func getPreyAtlasStage(preyId: String, preyEatenCounts: [String: Int]) -> Int {
+        let eaten = getPreySpeciesEatenCount(preyId: preyId, preyEatenCounts: preyEatenCounts)
+        if eaten >= preyAtlasStage3Threshold { return 3 }
+        if eaten >= preyAtlasStage2Threshold { return 2 }
+        if eaten >= preyAtlasStage1Threshold { return 1 }
+        return 0
+    }
+
     public static func isPreySpeciesUnlocked(preyId: String, preyEatenCounts: [String: Int]) -> Bool {
-        return getPreySpeciesEatenCount(preyId: preyId, preyEatenCounts: preyEatenCounts) >= preyAtlasUnlockThreshold
+        return getPreyAtlasStage(preyId: preyId, preyEatenCounts: preyEatenCounts) >= 1
     }
 
     public static func getUnlockedPreySpeciesCount(preyEatenCounts: [String: Int]) -> Int {
         var count = 0
-        for (preyId, eaten) in preyEatenCounts where preyId != "cyber_mine" && eaten >= preyAtlasUnlockThreshold {
+        for (preyId, eaten) in preyEatenCounts where preyId != "cyber_mine" && eaten >= preyAtlasStage1Threshold {
             count += 1
         }
         return count
+    }
+
+    public static func getPreyAtlasStageCounts(preyEatenCounts: [String: Int]) -> (stage1Count: Int, stage2Count: Int, stage3Count: Int, totalSpecies: Int) {
+        let nonHazard = GameConfigGenerated.preyTiers.filter { !$0.isHazard && $0.id != "cyber_mine" }
+        var s1 = 0
+        var s2 = 0
+        var s3 = 0
+        for prey in nonHazard {
+            let st = getPreyAtlasStage(preyId: prey.id, preyEatenCounts: preyEatenCounts)
+            if st >= 1 { s1 += 1 }
+            if st >= 2 { s2 += 1 }
+            if st >= 3 { s3 += 1 }
+        }
+        return (s1, s2, s3, nonHazard.count)
+    }
+
+    public struct PreySchoolingHabitInfo: Sendable {
+        public let habitKey: String
+        public let multiplier: Double
+        public let labelI18nKey: String
+    }
+
+    public static func getPreySchoolingHabitInfo(prey: PreyTierConfig) -> PreySchoolingHabitInfo {
+        let multCfg = DomainConfigs.preyEcology.atlasMasteryConfig?.schoolingDifficultyMultipliers
+        let groupSize = max(0, prey.schoolingGroupSize)
+        if groupSize >= (multCfg?.megaSchoolMinSize ?? 30) {
+            return PreySchoolingHabitInfo(
+                habitKey: "MEGA_SCHOOL",
+                multiplier: multCfg?.megaSchoolMult ?? 1.0,
+                labelI18nKey: "prey_atlas_habit_mega_school"
+            )
+        }
+        if groupSize >= (multCfg?.mediumSchoolMinSize ?? 12) {
+            return PreySchoolingHabitInfo(
+                habitKey: "MEDIUM_SCHOOL",
+                multiplier: multCfg?.mediumSchoolMult ?? 1.2,
+                labelI18nKey: "prey_atlas_habit_medium_school"
+            )
+        }
+        if groupSize >= (multCfg?.smallGroupMinSize ?? 2) {
+            return PreySchoolingHabitInfo(
+                habitKey: "SMALL_GROUP",
+                multiplier: multCfg?.smallGroupMult ?? 1.45,
+                labelI18nKey: "prey_atlas_habit_small_group"
+            )
+        }
+        if prey.isBoss || prey.bodyLengthCm >= 350.0 {
+            return PreySchoolingHabitInfo(
+                habitKey: "APEX_BOSS_SOLITARY",
+                multiplier: multCfg?.apexBossSolitaryMult ?? 2.2,
+                labelI18nKey: "prey_atlas_habit_apex_boss"
+            )
+        }
+        return PreySchoolingHabitInfo(
+            habitKey: "SOLITARY",
+            multiplier: multCfg?.solitaryMult ?? 1.85,
+            labelI18nKey: "prey_atlas_habit_solitary"
+        )
+    }
+
+    public static func computePreyGoldBaseByTier(tier: Int) -> Int {
+        let clampedTier = max(1, min(48, tier))
+        if let bands = DomainConfigs.preyEcology.atlasMasteryConfig?.goldGeneBaseByTierBand, !bands.isEmpty {
+            let band = bands.first(where: { clampedTier >= $0.minTier && clampedTier <= $0.maxTier }) ?? bands[bands.count - 1]
+            let span = max(1, band.maxTier - band.minTier)
+            let t = max(0.0, min(1.0, Double(clampedTier - band.minTier) / Double(span)))
+            return Int((Double(band.minBaseGenes) + t * Double(band.maxBaseGenes - band.minBaseGenes)).rounded())
+        }
+        return 8 + clampedTier * 2
+    }
+
+    public struct PreyGoldGeneRewardBreakdown: Sendable {
+        public let baseGenesByTier: Int
+        public let schoolingMultiplier: Double
+        public let habitI18nKey: String
+        public let totalGenes: Int
+    }
+
+    public static func computePreyGoldGeneReward(prey: PreyTierConfig) -> PreyGoldGeneRewardBreakdown {
+        let baseGenes = computePreyGoldBaseByTier(tier: prey.tier)
+        let habit = getPreySchoolingHabitInfo(prey: prey)
+        let total = max(8, Int((Double(baseGenes) * habit.multiplier).rounded()))
+        return PreyGoldGeneRewardBreakdown(
+            baseGenesByTier: baseGenes,
+            schoolingMultiplier: habit.multiplier,
+            habitI18nKey: habit.labelI18nKey,
+            totalGenes: total
+        )
+    }
+
+    public static func isPreyGoldGeneClaimed(preyId: String, save: SharkMetaSaveData) -> Bool {
+        return save.claimedPreyGoldGeneIds.contains(preyId)
+    }
+
+    public static func canClaimPreyGoldGene(preyId: String, save: SharkMetaSaveData) -> Bool {
+        guard preyId != "cyber_mine" else { return false }
+        let stage = getPreyAtlasStage(preyId: preyId, preyEatenCounts: save.preyEatenCounts)
+        return stage >= 3 && !isPreyGoldGeneClaimed(preyId: preyId, save: save)
+    }
+
+    public static func getUnclaimedPreyGoldGeneSummary(save: SharkMetaSaveData) -> (readyCount: Int, totalGenes: Int) {
+        let claimedSet = Set(save.claimedPreyGoldGeneIds)
+        var readyCount = 0
+        var totalGenes = 0
+        for prey in GameConfigGenerated.preyTiers where !prey.isHazard && prey.id != "cyber_mine" {
+            let eaten = getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: save.preyEatenCounts)
+            if eaten >= preyAtlasStage3Threshold && !claimedSet.contains(prey.id) {
+                readyCount += 1
+                totalGenes += computePreyGoldGeneReward(prey: prey).totalGenes
+            }
+        }
+        return (readyCount, totalGenes)
+    }
+
+    public static func claimPreyGoldGeneReward(
+        prey: PreyTierConfig,
+        save: SharkMetaSaveData,
+        runContext: PermanentProgressRunContext = PermanentProgressRunContext(isTrial: false, activeInRun: false)
+    ) -> (updatedSave: SharkMetaSaveData, claimed: Bool, genesGranted: Int) {
+        let eligibility = getPermanentProgressEligibility(runContext)
+        guard eligibility.allowEncyclopediaDiscovery,
+              !prey.isHazard,
+              canClaimPreyGoldGene(preyId: prey.id, save: save) else {
+            return (save, false, 0)
+        }
+        let reward = computePreyGoldGeneReward(prey: prey)
+        var next = save
+        next.bankedGenes += reward.totalGenes
+        if !next.claimedPreyGoldGeneIds.contains(prey.id) {
+            next.claimedPreyGoldGeneIds.append(prey.id)
+        }
+        return (next, true, reward.totalGenes)
+    }
+
+    public static func claimAllPreyGoldGeneRewards(
+        save: SharkMetaSaveData,
+        runContext: PermanentProgressRunContext = PermanentProgressRunContext(isTrial: false, activeInRun: false)
+    ) -> (updatedSave: SharkMetaSaveData, claimedCount: Int, totalGenesGranted: Int) {
+        let eligibility = getPermanentProgressEligibility(runContext)
+        guard eligibility.allowEncyclopediaDiscovery else {
+            return (save, 0, 0)
+        }
+        var claimedSet = Set(save.claimedPreyGoldGeneIds)
+        var nextClaimedIds = save.claimedPreyGoldGeneIds
+        var claimedCount = 0
+        var totalGenes = 0
+        for prey in GameConfigGenerated.preyTiers where !prey.isHazard && prey.id != "cyber_mine" {
+            let eaten = getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: save.preyEatenCounts)
+            if eaten >= preyAtlasStage3Threshold && !claimedSet.contains(prey.id) {
+                let reward = computePreyGoldGeneReward(prey: prey)
+                claimedSet.insert(prey.id)
+                nextClaimedIds.append(prey.id)
+                claimedCount += 1
+                totalGenes += reward.totalGenes
+            }
+        }
+        guard claimedCount > 0 else {
+            return (save, 0, 0)
+        }
+        var next = save
+        next.bankedGenes += totalGenes
+        next.claimedPreyGoldGeneIds = nextClaimedIds
+        return (next, claimedCount, totalGenes)
+    }
+
+    public static func rechargeDiamonds(tierId: String, save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, success: Bool, diamondsAdded: Int, wasFirstRechargeDouble: Bool) {
+        guard let tier = DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers.first(where: { $0.id == tierId }) else {
+            return (save, false, 0, false)
+        }
+        let firstAvailable = tier.firstTimeDouble && !save.firstRechargeClaimedIds.contains(tier.id)
+        let diamondsAdded = firstAvailable ? tier.diamonds * 2 : (tier.diamonds + tier.bonusDiamonds)
+        var next = save
+        next.bankedDiamonds = max(0, save.bankedDiamonds) + diamondsAdded
+        if firstAvailable {
+            next.firstRechargeClaimedIds.append(tier.id)
+        }
+        return (next, true, diamondsAdded, firstAvailable)
+    }
+
+    public static func purchaseGeneBundleWithDiamonds(bundleId: String, save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, success: Bool, insufficientDiamonds: Bool, diamondsSpent: Int, genesAdded: Int) {
+        guard let bundle = DomainConfigs.adsAndMonetization.diamondShopConfig?.geneBundles.first(where: { $0.id == bundleId }) else {
+            return (save, false, false, 0, 0)
+        }
+        if save.bankedDiamonds < bundle.diamondCost {
+            return (save, false, true, 0, 0)
+        }
+        let genesAdded = bundle.genes + bundle.bonusGenes
+        var next = save
+        next.bankedDiamonds -= bundle.diamondCost
+        next.bankedGenes += genesAdded
+        return (next, true, false, bundle.diamondCost, genesAdded)
     }
 
     // MARK: - Prey Reactive Kinematics & Tier AI (1:1 Parity with Web src/game/rules.ts)

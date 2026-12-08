@@ -56,6 +56,9 @@ export interface InGameHudOverlayProps {
   bindMultiTouchButton: BindMultiTouchFn;
   activeHudSharkForm: SharkFormConfig;
   nextEvoTargetForm: SharkFormConfig | null;
+  bankedDiamonds: number;
+  unclaimedPreyGoldGeneCount: number;
+  onOpenShop: (initialTab?: 'GENE_BUNDLES' | 'DIAMOND_RECHARGE') => void;
 }
 
 export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
@@ -97,6 +100,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
   bindMultiTouchButton,
   activeHudSharkForm,
   nextEvoTargetForm,
+  bankedDiamonds,
+  unclaimedPreyGoldGeneCount,
+  onOpenShop,
 }) => {
   return (
       <AnimatePresence>
@@ -271,6 +277,28 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     data-testid="hud-telemetry-pill"
                     className="pointer-events-auto shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-slate-950/65 flex items-center gap-1.5 sm:gap-2 lg:gap-3.5 shadow-[0_4px_16px_rgba(2,6,23,0.55)]"
                   >
+                    {/* Diamonds (Clickable to open Diamond & Gene Shop) */}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      data-testid="hud-diamonds-pill"
+                      {...bindMultiTouchButton(() =>
+                        onOpenShop('DIAMOND_RECHARGE')
+                      )}
+                      className="flex items-center gap-0.5 sm:gap-1 shrink-0 cursor-pointer hover:brightness-125 active:scale-95 transition"
+                      title={t('hud_diamonds_tooltip')}
+                    >
+                      <span className="text-[10px] sm:text-xs leading-none">
+                        💎
+                      </span>
+                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-cyan-300 font-mono-num hud-stroke leading-none">
+                        {bankedDiamonds}
+                      </span>
+                      <span className="px-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-black text-[7.5px] sm:text-[8.5px] leading-none">
+                        +
+                      </span>
+                    </button>
+
                     {/* Genes */}
                     <div
                       className="flex items-center gap-0.5 sm:gap-1 shrink-0"
@@ -321,7 +349,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                   </motion.div>
                 </div>
 
-                {/* 3. Top-Right: 5 Compact Action Medallions (Evolution, Prey Atlas, Missions, BGM, Pause) */}
+                {/* 3. Top-Right: 6 Compact Action Medallions (Evolution, Prey Atlas, Shop, Missions, BGM, Pause) */}
                 <motion.div
                   initial={{ opacity: 0, x: 24, y: -8 }}
                   animate={{ opacity: 1, x: 0, y: 0 }}
@@ -375,7 +403,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     </span>
                   </button>
 
-                  {/* 2. Compact Marine Prey Atlas Medallion */}
+                  {/* 2. Compact Marine Prey Atlas Medallion (with Gold-Frame Gene Claim Badge) */}
                   <button
                     type="button"
                     tabIndex={-1}
@@ -394,9 +422,35 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     <span className="absolute -bottom-1 px-1 py-0.2 rounded-full bg-slate-950/92 border border-sky-400/35 text-sky-200 font-display font-black text-[6.5px] sm:text-[7.5px] leading-none whitespace-nowrap pointer-events-none">
                       {t('hud_btn_prey_atlas_short')}
                     </span>
+                    {unclaimedPreyGoldGeneCount > 0 && (
+                      <span
+                        data-testid="hud-prey-gold-badge"
+                        className="absolute -top-1 -right-1 z-20 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-400 border border-slate-950 text-slate-950 font-mono-num font-black text-[8px] flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-bounce pointer-events-none"
+                      >
+                        {unclaimedPreyGoldGeneCount}
+                      </span>
+                    )}
                   </button>
 
-                  {/* 3. Compact Missions & Achievements Medallion with Badge */}
+                  {/* 3. Compact Diamond & Gene Shop Medallion */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-testid="hud-shop-btn"
+                    {...bindMultiTouchButton(() => onOpenShop('GENE_BUNDLES'))}
+                    aria-label={t('hud_shop_aria')}
+                    title={t('hud_shop_tooltip')}
+                    className="game-btn-spring relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full bg-slate-950/80 border border-teal-400/60 shadow-[0_2px_10px_rgba(2,6,23,0.65)] flex items-center justify-center cursor-pointer touch-manipulation opacity-90 hover:opacity-100 shrink-0"
+                  >
+                    <span className="text-xs sm:text-sm lg:text-base leading-none select-none drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]">
+                      💎
+                    </span>
+                    <span className="absolute -bottom-1 px-1 py-0.2 rounded-full bg-slate-950/92 border border-teal-400/40 text-teal-200 font-display font-black text-[6.5px] sm:text-[7.5px] leading-none whitespace-nowrap pointer-events-none">
+                      {t('hud_btn_shop_short')}
+                    </span>
+                  </button>
+
+                  {/* 4. Compact Missions & Achievements Medallion with Badge */}
                   <button
                     type="button"
                     tabIndex={-1}

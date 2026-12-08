@@ -54,6 +54,30 @@
     "spawnIntervalMinSec": 0.35,
     "spawnIntervalRangeSec": 0.53
   },
+  "atlasMasteryConfig": {
+    "stageThresholds": {
+      "stage1ImageAndDesc": 10,
+      "stage2SilverFrame": 99,
+      "stage3GoldFrame": 199
+    },
+    "goldGeneBaseByTierBand": [
+      { "minTier": 1, "maxTier": 8, "minBase": 8, "maxBase": 15 },
+      { "minTier": 9, "maxTier": 16, "minBase": 16, "maxBase": 26 },
+      { "minTier": 17, "maxTier": 24, "minBase": 28, "maxBase": 42 },
+      { "minTier": 25, "maxTier": 36, "minBase": 45, "maxBase": 70 },
+      { "minTier": 37, "maxTier": 48, "minBase": 75, "maxBase": 120 }
+    ],
+    "schoolingDifficultyMultipliers": {
+      "megaSchoolMinSize": 30,
+      "megaSchoolMult": 1.0,
+      "mediumSchoolMinSize": 12,
+      "mediumSchoolMult": 1.2,
+      "smallGroupMinSize": 2,
+      "smallGroupMult": 1.45,
+      "solitaryMult": 1.85,
+      "solitaryApexMult": 2.2
+    }
+  },
   "species": [
     {
       "tier": 1,

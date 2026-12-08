@@ -2036,9 +2036,10 @@ export class SpriteSheetManager {
         }
       }
 
-      // For SETTING_MODAL_FRAME, also generate a clean medallion variant where only the inner || pause bars
-      // inside the top circular header medallion (x: 39.6%..44.4%, y: 4.5%..11.2%) are smoothly interpolated
-      // with the medallion's own dark-teal interior, preserving the outer glowing circular medallion ring 100% intact!
+      // For SETTING_MODAL_FRAME, also generate a clean header plate variant where the baked-in
+      // off-center medallion circle and inner || pause bars inside the top trapezoidal header plate
+      // (x: 41.2%..50.0%, y: 2.8%..12.8%) are smoothly interpolated with the plate's own dark-teal interior,
+      // allowing dynamic icon + title badges to be cleanly centered inside the top header plate!
       if (key === 'SETTING_MODAL_FRAME' && bw > 40 && bh > 40) {
         const cleanCanvas = document.createElement('canvas');
         cleanCanvas.width = bw;
@@ -2048,10 +2049,10 @@ export class SpriteSheetManager {
           cCtx.drawImage(frameCanvas, 0, 0);
           const cImg = cCtx.getImageData(0, 0, bw, bh);
           const cData = cImg.data;
-          const ix0 = Math.max(2, Math.round(bw * 0.424));
-          const ix1 = Math.min(bw - 4, Math.round(bw * 0.488));
-          const iy0 = Math.max(2, Math.round(bh * 0.038));
-          const iy1 = Math.min(bh - 2, Math.round(bh * 0.118));
+          const ix0 = Math.max(2, Math.round(bw * 0.402));
+          const ix1 = Math.min(bw - 4, Math.round(bw * 0.508));
+          const iy0 = Math.max(2, Math.round(bh * 0.018));
+          const iy1 = Math.min(bh - 2, Math.round(bh * 0.132));
           const spanX = Math.max(1, ix1 - ix0);
 
           for (let py = iy0; py <= iy1; py++) {

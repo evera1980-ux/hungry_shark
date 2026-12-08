@@ -21,6 +21,7 @@ import {
 } from './game/rules';
 import {
   evaluateSharkUnlockForRun,
+  getBankedDiamonds,
   getGlobalAtlasBonuses,
   getNextEvolutionTarget,
   getPermanentProgressEligibility,
@@ -49,8 +50,13 @@ import {
 import { PreyEntity } from './game/canvasRenderer';
 import { SharkEvolutionAtlasModal } from './components/SharkEvolutionAtlasModal';
 import { PreyAtlasModal } from './components/PreyAtlasModal';
+import {
+  DiamondAndGeneShopModal,
+  ShopTab,
+} from './components/DiamondAndGeneShopModal';
 import { MissionsAndAchievementsModal } from './components/MissionsAndAchievementsModal';
 import {
+  getUnclaimedPreyGoldGeneSummary,
   getUnlockedPreySpeciesCount,
   PREY_140_RECORDS,
 } from './game/preyDatabase140';
@@ -134,13 +140,88 @@ export default function App() {
   const [showAtlasModal, setShowAtlasModal] = useState<boolean>(false);
   // 234-Species Prey Ecological Atlas Modal visibility
   const [showPreyAtlasModal, setShowPreyAtlasModal] = useState<boolean>(false);
+  // Diamond & Gene Shop Modal visibility and active tab
+  const [showShopModal, setShowShopModal] = useState<boolean>(false);
+  const [shopInitialTab, setShopInitialTab] = useState<ShopTab>('GENE_BUNDLES');
   const showAtlasModalRef = useRef<boolean>(false);
-  showAtlasModalRef.current = showAtlasModal || showPreyAtlasModal;
+  showAtlasModalRef.current =
+    showAtlasModal || showPreyAtlasModal || showShopModal;
 
   // Daily Missions & Milestone Achievements Modal visibility
   const [showMissionsModal, setShowMissionsModal] = useState<boolean>(false);
   const showMissionsModalRef = useRef<boolean>(false);
   showMissionsModalRef.current = showMissionsModal;
+
+  const handleOpenShop = useCallback((initialTab: ShopTab = 'GENE_BUNDLES') => {
+    setShopInitialTab(initialTab);
+    setShowShopModal(true);
+  }, []);
+
+  const handleExternalSaveAndCurrencySync = useCallback(
+    (
+      nextSave: SharkMetaSaveData,
+      delta?: { genesAdded?: number; diamondsDelta?: number }
+    ) => {
+      const sim = simRef.current;
+      const inRun =
+        gameStateRef.current === 'playing' || gameStateRef.current === 'paused';
+      const genesAdded = delta?.genesAdded ?? 0;
+
+      if (inRun && genesAdded > 0) {
+        sim.shark.genes += genesAdded;
+      }
+
+      const syncedSave: SharkMetaSaveData = inRun
+        ? {
+            ...nextSave,
+            bankedCoins: sim.shark.coins,
+            bankedGenes: sim.shark.genes,
+          }
+        : nextSave;
+
+      metaSaveRef.current = syncedSave;
+      saveSharkMetaSave(syncedSave);
+      setMetaSave(syncedSave);
+
+      const runContext = {
+        trialActive: sim.shark.trialActive,
+        activeInRun: inRun,
+      };
+      const permEligibility = getPermanentProgressEligibility(runContext);
+      const activeForm = getSharkFormById(sim.shark.sharkFormId);
+      const activeUpg =
+        syncedSave.sharkUpgradeLevels[sim.shark.sharkFormId] ?? 1;
+      const upgCost = getSharkUpgradeCost(activeForm, activeUpg);
+      const upgGeneCost = getSharkUpgradeGeneCost(activeForm, activeUpg);
+      const nextEvo = getNextEvolutionTarget(sim.shark.sharkFormId, syncedSave);
+      const nextEval = nextEvo
+        ? evaluateSharkUnlockForRun(
+            nextEvo,
+            syncedSave,
+            runContext,
+            0,
+            0,
+            sim.shark.level,
+            Math.round(sim.shark.maxDepthReached)
+          )
+        : null;
+
+      setHudState((prev) => ({
+        ...prev,
+        coins: syncedSave.bankedCoins,
+        genes: syncedSave.bankedGenes,
+        canUpgradeBodyNow:
+          permEligibility.allowSharkUnlockAndUpgrade &&
+          activeUpg < 10 &&
+          syncedSave.bankedCoins >= upgCost &&
+          syncedSave.bankedGenes >= upgGeneCost,
+        canBreakthroughNow: Boolean(
+          permEligibility.allowSharkUnlockAndUpgrade && nextEval?.canUnlockNow
+        ),
+      }));
+    },
+    []
+  );
 
   // Auto-roll daily missions across local midnight (00:00) on modal open, tab focus, or periodic 30s tick
   const syncDailyMissionsIfDateChanged = useCallback(() => {
@@ -531,12 +612,22 @@ export default function App() {
     if (
       gameState !== 'playing' ||
       showAtlasModal ||
+      showPreyAtlasModal ||
+      showShopModal ||
       showMissionsModal ||
       simAd?.active
     ) {
       clearAllInputs();
     }
-  }, [gameState, showAtlasModal, showMissionsModal, simAd?.active, clearAllInputs]);
+  }, [
+    gameState,
+    showAtlasModal,
+    showPreyAtlasModal,
+    showShopModal,
+    showMissionsModal,
+    simAd?.active,
+    clearAllInputs,
+  ]);
 
   useEffect(() => {
     adManager.registerAdStateChangeHandler((active) => {
@@ -573,7 +664,11 @@ export default function App() {
       depthMeters: hudState.depth,
       frenzyTimer: hudState.frenzyTimer,
       isAdPlaying: Boolean(simAd?.active) || adManager.isAdInFlight(),
-      isModalPaused: showAtlasModal || showMissionsModal,
+      isModalPaused:
+        showAtlasModal ||
+        showPreyAtlasModal ||
+        showShopModal ||
+        showMissionsModal,
       muted: isMuted,
     });
   }, [
@@ -582,6 +677,8 @@ export default function App() {
     hudState.frenzyTimer,
     simAd,
     showAtlasModal,
+    showPreyAtlasModal,
+    showShopModal,
     showMissionsModal,
     isMuted,
   ]);
@@ -2192,6 +2289,14 @@ export default function App() {
         setShowAtlasModal={setShowAtlasModal}
         setShowPreyAtlasModal={setShowPreyAtlasModal}
         setShowMissionsModal={setShowMissionsModal}
+        bankedDiamonds={getBankedDiamonds(metaSave)}
+        unclaimedPreyGoldGeneCount={
+          getUnclaimedPreyGoldGeneSummary(
+            metaSave.preyEatenCounts,
+            metaSave.claimedPreyGoldGeneIds
+          ).unclaimedCount
+        }
+        onOpenShop={handleOpenShop}
         showDebugPanel={showDebugPanel}
         setShowDebugPanel={setShowDebugPanel}
         isMuted={isMuted}
@@ -2253,6 +2358,7 @@ export default function App() {
               setShowAtlasModal(false);
               setShowPreyAtlasModal(true);
             }}
+            onOpenShop={(tab) => handleOpenShop(tab)}
           />
         );
       })()}
@@ -2262,11 +2368,17 @@ export default function App() {
         <PreyAtlasModal
           lang={lang}
           metaSave={metaSave}
+          trialLockedInRun={
+            simRef.current.shark.trialActive &&
+            (gameState === 'playing' || gameState === 'paused')
+          }
           onClose={() => setShowPreyAtlasModal(false)}
           onSwitchToSharkAtlas={() => {
             setShowPreyAtlasModal(false);
             setShowAtlasModal(true);
           }}
+          onUpdateSave={handleExternalSaveAndCurrencySync}
+          onOpenShop={(tab) => handleOpenShop(tab)}
         />
       )}
 
@@ -2291,6 +2403,21 @@ export default function App() {
           onClaimAchievement={handleClaimAchievement}
           onClaimAll={handleClaimAllRetention}
           onClose={() => setShowMissionsModal(false)}
+        />
+      )}
+
+      {/* 3C. Diamond & Gene Shop Modal */}
+      {showShopModal && (
+        <DiamondAndGeneShopModal
+          lang={lang}
+          metaSave={metaSave}
+          initialTab={shopInitialTab}
+          trialLockedInRun={
+            simRef.current.shark.trialActive &&
+            (gameState === 'playing' || gameState === 'paused')
+          }
+          onClose={() => setShowShopModal(false)}
+          onUpdateSave={handleExternalSaveAndCurrencySync}
         />
       )}
 
@@ -2332,6 +2459,7 @@ export default function App() {
         handleTrialSharkAd={handleTrialSharkAd}
         trialTargetForm={trialTargetForm}
         activeHudSharkForm={activeHudSharkForm}
+        onOpenShop={handleOpenShop}
       />
 
       {/* 6. Google IMA / H5 Rewarded Video Ad Player */}

@@ -1,5 +1,260 @@
 import SwiftUI
 
+// MARK: - 1:1 Web SVG Chamfered Metallic Sci-Fi Card Armor Frame Vector Renderer (viewBox 0 0 180 156)
+public enum ChamferedSciFiCardArmorStyle: Sendable, Equatable {
+    case preyStage0Locked
+    case preyStage1Cyan
+    case preyStage2Silver
+    case preyStage3Gold
+    case sharkActiveEmerald
+    case sharkUnlockedCyan
+    case sharkReadyAmber
+
+    fileprivate struct Palette {
+        let outerTop: Color
+        let outerBottom: Color
+        let outerStroke: Color
+        let rimStart: Color
+        let rimEnd: Color
+        let bracketFill: Color
+        let headerBg: Color
+        let tierBg: Color
+        let tierStroke: Color
+        let lineStroke: Color
+        let accentLine: Color
+        let rivetFill: Color
+        let pedestalGlow: Color
+    }
+
+    fileprivate var palette: Palette {
+        switch self {
+        case .preyStage3Gold:
+            return Palette(
+                outerTop: Color(hex: "422B08"),
+                outerBottom: Color(hex: "1C1002"),
+                outerStroke: Color(hex: "FBBF24"),
+                rimStart: Color(hex: "FEF08A"),
+                rimEnd: Color(hex: "D97706"),
+                bracketFill: Color(hex: "FDE047"),
+                headerBg: Color(hex: "1A1104"),
+                tierBg: Color(hex: "452705"),
+                tierStroke: Color(hex: "FBBF24"),
+                lineStroke: Color(hex: "B45309"),
+                accentLine: Color(hex: "FDE047"),
+                rivetFill: Color(hex: "FEF08A"),
+                pedestalGlow: Color(hex: "FBBF24").opacity(0.28)
+            )
+        case .preyStage2Silver:
+            return Palette(
+                outerTop: Color(hex: "2B3A4D"),
+                outerBottom: Color(hex: "101824"),
+                outerStroke: Color(hex: "E2E8F0"),
+                rimStart: Color(hex: "F8FAFC"),
+                rimEnd: Color(hex: "94A3B8"),
+                bracketFill: Color(hex: "F1F5F9"),
+                headerBg: Color(hex: "0C1524"),
+                tierBg: Color(hex: "1E2D40"),
+                tierStroke: Color(hex: "E2E8F0"),
+                lineStroke: Color(hex: "64748B"),
+                accentLine: Color(hex: "F1F5F9"),
+                rivetFill: Color(hex: "F8FAFC"),
+                pedestalGlow: Color(hex: "E2E8F0").opacity(0.24)
+            )
+        case .preyStage1Cyan, .sharkUnlockedCyan:
+            return Palette(
+                outerTop: Color(hex: "173E5C"),
+                outerBottom: Color(hex: "081B2E"),
+                outerStroke: Color(hex: "22D3EE"),
+                rimStart: Color(hex: "38BDF8"),
+                rimEnd: Color(hex: "0284C7"),
+                bracketFill: Color(hex: "38BDF8"),
+                headerBg: Color(hex: "051527"),
+                tierBg: Color(hex: "082D49"),
+                tierStroke: Color(hex: "22D3EE"),
+                lineStroke: Color(hex: "0E7490"),
+                accentLine: Color(hex: "22D3EE"),
+                rivetFill: Color(hex: "67E8F9"),
+                pedestalGlow: Color(hex: "22D3EE").opacity(0.20)
+            )
+        case .sharkActiveEmerald:
+            return Palette(
+                outerTop: Color(hex: "123F35"),
+                outerBottom: Color(hex: "061B18"),
+                outerStroke: Color(hex: "34D399"),
+                rimStart: Color(hex: "6EE7B7"),
+                rimEnd: Color(hex: "059669"),
+                bracketFill: Color(hex: "34D399"),
+                headerBg: Color(hex: "051916"),
+                tierBg: Color(hex: "08352B"),
+                tierStroke: Color(hex: "34D399"),
+                lineStroke: Color(hex: "10B981"),
+                accentLine: Color(hex: "34D399"),
+                rivetFill: Color(hex: "6EE7B7"),
+                pedestalGlow: Color(hex: "34D399").opacity(0.24)
+            )
+        case .sharkReadyAmber:
+            return Palette(
+                outerTop: Color(hex: "3E2B10"),
+                outerBottom: Color(hex: "1B1205"),
+                outerStroke: Color(hex: "F59E0B"),
+                rimStart: Color(hex: "FBBF24"),
+                rimEnd: Color(hex: "B45309"),
+                bracketFill: Color(hex: "FBBF24"),
+                headerBg: Color(hex: "171005"),
+                tierBg: Color(hex: "362308"),
+                tierStroke: Color(hex: "F59E0B"),
+                lineStroke: Color(hex: "D97706"),
+                accentLine: Color(hex: "FBBF24"),
+                rivetFill: Color(hex: "FDE68A"),
+                pedestalGlow: Color(hex: "FBBF24").opacity(0.22)
+            )
+        case .preyStage0Locked:
+            return Palette(
+                outerTop: Color(hex: "19283A"),
+                outerBottom: Color(hex: "09111C"),
+                outerStroke: Color(hex: "2D4A68"),
+                rimStart: Color(hex: "36587A"),
+                rimEnd: Color(hex: "162638"),
+                bracketFill: Color(hex: "3E648A"),
+                headerBg: Color(hex: "050D17"),
+                tierBg: Color(hex: "0D1C2E"),
+                tierStroke: Color(hex: "294560"),
+                lineStroke: Color(hex: "1F364D"),
+                accentLine: Color(hex: "2E4E6E"),
+                rivetFill: Color(hex: "4A6E91"),
+                pedestalGlow: Color(hex: "38BDF8").opacity(0.08)
+            )
+        }
+    }
+}
+
+public struct ChamferedSciFiCardArmorFrameView: View {
+    public let style: ChamferedSciFiCardArmorStyle
+
+    public init(style: ChamferedSciFiCardArmorStyle) {
+        self.style = style
+    }
+
+    private func scaledPolygon(_ pts: [(CGFloat, CGFloat)], sx: CGFloat, sy: CGFloat) -> Path {
+        var path = Path()
+        guard let first = pts.first else { return path }
+        path.move(to: CGPoint(x: first.0 * sx, y: first.1 * sy))
+        for pt in pts.dropFirst() {
+            path.addLine(to: CGPoint(x: pt.0 * sx, y: pt.1 * sy))
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    public var body: some View {
+        let p = style.palette
+        Canvas { ctx, size in
+            let sx = size.width / 180.0
+            let sy = size.height / 156.0
+            let strokeScale = min(sx, sy)
+
+            // 1. Outer Chamfered Gunmetal Shell
+            let outerShell = scaledPolygon(
+                [(11, 1), (169, 1), (179, 11), (179, 145), (169, 155), (11, 155), (1, 145), (1, 11)],
+                sx: sx,
+                sy: sy
+            )
+            ctx.fill(
+                outerShell,
+                with: .linearGradient(
+                    Gradient(colors: [p.outerTop, p.outerBottom]),
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: 0, y: size.height)
+                )
+            )
+            ctx.stroke(outerShell, with: .color(p.outerStroke), lineWidth: max(1.0, 1.6 * strokeScale))
+
+            // 2. Four Chamfered Corner Shoulder Brackets
+            let brackets: [[(CGFloat, CGFloat)]] = [
+                [(1, 19), (1, 11), (11, 1), (24, 1), (21, 5), (12, 5), (5, 12), (5, 19)],
+                [(179, 19), (179, 11), (169, 1), (156, 1), (159, 5), (168, 5), (175, 12), (175, 19)],
+                [(1, 137), (1, 145), (11, 155), (24, 155), (21, 151), (12, 151), (5, 144), (5, 137)],
+                [(179, 137), (179, 145), (169, 155), (156, 155), (159, 151), (168, 151), (175, 144), (175, 137)]
+            ]
+            for bPts in brackets {
+                ctx.fill(scaledPolygon(bPts, sx: sx, sy: sy), with: .color(p.bracketFill.opacity(0.88)))
+            }
+
+            // 3. Inner Dark Abyssal Screen with Stage Rim Stroke
+            let innerScreen = scaledPolygon(
+                [(14, 6), (166, 6), (174, 14), (174, 142), (166, 150), (14, 150), (6, 142), (6, 14)],
+                sx: sx,
+                sy: sy
+            )
+            ctx.fill(
+                innerScreen,
+                with: .linearGradient(
+                    Gradient(colors: [Color(hex: "040E1C"), Color(hex: "020710")]),
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: 0, y: size.height)
+                )
+            )
+            ctx.stroke(
+                innerScreen,
+                with: .linearGradient(
+                    Gradient(colors: [p.rimStart, p.rimEnd]),
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: size.width, y: size.height)
+                ),
+                lineWidth: max(0.95, 1.45 * strokeScale)
+            )
+
+            // 4. Recessed Top Header Slot (y: 8..34)
+            let headerSlot = scaledPolygon(
+                [(15, 8), (165, 8), (172, 15), (172, 34), (8, 34), (8, 15)],
+                sx: sx,
+                sy: sy
+            )
+            ctx.fill(headerSlot, with: .color(p.headerBg))
+            ctx.stroke(headerSlot, with: .color(p.lineStroke), lineWidth: max(0.7, 0.9 * strokeScale))
+
+            // 5. Left Octagonal Tier Compartment with Angled Divider Strut (56,8 -> 50,34)
+            let tierSlot = scaledPolygon(
+                [(15, 8), (56, 8), (50, 34), (8, 34), (8, 15)],
+                sx: sx,
+                sy: sy
+            )
+            ctx.fill(tierSlot, with: .color(p.tierBg))
+            ctx.stroke(tierSlot, with: .color(p.tierStroke), lineWidth: max(0.85, 1.15 * strokeScale))
+
+            // 6. Header Bottom Accent Line
+            var headerLine = Path()
+            headerLine.move(to: CGPoint(x: 8.0 * sx, y: 34.5 * sy))
+            headerLine.addLine(to: CGPoint(x: 172.0 * sx, y: 34.5 * sy))
+            ctx.stroke(headerLine, with: .color(p.accentLine.opacity(0.75)), lineWidth: max(0.85, 1.15 * strokeScale))
+
+            // 7. Recessed Bottom Footer Slot (y: 124..148)
+            let footerSlot = scaledPolygon(
+                [(8, 124), (172, 124), (172, 141), (165, 148), (15, 148), (8, 141)],
+                sx: sx,
+                sy: sy
+            )
+            ctx.fill(footerSlot, with: .color(p.headerBg))
+            ctx.stroke(footerSlot, with: .color(p.lineStroke), lineWidth: max(0.7, 0.9 * strokeScale))
+
+            // 8. Footer Top Accent Line
+            var footerLine = Path()
+            footerLine.move(to: CGPoint(x: 8.0 * sx, y: 123.5 * sy))
+            footerLine.addLine(to: CGPoint(x: 172.0 * sx, y: 123.5 * sy))
+            ctx.stroke(footerLine, with: .color(p.accentLine.opacity(0.60)), lineWidth: max(0.75, 1.0 * strokeScale))
+
+            // 9. Four Corner Metallic Rivets
+            let rivets: [(CGFloat, CGFloat)] = [(11, 11), (169, 11), (11, 145), (169, 145)]
+            let r = max(1.2, 1.7 * strokeScale)
+            for (rx, ry) in rivets {
+                let rect = CGRect(x: rx * sx - r, y: ry * sy - r, width: r * 2, height: r * 2)
+                ctx.fill(Path(ellipseIn: rect), with: .color(p.rivetFill.opacity(0.85)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// 48-Form Holographic Shark Evolution Console & 234-Species Marine Prey Ecological Atlas
 /// (v2 Sci-Fi Command Console — 1:1 Parity with Web SharkEvolutionAtlasModal.tsx & PreyAtlasModal.tsx)
 public struct EvolutionAtlasSheetView: View {
@@ -259,6 +514,10 @@ public struct EvolutionAtlasSheetView: View {
         let colCount = innerW < 420 ? 2 : (innerW < 560 ? 3 : (innerW < 680 ? 4 : (innerW < 820 ? 5 : 6)))
         let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: colCount)
         let maxLv = DomainConfigs.worldAndProgression.upgradeProgression.maxUpgradeLevel
+        let cardH: CGFloat = 114
+        let headerZoneH = cardH * 0.218
+        let chamberZoneH = cardH * 0.577
+        let footerZoneH = cardH * 0.205
 
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: columns, spacing: 7) {
@@ -266,7 +525,6 @@ public struct EvolutionAtlasSheetView: View {
                     let unlocked = vm.save.unlockedSharkIds.contains(shark.id)
                     let isActive = vm.activeSharkId == shark.id
                     let upgradeLv = vm.save.sharkUpgradeLevels[shark.id] ?? 1
-                    // Shark thumbnail ONLY turns from black silhouette to full-color image at MAX upgrade level (Lv.10)
                     let isMaxLevel = unlocked && upgradeLv >= maxLv
                     let crownTier = vm.save.sharkMasteryTiers[shark.id] ?? 0
                     let unlockCheck = unlocked
@@ -277,128 +535,129 @@ public struct EvolutionAtlasSheetView: View {
                             runContext: vm.permanentProgressContext
                         )
                     let canUnlockNow = !unlocked && (unlockCheck?.canUnlockNow ?? false)
-                    let borderColor: Color = isActive
-                        ? Color(hex: "34D399")
+                    let cardStyle: ChamferedSciFiCardArmorStyle = isActive
+                        ? .sharkActiveEmerald
                         : unlocked
-                            ? Color(hex: "00E5FF")
+                            ? .sharkUnlockedCyan
                             : canUnlockNow
-                                ? Color(hex: "FBBF24")
-                                : Color(hex: "2B4F6E")
+                                ? .sharkReadyAmber
+                                : .preyStage0Locked
 
                     Button {
                         openSharkDetail(atIndex: shark.index)
                     } label: {
-                        VStack(spacing: 0) {
-                            // Zone 1: Top Header Slot (Left Tier Socket 26% + Right Name/Status Socket 74%)
-                            HStack(spacing: 4) {
-                                Text(unlocked ? "T\(shark.baseBiteTier)" : "???")
-                                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                                    .foregroundColor(
-                                        isActive
-                                            ? Color(hex: "34D399")
-                                            : unlocked
-                                                ? Color(hex: "67E8F9")
-                                                : canUnlockNow
-                                                    ? Color(hex: "FBBF24")
-                                                    : Color(hex: "6B8FA8")
-                                    )
-                                    .frame(width: 28, alignment: .center)
+                        ZStack {
+                            ChamferedSciFiCardArmorFrameView(style: cardStyle)
 
-                                Spacer(minLength: 2)
+                            VStack(spacing: 0) {
+                                // Zone 1: Top Header Slot (Left Octagonal Tier Socket 26% + Right Name/Status Socket 74%)
+                                GeometryReader { headerGeo in
+                                    HStack(spacing: 0) {
+                                        Text(unlocked ? "T\(shark.baseBiteTier)" : "???")
+                                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                                            .foregroundColor(
+                                                isActive
+                                                    ? Color(hex: "34D399")
+                                                    : unlocked
+                                                        ? Color(hex: "67E8F9")
+                                                        : canUnlockNow
+                                                            ? Color(hex: "FBBF24")
+                                                            : Color(hex: "6B8FA8")
+                                            )
+                                            .frame(width: headerGeo.size.width * 0.275, alignment: .center)
 
-                                if unlocked {
-                                    HStack(spacing: 3) {
-                                        if crownTier >= 1 {
-                                            let crownAsset = crownTier >= 3 ? "crown_gold" : (crownTier == 2 ? "crown_silver" : "crown_bronze")
-                                            BundledWebpImageView(assetName: crownAsset)
-                                                .frame(width: 11, height: 11)
+                                        HStack(spacing: 3) {
+                                            Spacer(minLength: 2)
+                                            if unlocked {
+                                                if crownTier >= 1 {
+                                                    let crownAsset = crownTier >= 3 ? "crown_gold" : (crownTier == 2 ? "crown_silver" : "crown_bronze")
+                                                    BundledWebpImageView(assetName: crownAsset)
+                                                        .frame(width: 11, height: 11)
+                                                }
+                                                Text(vm.t("shark_name_\(shark.id)"))
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundColor(Color(hex: "E6F9FF"))
+                                                    .lineLimit(1)
+                                            } else if canUnlockNow {
+                                                Text("⚡ \(vm.t("evo_status_ready"))")
+                                                    .font(.system(size: 9.5, weight: .bold))
+                                                    .foregroundColor(Color(hex: "FDE68A"))
+                                                    .lineLimit(1)
+                                            } else {
+                                                Text("🔒 \(vm.t("prey_atlas_card_locked"))")
+                                                    .font(.system(size: 9.5, weight: .bold))
+                                                    .foregroundColor(Color(hex: "88ADC7"))
+                                                    .lineLimit(1)
+                                            }
+                                            Spacer(minLength: 2)
                                         }
-                                        Text(vm.t("shark_name_\(shark.id)"))
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundColor(Color(hex: "E6F9FF"))
-                                            .lineLimit(1)
+                                        .frame(width: headerGeo.size.width * 0.725)
                                     }
-                                } else if canUnlockNow {
-                                    Text("⚡ \(vm.t("evo_status_ready"))")
-                                        .font(.system(size: 9.5, weight: .bold))
-                                        .foregroundColor(Color(hex: "FDE68A"))
-                                        .lineLimit(1)
-                                } else {
-                                    Text("🔒 \(vm.t("prey_atlas_card_locked"))")
-                                        .font(.system(size: 9.5, weight: .bold))
-                                        .foregroundColor(Color(hex: "88ADC7"))
-                                        .lineLimit(1)
+                                    .padding(.top, 2)
                                 }
-                            }
-                            .padding(.horizontal, 7)
-                            .frame(height: 23)
-                            .background(Color(red: 4/255, green: 14/255, blue: 30/255).opacity(0.92))
+                                .frame(height: headerZoneH)
 
-                            // Zone 2: Center Specimen Chamber (Real Image ONLY when unlocked && upgradeLv >= 10; otherwise Black Silhouette)
-                            ZStack {
-                                Capsule()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [
-                                                borderColor.opacity(isMaxLevel ? 0.22 : 0.12),
-                                                Color(red: 2/255, green: 8/255, blue: 18/255).opacity(0.94)
-                                            ],
-                                            center: .center,
-                                            startRadius: 4,
-                                            endRadius: 52
+                                // Zone 2: Center Specimen Chamber (Real Image ONLY when unlocked && upgradeLv >= 10; otherwise Black Silhouette)
+                                ZStack {
+                                    Capsule()
+                                        .fill(
+                                            RadialGradient(
+                                                colors: [
+                                                    cardStyle.palette.pedestalGlow,
+                                                    Color(red: 2/255, green: 8/255, blue: 18/255).opacity(0.94)
+                                                ],
+                                                center: .center,
+                                                startRadius: 4,
+                                                endRadius: 52
+                                            )
                                         )
-                                    )
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 5)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
 
-                                SharkPreviewView(
-                                    form: shark,
-                                    width: 96,
-                                    height: 50,
-                                    locked: !unlocked,
-                                    silhouette: !isMaxLevel
-                                )
-                            }
-                            .frame(height: 62)
-
-                            // Zone 3: Bottom Telemetry Strip
-                            HStack {
-                                Spacer()
-                                if unlocked {
-                                    Text(
-                                        isActive
-                                            ? "\(vm.t("evo_btn_active")) · Lv.\(upgradeLv)/\(maxLv)"
-                                            : vm.t("evo_status_unlocked", ["lv": "\(upgradeLv)"])
+                                    SharkPreviewView(
+                                        form: shark,
+                                        width: 96,
+                                        height: 50,
+                                        locked: !unlocked,
+                                        silhouette: !isMaxLevel
                                     )
-                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                    .foregroundColor(isActive ? Color(hex: "6EE7B7") : Color(hex: "5EEAD4"))
-                                    .lineLimit(1)
-                                } else if canUnlockNow {
-                                    Text("⚡ \(vm.t("evo_gate_met"))")
-                                        .font(.system(size: 9.5, weight: .bold))
-                                        .foregroundColor(Color(hex: "FDE68A"))
-                                        .lineLimit(1)
-                                } else {
-                                    Text(vm.t("evo_card_req_summary", [
-                                        "lv": "\(shark.reqMaxInRunLevel)",
-                                        "depth": "\(Int(shark.reqMaxDepth))"
-                                    ]))
-                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                    .foregroundColor(Color(hex: "89B4D4"))
-                                    .lineLimit(1)
                                 }
-                                Spacer()
+                                .frame(height: chamberZoneH)
+
+                                // Zone 3: Bottom Telemetry Strip
+                                HStack {
+                                    Spacer()
+                                    if unlocked {
+                                        Text(
+                                            isActive
+                                                ? "\(vm.t("evo_btn_active")) · Lv.\(upgradeLv)/\(maxLv)"
+                                                : vm.t("evo_status_unlocked", ["lv": "\(upgradeLv)"])
+                                        )
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundColor(isActive ? Color(hex: "6EE7B7") : Color(hex: "5EEAD4"))
+                                        .lineLimit(1)
+                                    } else if canUnlockNow {
+                                        Text("⚡ \(vm.t("evo_gate_met"))")
+                                            .font(.system(size: 9.5, weight: .bold))
+                                            .foregroundColor(Color(hex: "FDE68A"))
+                                            .lineLimit(1)
+                                    } else {
+                                        Text(vm.t("evo_card_req_summary", [
+                                            "lv": "\(shark.reqMaxInRunLevel)",
+                                            "depth": "\(Int(shark.reqMaxDepth))"
+                                        ]))
+                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                        .foregroundColor(Color(hex: "89B4D4"))
+                                        .lineLimit(1)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.bottom, 2)
+                                .frame(height: footerZoneH)
                             }
-                            .frame(height: 21)
-                            .background(Color(red: 3/255, green: 11/255, blue: 24/255).opacity(0.95))
+                            .padding(.horizontal, 4)
                         }
-                        .frame(height: 106)
-                        .background(Color(red: 5/255, green: 17/255, blue: 34/255).opacity(0.95))
-                        .clipShape(RoundedRectangle(cornerRadius: 7))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(borderColor.opacity(isActive || unlocked ? 0.85 : 0.55), lineWidth: isActive ? 1.6 : 1.1)
-                        )
+                        .frame(height: cardH)
                     }
                     .buttonStyle(.plain)
                 }
@@ -1401,9 +1660,11 @@ public struct PreyAtlasSheetView: View {
 
     public var body: some View {
         let totalSpecies = allPrey.count
-        let unlockedSpeciesCount = GameRules.getUnlockedPreySpeciesCount(preyEatenCounts: vm.save.preyEatenCounts)
+        let stageCounts = GameRules.getPreyAtlasStageCounts(preyEatenCounts: vm.save.preyEatenCounts)
+        let unlockedSpeciesCount = stageCounts.stage1Count
         let progressPct = String(format: "%.1f", (Double(unlockedSpeciesCount) / Double(max(1, totalSpecies))) * 100.0)
         let unlockedSharksCount = vm.save.unlockedSharkIds.count
+        let unclaimedGold = vm.unclaimedPreyGoldGeneSummary
 
         GeometryReader { geo in
             let availW = max(310, geo.size.width - 16)
@@ -1445,7 +1706,7 @@ public struct PreyAtlasSheetView: View {
                         Spacer(minLength: 0)
                             .frame(height: topInsetH)
 
-                        // Top Header Row (Real Flex Row inside frame bezel: Left Switch to Shark Evo + Center Title + Right Close)
+                        // Top Header Row (Real Flex Row inside frame bezel: Left Switch to Shark Evo + Center Title/3-Stage Summary + Right Claim All Gold / Close)
                         HStack(spacing: 6) {
                             Button {
                                 vm.playUiTick()
@@ -1477,23 +1738,59 @@ public struct PreyAtlasSheetView: View {
                             Spacer(minLength: 4)
 
                             VStack(spacing: 1) {
-                                Text(vm.t("prey_atlas_crest_title"))
-                                    .font(.system(size: max(10, topRowH * 0.29), weight: .black))
-                                    .foregroundColor(Color(hex: "E6F9FF"))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                Text(vm.t("prey_atlas_progress_label", [
-                                    "unlocked": "\(unlockedSpeciesCount)",
-                                    "total": "\(totalSpecies)",
-                                    "pct": progressPct
+                                HStack(spacing: 5) {
+                                    Text(vm.t("prey_atlas_crest_title"))
+                                        .font(.system(size: max(10, topRowH * 0.29), weight: .black))
+                                        .foregroundColor(Color(hex: "E6F9FF"))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                    Text("\(unlockedSpeciesCount)/\(totalSpecies) (\(progressPct)%)")
+                                        .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
+                                        .foregroundColor(Color(hex: "7EE8FA"))
+                                        .lineLimit(1)
+                                }
+                                Text(vm.t("prey_atlas_stage_summary", [
+                                    "s1": "\(stageCounts.stage1Count)",
+                                    "s2": "\(stageCounts.stage2Count)",
+                                    "s3": "\(stageCounts.stage3Count)",
+                                    "total": "\(totalSpecies)"
                                 ]))
-                                .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
-                                .foregroundColor(Color(hex: "7EE8FA"))
+                                .font(.system(size: max(7.5, topRowH * 0.20), weight: .bold, design: .monospaced))
+                                .foregroundColor(Color(hex: "A5F3FC"))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                                .minimumScaleFactor(0.70)
                             }
 
                             Spacer(minLength: 4)
+
+                            if unclaimedGold.readyCount > 0 && !vm.isActiveTrialInRun {
+                                Button {
+                                    vm.claimAllPreyGoldGenes()
+                                } label: {
+                                    Text(vm.t("prey_atlas_btn_claim_all_gold", [
+                                        "count": "\(unclaimedGold.readyCount)",
+                                        "genes": "\(unclaimedGold.totalGenes)"
+                                    ]))
+                                    .font(.system(size: max(8.5, topRowH * 0.23), weight: .black))
+                                    .foregroundColor(Color(hex: "FEF08A"))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 8)
+                                    .frame(height: max(24, topRowH * 0.72))
+                                    .background(
+                                        LinearGradient(
+                                            colors: [Color(hex: "B45309"), Color(hex: "78350F")],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .stroke(Color(hex: "FDE047"), lineWidth: 1.2)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
 
                             Button {
                                 vm.playUiTick()
@@ -1534,106 +1831,167 @@ public struct PreyAtlasSheetView: View {
         }
     }
 
-    // MARK: - 234-Species Front 3-Zone Armor Card Grid (Requires 99 Devoured to Unlock Full-Color Image)
+    // MARK: - 234-Species Front 3-Zone Chamfered Armor Card Grid (4-Stage Mastery: Locked / Cyan 10 / Silver 99 / Gold 199)
     private func preyAtlasListGrid(innerW: CGFloat, innerH: CGFloat) -> some View {
         let colCount = innerW < 420 ? 2 : (innerW < 560 ? 3 : (innerW < 680 ? 4 : (innerW < 820 ? 5 : 6)))
         let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: colCount)
+        let cardH: CGFloat = 114
+        let headerZoneH = cardH * 0.218
+        let chamberZoneH = cardH * 0.577
+        let footerZoneH = cardH * 0.205
 
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: columns, spacing: 7) {
                 ForEach(Array(allPrey.enumerated()), id: \.element.id) { idx, prey in
-                    let unlocked = GameRules.isPreySpeciesUnlocked(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
+                    let stage = GameRules.getPreyAtlasStage(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
+                    let unlocked = stage >= 1
                     let eatenCount = GameRules.getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
+                    let canClaimGold = GameRules.canClaimPreyGoldGene(preyId: prey.id, save: vm.save)
+                    let goldReward = GameRules.computePreyGoldGeneReward(prey: prey)
                     let speciesName = vm.lang == "zh" ? prey.nameZh : prey.nameEn
                     let minM = max(1, Int(round(GameRules.worldYToMeterDepth(prey.minDepth))))
                     let maxM = max(minM + 5, Int(round(GameRules.worldYToMeterDepth(prey.maxDepth))))
-                    let borderColor = unlocked ? Color(hex: "00E5FF") : Color(hex: "2B4F6E")
+
+                    let cardStyle: ChamferedSciFiCardArmorStyle = {
+                        switch stage {
+                        case 3: return .preyStage3Gold
+                        case 2: return .preyStage2Silver
+                        case 1: return .preyStage1Cyan
+                        default: return .preyStage0Locked
+                        }
+                    }()
+
+                    let tierColor: Color = {
+                        switch stage {
+                        case 3: return Color(hex: "FDE047")
+                        case 2: return Color(hex: "F1F5F9")
+                        case 1: return Color(hex: "67E8F9")
+                        default: return Color(hex: "6B8FA8")
+                        }
+                    }()
 
                     Button {
                         openPreyDetail(atIndex: idx)
                     } label: {
-                        VStack(spacing: 0) {
-                            // Top Header Slot
-                            HStack(spacing: 4) {
-                                Text(unlocked ? "T\(prey.tier)" : "???")
-                                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                                    .foregroundColor(unlocked ? Color(hex: "67E8F9") : Color(hex: "6B8FA8"))
-                                    .frame(width: 28, alignment: .center)
+                        ZStack {
+                            ChamferedSciFiCardArmorFrameView(style: cardStyle)
 
-                                Spacer(minLength: 2)
+                            VStack(spacing: 0) {
+                                // Zone 1: Top Header Slot (Left Octagonal Tier Socket 26% + Right Name/Lock Socket 74%)
+                                GeometryReader { headerGeo in
+                                    HStack(spacing: 0) {
+                                        Text(unlocked ? "T\(prey.tier)" : "???")
+                                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                                            .foregroundColor(tierColor)
+                                            .frame(width: headerGeo.size.width * 0.275, alignment: .center)
 
-                                if unlocked {
-                                    Text(speciesName)
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundColor(Color(hex: "E6F9FF"))
-                                        .lineLimit(1)
-                                } else {
-                                    Text(
-                                        eatenCount > 0
-                                            ? "🔒 \(eatenCount)/\(GameRules.preyAtlasUnlockThreshold)"
-                                            : "🔒 \(vm.t("prey_atlas_card_locked"))"
-                                    )
-                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                    .foregroundColor(Color(hex: "88ADC7"))
-                                    .lineLimit(1)
+                                        HStack(spacing: 2) {
+                                            Spacer(minLength: 2)
+                                            if unlocked {
+                                                Text(speciesName)
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundColor(stage == 3 ? Color(hex: "FEF08A") : Color(hex: "E6F9FF"))
+                                                    .lineLimit(1)
+                                            } else {
+                                                Text("🔒 \(eatenCount)/\(GameRules.preyAtlasStage1Threshold)")
+                                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                                    .foregroundColor(Color(hex: "88ADC7"))
+                                                    .lineLimit(1)
+                                            }
+                                            Spacer(minLength: 2)
+                                        }
+                                        .frame(width: headerGeo.size.width * 0.725)
+                                    }
+                                    .padding(.top, 2)
                                 }
-                            }
-                            .padding(.horizontal, 7)
-                            .frame(height: 23)
-                            .background(Color(red: 4/255, green: 14/255, blue: 30/255).opacity(0.92))
+                                .frame(height: headerZoneH)
 
-                            // Center Specimen Chamber (Silhouette until 99 devoured)
-                            ZStack {
-                                Capsule()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [
-                                                borderColor.opacity(unlocked ? 0.22 : 0.12),
-                                                Color(red: 2/255, green: 8/255, blue: 18/255).opacity(0.94)
-                                            ],
-                                            center: .center,
-                                            startRadius: 4,
-                                            endRadius: 52
+                                // Zone 2: Center Specimen Chamber (Real Image unlocked at Stage 1 >= 10 devoured; otherwise Black Silhouette)
+                                ZStack {
+                                    Capsule()
+                                        .fill(
+                                            RadialGradient(
+                                                colors: [
+                                                    cardStyle.palette.pedestalGlow,
+                                                    Color(red: 2/255, green: 8/255, blue: 18/255).opacity(0.94)
+                                                ],
+                                                center: .center,
+                                                startRadius: 4,
+                                                endRadius: 52
+                                            )
                                         )
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+
+                                    PreyPreviewView(
+                                        prey: prey,
+                                        width: 86,
+                                        height: 48,
+                                        silhouette: !unlocked
                                     )
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 5)
 
-                                PreyPreviewView(
-                                    prey: prey,
-                                    width: 86,
-                                    height: 48,
-                                    silhouette: !unlocked
-                                )
-                            }
-                            .frame(height: 62)
-
-                            // Bottom Telemetry Strip
-                            HStack {
-                                Spacer()
-                                if unlocked {
-                                    Text(vm.t("prey_atlas_card_eaten", ["count": "\(eatenCount)"]))
-                                        .font(.system(size: 9.5, weight: .bold))
-                                        .foregroundColor(Color(hex: "5EEAD4"))
-                                        .lineLimit(1)
-                                } else {
-                                    Text(vm.t("prey_atlas_card_depth_hint", ["min": "\(minM)", "max": "\(maxM)"]))
-                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                        .foregroundColor(Color(hex: "89B4D4"))
-                                        .lineLimit(1)
+                                    if canClaimGold {
+                                        VStack {
+                                            HStack {
+                                                Spacer()
+                                                Text("+\(goldReward.totalGenes)🧬")
+                                                    .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                                    .foregroundColor(Color(hex: "FEF08A"))
+                                                    .padding(.horizontal, 5)
+                                                    .padding(.vertical, 1.5)
+                                                    .background(
+                                                        LinearGradient(
+                                                            colors: [Color(hex: "D97706"), Color(hex: "78350F")],
+                                                            startPoint: .top,
+                                                            endPoint: .bottom
+                                                        )
+                                                    )
+                                                    .clipShape(Capsule())
+                                                    .overlay(
+                                                        Capsule().stroke(Color(hex: "FDE047"), lineWidth: 1)
+                                                    )
+                                            }
+                                            Spacer()
+                                        }
+                                        .padding(.top, 4)
+                                        .padding(.trailing, 8)
+                                    }
                                 }
-                                Spacer()
+                                .frame(height: chamberZoneH)
+
+                                // Zone 3: Bottom Telemetry Strip (Stage Progress X/10, X/99, X/199, or Gold III)
+                                HStack {
+                                    Spacer()
+                                    if stage == 0 {
+                                        Text("\(vm.t("prey_atlas_card_depth_hint", ["min": "\(minM)", "max": "\(maxM)"])) · \(eatenCount)/\(GameRules.preyAtlasStage1Threshold)")
+                                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                            .foregroundColor(Color(hex: "89B4D4"))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
+                                    } else if stage == 1 {
+                                        Text(vm.t("prey_atlas_card_progress_s2", ["count": "\(eatenCount)"]))
+                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                            .foregroundColor(Color(hex: "67E8F9"))
+                                            .lineLimit(1)
+                                    } else if stage == 2 {
+                                        Text(vm.t("prey_atlas_card_progress_s3", ["count": "\(eatenCount)"]))
+                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                            .foregroundColor(Color(hex: "E2E8F0"))
+                                            .lineLimit(1)
+                                    } else {
+                                        Text(vm.t("prey_atlas_card_gold_complete", ["count": "\(eatenCount)"]))
+                                            .font(.system(size: 9, weight: .black, design: .monospaced))
+                                            .foregroundColor(Color(hex: "FDE047"))
+                                            .lineLimit(1)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.bottom, 2)
+                                .frame(height: footerZoneH)
                             }
-                            .frame(height: 21)
-                            .background(Color(red: 3/255, green: 11/255, blue: 24/255).opacity(0.95))
+                            .padding(.horizontal, 4)
                         }
-                        .frame(height: 106)
-                        .background(Color(red: 5/255, green: 17/255, blue: 34/255).opacity(0.95))
-                        .clipShape(RoundedRectangle(cornerRadius: 7))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(borderColor.opacity(unlocked ? 0.85 : 0.55), lineWidth: 1.1)
-                        )
+                        .frame(height: cardH)
                     }
                     .buttonStyle(.plain)
                 }
@@ -1976,7 +2334,7 @@ public struct PreyAtlasSheetView: View {
 
                 Spacer()
 
-                // Bottom Pedestal Telemetry Plaques (Category + Standard Body Length, kept as ??? when locked < 99)
+                // Bottom Pedestal Telemetry Plaques (Category + Standard Body Length, kept as ??? when locked < 10)
                 HStack(spacing: 6) {
                     Text(isUnlocked ? categoryLabel : "???")
                         .font(.system(size: 9, weight: .bold))
@@ -2101,16 +2459,154 @@ public struct PreyAtlasSheetView: View {
         minM: Int,
         maxM: Int
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Zone 1: Pure Single-Language Species Name (Zero Chinese/English Mixing)
-            Text(isUnlocked ? localizedName : vm.t("prey_atlas_detail_unknown_title"))
-                .font(.system(size: max(12.5, min(16.5, deckH * 0.082)), weight: .black))
-                .foregroundColor(Color(hex: "E6F9FF"))
-                .shadow(color: Color.cyan.opacity(0.35), radius: 6)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+        let stage = GameRules.getPreyAtlasStage(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
+        let eatenCount = GameRules.getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
+        let goldReward = GameRules.computePreyGoldGeneReward(prey: prey)
+        let goldClaimed = GameRules.isPreyGoldGeneClaimed(preyId: prey.id, save: vm.save)
+        let canClaimGold = GameRules.canClaimPreyGoldGene(preyId: prey.id, save: vm.save)
 
-            // Zone 2: Full-Body Ecological Description Panel (No Dossier Subtitle, No Prey ID; Temperament & Habitat Depth Included Inside)
+        return VStack(alignment: .leading, spacing: 5) {
+            // Zone 1: Pure Single-Language Species Name + Stage Badge
+            HStack(spacing: 6) {
+                Text(isUnlocked ? localizedName : vm.t("prey_atlas_detail_unknown_title"))
+                    .font(.system(size: max(12.5, min(16.0, deckH * 0.078)), weight: .black))
+                    .foregroundColor(stage == 3 ? Color(hex: "FEF08A") : Color(hex: "E6F9FF"))
+                    .shadow(color: Color.cyan.opacity(0.35), radius: 6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+
+                Spacer(minLength: 4)
+
+                Text(vm.t("prey_atlas_stage_badge_\(stage)"))
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(
+                        stage == 3 ? Color(hex: "FDE047") :
+                        stage == 2 ? Color(hex: "F1F5F9") :
+                        stage == 1 ? Color(hex: "67E8F9") : Color(hex: "8AA8C4")
+                    )
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                    .overlay(
+                        Capsule().stroke(
+                            stage == 3 ? Color(hex: "FBBF24") :
+                            stage == 2 ? Color(hex: "CBD5E1") :
+                            stage == 1 ? Color(hex: "22D3EE") : Color(hex: "2D4A68"),
+                            lineWidth: 1
+                        )
+                    )
+            }
+
+            // Zone 2: 3-Stage Mastery & 2D Gold Frame Gene Exchange Deck
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 4) {
+                    ForEach([
+                        (step: 1, threshold: GameRules.preyAtlasStage1Threshold, key: "prey_atlas_stage_step1"),
+                        (step: 2, threshold: GameRules.preyAtlasStage2Threshold, key: "prey_atlas_stage_step2"),
+                        (step: 3, threshold: GameRules.preyAtlasStage3Threshold, key: "prey_atlas_stage_step3")
+                    ], id: \.step) { item in
+                        let reached = eatenCount >= item.threshold
+                        VStack(spacing: 1) {
+                            Text("\(reached ? "✓" : "🔒") \(min(eatenCount, item.threshold))/\(item.threshold)")
+                                .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                                .foregroundColor(
+                                    reached
+                                        ? (item.step == 3 ? Color(hex: "FEF08A") : item.step == 2 ? Color(hex: "F8FAFC") : Color(hex: "A5F3FC"))
+                                        : Color(hex: "6C8BA6")
+                                )
+                            Text(vm.t(item.key))
+                                .font(.system(size: 8, weight: .bold))
+                                .foregroundColor(reached ? Color(hex: "E6F9FF") : Color(hex: "5C7A94"))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.70)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Color(red: 4/255, green: 14/255, blue: 28/255).opacity(0.92))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 5).stroke(
+                                        reached
+                                            ? (item.step == 3 ? Color(hex: "FBBF24") : item.step == 2 ? Color(hex: "E2E8F0") : Color(hex: "22D3EE"))
+                                            : Color(hex: "1E364F"),
+                                        lineWidth: 1
+                                    )
+                                )
+                        )
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(vm.t(goldReward.habitI18nKey))
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(Color(hex: "FDE68A"))
+                            .lineLimit(1)
+                        Text(vm.t("prey_atlas_gold_reward_formula", [
+                            "tier": "\(prey.tier)",
+                            "base": "\(goldReward.baseGenesByTier)",
+                            "mult": String(format: "%.2f", goldReward.schoolingMultiplier),
+                            "total": "\(goldReward.totalGenes)"
+                        ]))
+                        .font(.system(size: 8, weight: .medium, design: .monospaced))
+                        .foregroundColor(Color(hex: "9CC2DD"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if goldClaimed {
+                        Text(vm.t("prey_atlas_btn_gold_claimed", ["genes": "\(goldReward.totalGenes)"]))
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(Color(hex: "6EE7B7"))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: "062E24")))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(hex: "10B981"), lineWidth: 1))
+                    } else if canClaimGold && !vm.isActiveTrialInRun {
+                        Button {
+                            vm.claimPreyGoldGene(prey: prey)
+                        } label: {
+                            Text(vm.t("prey_atlas_btn_claim_gold_gene", ["genes": "\(goldReward.totalGenes)"]))
+                                .font(.system(size: 9.5, weight: .black))
+                                .foregroundColor(Color(hex: "FEF08A"))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4.5)
+                                .background(
+                                    LinearGradient(
+                                        colors: [Color(hex: "D97706"), Color(hex: "78350F")],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 5))
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(hex: "FDE047"), lineWidth: 1.2))
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Text(vm.t("prey_atlas_btn_gold_locked", [
+                            "count": "\(eatenCount)",
+                            "genes": "\(goldReward.totalGenes)"
+                        ]))
+                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                        .foregroundColor(Color(hex: "7C9AB5"))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: "091728")))
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(hex: "1E364F"), lineWidth: 1))
+                    }
+                }
+            }
+            .padding(6)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color(red: 4/255, green: 14/255, blue: 28/255).opacity(0.92))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cyan.opacity(0.30), lineWidth: 1))
+            )
+
+            // Zone 3: Full-Body Ecological Description Panel (Unlocked at Stage 1 >= 10 devoured)
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 10)
                     .fill(Color(red: 2/255, green: 8/255, blue: 18/255).opacity(0.94))
@@ -2120,12 +2616,12 @@ public struct PreyAtlasSheetView: View {
                     )
 
                 ScrollView(.vertical, showsIndicators: true) {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 10) {
                             Text(vm.t("prey_atlas_intro_temperament", [
                                 "val": isUnlocked ? behaviorLabel : vm.t("prey_atlas_behavior_unknown")
                             ]))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 10.5, weight: .bold))
                             .foregroundColor(Color(hex: "67E8F9"))
 
                             Text(
@@ -2133,22 +2629,22 @@ public struct PreyAtlasSheetView: View {
                                     ? vm.t("prey_atlas_intro_depth", ["min": "\(minM)", "max": "\(maxM)"])
                                     : vm.t("prey_atlas_intro_depth_unknown")
                             )
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 10.5, weight: .bold))
                             .foregroundColor(Color(hex: "5EEAD4"))
                         }
 
                         Text(isUnlocked ? vm.t(prey.descKey) : vm.t("prey_atlas_dossier_unknown"))
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundColor(isUnlocked ? Color(hex: "DFF4FF") : Color(hex: "7FA7C4"))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(11)
+                    .padding(9)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Zone 3: Bottom-Right Back to Atlas Button
+            // Zone 4: Bottom-Right Back to Atlas Button
             HStack {
                 Spacer()
                 Button {
@@ -2156,11 +2652,11 @@ public struct PreyAtlasSheetView: View {
                     isDetailOpen = false
                 } label: {
                     Text(vm.t("prey_atlas_btn_back"))
-                        .font(.system(size: 11, weight: .black))
+                        .font(.system(size: 10.5, weight: .black))
                         .foregroundColor(Color(hex: "03221C"))
                         .lineLimit(1)
-                        .padding(.horizontal, 18)
-                        .frame(height: 28)
+                        .padding(.horizontal, 16)
+                        .frame(height: 26)
                         .background(
                             BundledWebpImageView(assetName: "evolution_ui_emerald_button_plate", contentMode: .fill)
                         )

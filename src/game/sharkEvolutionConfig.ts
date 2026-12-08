@@ -1,7 +1,11 @@
 import worldAndProgressionJson from '../../shared/configs/world_and_progression_config.json';
 import sharkEvolutionJson from '../../shared/configs/shark_evolution_config.json';
 import crownMasteryJson from '../../shared/configs/crown_mastery_config.json';
-import { auditEconomySaveSnapshot } from './devEconomyAuditLogger';
+import adsAndMonetizationJson from '../../shared/configs/ads_and_monetization_config.json';
+import {
+  auditEconomySaveSnapshot,
+  hintNextEconomyAuditAction,
+} from './devEconomyAuditLogger';
 
 export type SharkLineageId =
   | 'APEX_BIO'
@@ -199,6 +203,12 @@ export interface SharkMetaSaveData {
   goldOverdriveAdQualified?: boolean;
   /** Per-prey species cumulative devoured count for the 234-species Prey Atlas (non-trial runs only) */
   preyEatenCounts?: Record<string, number>;
+  /** Diamond balance obtained via recharge tiers (used to purchase Gene bundles in the Shop) */
+  bankedDiamonds?: number;
+  /** IDs of Stage-3 Gold Frame prey species (>= 199 devoured) whose one-time gene reward has been claimed */
+  claimedPreyGoldGeneIds?: string[];
+  /** IDs of Diamond recharge tiers that have already consumed their one-time 2x first-recharge bonus */
+  firstRechargeClaimedIds?: string[];
 }
 
 export interface PermanentProgressRunContext {
@@ -503,6 +513,9 @@ export function createDefaultMetaSave(): SharkMetaSaveData {
     sharkBestScores: {},
     sharkMasteryTiers: {},
     preyEatenCounts: { 'PREY-001': 1 },
+    bankedDiamonds: adsAndMonetizationJson.diamondShopConfig?.starterDiamonds ?? 120,
+    claimedPreyGoldGeneIds: [],
+    firstRechargeClaimedIds: [],
   };
 }
 
@@ -630,6 +643,28 @@ export function loadSharkMetaSave(): SharkMetaSaveData {
         parsed.preyEatenCounts && typeof parsed.preyEatenCounts === 'object'
           ? { ...parsed.preyEatenCounts }
           : { 'PREY-001': 1 },
+      bankedDiamonds:
+        typeof parsed.bankedDiamonds === 'number'
+          ? Math.max(0, Math.floor(parsed.bankedDiamonds))
+          : defaults.bankedDiamonds ?? 120,
+      claimedPreyGoldGeneIds: Array.isArray(parsed.claimedPreyGoldGeneIds)
+        ? Array.from(
+            new Set(
+              parsed.claimedPreyGoldGeneIds.filter(
+                (id): id is string => typeof id === 'string'
+              )
+            )
+          )
+        : [],
+      firstRechargeClaimedIds: Array.isArray(parsed.firstRechargeClaimedIds)
+        ? Array.from(
+            new Set(
+              parsed.firstRechargeClaimedIds.filter(
+                (id): id is string => typeof id === 'string'
+              )
+            )
+          )
+        : [],
     };
   } catch {
     return createDefaultMetaSave();
@@ -902,5 +937,149 @@ export function getGlobalAtlasBonuses(save: SharkMetaSaveData): {
         totalMasteryCrowns * ATLAS_CFG.crownRewardBonusPerCrown
       ).toFixed(4)
     ),
+  };
+}
+
+export interface DiamondRechargeTierConfig {
+  id: string;
+  diamonds: number;
+  bonusDiamonds: number;
+  firstRechargeMultiplier: number;
+  priceKey: string;
+  nameKey: string;
+  badgeKey?: string;
+}
+
+export interface DiamondGeneBundleConfig {
+  id: string;
+  diamondCost: number;
+  genes: number;
+  bonusPct: number;
+  nameKey: string;
+  descKey: string;
+  badgeKey?: string;
+}
+
+export function getDiamondRechargeTiers(): DiamondRechargeTierConfig[] {
+  return (adsAndMonetizationJson.diamondShopConfig?.rechargeTiers ??
+    []) as DiamondRechargeTierConfig[];
+}
+
+export function getDiamondGeneBundles(): DiamondGeneBundleConfig[] {
+  return (adsAndMonetizationJson.diamondShopConfig?.geneBundles ??
+    []) as DiamondGeneBundleConfig[];
+}
+
+export function getBankedDiamonds(save: SharkMetaSaveData): number {
+  return Math.max(0, Math.floor(save.bankedDiamonds ?? 0));
+}
+
+export function isFirstRechargeAvailable(
+  save: SharkMetaSaveData,
+  tierId: string
+): boolean {
+  return !(save.firstRechargeClaimedIds ?? []).includes(tierId);
+}
+
+export function rechargeDiamonds(
+  save: SharkMetaSaveData,
+  tierId: string
+): {
+  updatedSave: SharkMetaSaveData;
+  recharged: boolean;
+  diamondsGranted: number;
+  baseDiamonds: number;
+  bonusDiamonds: number;
+  wasFirstRecharge: boolean;
+} {
+  const tier = getDiamondRechargeTiers().find((t) => t.id === tierId);
+  if (!tier) {
+    return {
+      updatedSave: save,
+      recharged: false,
+      diamondsGranted: 0,
+      baseDiamonds: 0,
+      bonusDiamonds: 0,
+      wasFirstRecharge: false,
+    };
+  }
+  const firstAvailable = isFirstRechargeAvailable(save, tier.id);
+  const baseDiamonds = Math.max(0, Math.floor(tier.diamonds));
+  const bonusDiamonds = firstAvailable
+    ? baseDiamonds * Math.max(0, (tier.firstRechargeMultiplier ?? 2) - 1)
+    : Math.max(0, Math.floor(tier.bonusDiamonds ?? 0));
+  const diamondsGranted = baseDiamonds + bonusDiamonds;
+  const currentDiamonds = getBankedDiamonds(save);
+  const nextFirstClaimed = firstAvailable
+    ? Array.from(new Set([...(save.firstRechargeClaimedIds ?? []), tier.id]))
+    : save.firstRechargeClaimedIds ?? [];
+
+  hintNextEconomyAuditAction(
+    'SHOP_DIAMOND_RECHARGE',
+    `${tier.id} (+${diamondsGranted} diamonds, first=${firstAvailable})`
+  );
+
+  return {
+    recharged: true,
+    diamondsGranted,
+    baseDiamonds,
+    bonusDiamonds,
+    wasFirstRecharge: firstAvailable,
+    updatedSave: {
+      ...save,
+      bankedDiamonds: currentDiamonds + diamondsGranted,
+      firstRechargeClaimedIds: nextFirstClaimed,
+    },
+  };
+}
+
+export function purchaseGeneBundleWithDiamonds(
+  save: SharkMetaSaveData,
+  bundleId: string
+): {
+  updatedSave: SharkMetaSaveData;
+  purchased: boolean;
+  diamondCost: number;
+  genesGranted: number;
+  reason?: 'NOT_FOUND' | 'INSUFFICIENT_DIAMONDS';
+} {
+  const bundle = getDiamondGeneBundles().find((b) => b.id === bundleId);
+  if (!bundle) {
+    return {
+      updatedSave: save,
+      purchased: false,
+      diamondCost: 0,
+      genesGranted: 0,
+      reason: 'NOT_FOUND',
+    };
+  }
+  const currentDiamonds = getBankedDiamonds(save);
+  const cost = Math.max(0, Math.floor(bundle.diamondCost));
+  const genesGranted = Math.max(0, Math.floor(bundle.genes));
+
+  if (currentDiamonds < cost) {
+    return {
+      updatedSave: save,
+      purchased: false,
+      diamondCost: cost,
+      genesGranted: 0,
+      reason: 'INSUFFICIENT_DIAMONDS',
+    };
+  }
+
+  hintNextEconomyAuditAction(
+    'SHOP_BUY_GENES_WITH_DIAMONDS',
+    `${bundle.id} (-${cost} diamonds -> +${genesGranted} genes)`
+  );
+
+  return {
+    purchased: true,
+    diamondCost: cost,
+    genesGranted,
+    updatedSave: {
+      ...save,
+      bankedDiamonds: currentDiamonds - cost,
+      bankedGenes: save.bankedGenes + genesGranted,
+    },
   };
 }

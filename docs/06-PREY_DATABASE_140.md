@@ -11,8 +11,8 @@
 
 | 用途 | 路径 / 模块 | 说明 |
 | :--- | :--- | :--- |
-| **猎物数值与刷新配置真源** | [`shared/configs/prey_ecology_config.json`](../shared/configs/prey_ecology_config.json) | 235 项生物 `tier`/`minDepth`/`maxDepth`/`bodyLengthCm`/`baseSpeed`/`coinValue`/`geneValue`、`schoolingGroupSize`（0=独行，n=典型群游规模）、`descKey`（多语言文本统一维护于 `src/game/i18n.ts`，配置表不存双语正文）及 `spawnerRules` |
-| **TS 元数据、步态集合与深海映射** | `src/game/preyDatabase140.ts` | `buildPrey140TiersWithMines()`、`computeMappedPrey140Config`、`PREY_140_*` 五步态 ID 集合 |
+| **猎物数值与刷新配置真源** | [`shared/configs/prey_ecology_config.json`](../shared/configs/prey_ecology_config.json) | 235 项生物 `tier`/`minDepth`/`maxDepth`/`bodyLengthCm`/`baseSpeed`/`coinValue`/`geneValue`、`schoolingGroupSize`（0=独行，n=典型群游规模）、`descKey`（多语言文本统一维护于 `src/game/i18n.ts`，配置表不存双语正文）、`spawnerRules` 及 `atlasMasteryConfig`（`10 / 99 / 199` 三阶段门槛与二维金框基因奖励系数） |
+| **TS 元数据、步态集合与三阶图鉴规则** | `src/game/preyDatabase140.ts` | `buildPrey140TiersWithMines()`、`computeMappedPrey140Config`、`PREY_140_*` 五步态 ID 集合、`getPreyAtlasStage`、`computePreyGoldGeneReward`、`claimPreyGoldGeneReward` / `claimAllPreyGoldGeneRewards` |
 | **Web 运行时 `@3x` 贴图** | `public/assets/prey_140/` | `PREY-*@3x.webp`、`cyber_mine@3x.webp`、`progress.json`（总体积 5.0 MB，离线 `+2px` 紧致裁切） |
 | **iOS 原生资源束** | `ios-native/HungrySharkEvolution/Resources/Assets/` | 通过 `npm run sync:ios` 与 `prey_ecology_config.json` 同步打包，由 `PreySimulation.swift` / `SpriteAtlasManager.swift` 加载 |
 | **美术处理管线脚本** | `scripts/process-prey-140.ts`, `scripts/generate-abyss-prey-ai.ts`, `scripts/optimize-web-assets.ts` | 重新出图、纯黑去底、水平翻转校准朝右（`+X`）及 WebP 压缩入口 |

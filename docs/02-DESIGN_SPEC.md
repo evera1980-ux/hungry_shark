@@ -28,15 +28,21 @@
 1. **标题页 (`TitleScreenOverlay.tsx` / iOS `titleScreenOverlay`)**：置顶宽幅 Logo（`< 540px` 竖屏自动增加顶部安全间距避让右上角 BGM 胶囊）+ 右上角 BGM 胶囊 + 底部仅保留 2 枚核心按钮（开始潜入 / 免费试玩动态 `next_unowned_shark`）。
 2. **局内 HUD (`InGameHudOverlay.tsx` / iOS `activeStateHudLayer`)**：
    - 左上：`UI_PLATE_AVATAR_BAR`（中空圆环实时预览 + XP 环 + `T{N}` + `Lv.X` + `图谱 X/48` + 斜切 HP/`ghostHp`/BOOST），点击直达图谱。
-   - 顶中：单行 `hud-telemetry-pill` / `HudTopTelemetryPillView`（仅保留基因、金币、水深、`0/6` 狂暴充能，移除左侧无意义单局得分）；移动端横屏（`540px~1279px`）处于 Flex 文档流居中，严禁与右上角 5 枚圆章重叠；窄竖屏（`< 540px`）自动折入第 2 行居中，确保第 1 行左头像栏与右 5 枚圆章 100% 完整可见。后续行动态浮现连击/狂暴、3 步 `tutorialStep` 实操引导、`hud-retention-toast` 与 `pointer-events-none` 的 `hud-deep-dive-cue`。
-   - 右上：5 枚紧凑战术圆章 `hud-evolution-btn`（进化）、`hud-prey-atlas-btn`（图鉴）、`hud-missions-btn`（任务成就，带红点）、`hud-bgm-toggle-btn`（BGM 静音）、`hud-pause-btn`（暂停）。
+   - 顶中：单行 `hud-telemetry-pill` / `HudTopTelemetryPillView`（包含可点击打开商城的钻石余额 `hud-diamonds-pill`、基因、金币、水深、`0/6` 狂暴充能）；移动端横屏（`540px~1279px`）处于 Flex 文档流居中，严禁与右上角 6 枚圆章重叠；窄竖屏（`< 540px`）自动折入第 2 行居中，确保第 1 行左头像栏与右 6 枚圆章 100% 完整可见。后续行动态浮现连击/狂暴、3 步 `tutorialStep` 实操引导、`hud-retention-toast` 与 `pointer-events-none` 的 `hud-deep-dive-cue`。
+   - 右上：6 枚紧凑战术圆章 `hud-evolution-btn`（进化）、`hud-prey-atlas-btn`（图鉴，带未领金框基因徽标）、`hud-shop-btn`（钻石与基因商城）、`hud-missions-btn`（任务成就，带红点）、`hud-bgm-toggle-btn`（BGM 静音）、`hud-pause-btn`（暂停）。
    - 左下：`.landscape-thumb-joy.hud-joystick-ergonomic` 声呐摇杆（矮横屏 `max-height: 480px` 自动收紧尺寸）。
    - 右下：以 `UI_BTN_BOOST` 为锚点的 90° 极坐标技能弧（`UI_BTN_GOLD_FRENZY`、`UI_BTN_GENE_SURGE`、`UI_BTN_BODY_UPGRADE` + 常驻 `inrun-fixed-evolution-btn` + 缺资源时自动亮起的 `inrun-supply-drop-btn`）；离屏猎物雷达标（`canvasRenderer.ts`）严格避让右下角技能弧/EVO 按钮与左下角摇杆安全区且互相错位防叠。
-3. **暂停 (`PauseModalOverlay.tsx` / iOS `pauseModalOverlay`) / 结算 (`GameOverModalOverlay.tsx`)**：暂停含继续、显式双语切换按钮（`语言: 中文 / EN` / `Language: EN / 中文`）、静音开关、任务、重温引导、重开、主菜单；死亡直进单屏《猎杀结算报告》（含 480ms 防误触保护、可选复活与可选双倍结算、无死亡强制插屏）。
-4. **进化图谱 (`SharkEvolutionAtlasModal.tsx` / `EvolutionAtlasSheetView.swift`)、猎物生态图鉴 (`PreyAtlasModal.tsx` / `PreyAtlasSheetView`) & 任务成就 (`MissionsAndAchievementsModal.tsx` / `MissionsAndAchievementsSheetView.swift`)**：
+3. **暂停 (`PauseModalOverlay.tsx` / iOS `pauseModalOverlay`) / 结算 (`GameOverModalOverlay.tsx`)**：暂停顶栏梯形铭牌内采用“暂停图标 + 暂停文字”连体水平居中（无下方 48 鲨鱼副标题小字，避免遮挡内部首行卡片），框内含当前鲨鱼摘要卡（带直达进化按钮）、继续狩猎、显式双语切换按钮（`语言: 中文 / EN` / `Language: EN / 中文`）、静音开关、任务、重温引导、重开、主菜单；死亡直进单屏《猎杀结算报告》（含 480ms 防误触保护、钻石余额与一键跳转商城按钮、可选复活与可选双倍结算、无死亡强制插屏）。
+4. **进化图谱 (`SharkEvolutionAtlasModal.tsx` / `EvolutionAtlasSheetView.swift`)、猎物生态图鉴 (`PreyAtlasModal.tsx` / `PreyAtlasSheetView`)、钻石与基因商城 (`DiamondAndGeneShopModal.tsx`) & 任务成就 (`MissionsAndAchievementsModal.tsx` / `MissionsAndAchievementsSheetView.swift`)**：
    - 全模态框顶栏统一采用按容器高度比例分配的实体 Flex 顶栏行（禁止使用基于宽度的百分比 `margin-top` 导致竖屏顶栏压盖卡片网格），卡片网格按视口宽度自适应 `2/3/4/5/6` 列，详情页在 `< 560px` 窄屏自动切换为上下双行分栏（`.atlas-split-container`）。
-   - 进化图谱：16:9 外框 + 顶部双模态无缝切换（`鲨鱼进化` ⇄ `海洋猎物`）+ 前置三段式倒角金属装甲卡片列表页（列表缩略图需该鲨鱼已解锁且强化满级 `Lv.10/10` 才从纯黑剪影变为真实彩色 `@3x.webp` 图片）；点击任意鲨鱼卡片进入二级进化详情页（左上角提供“◀ 返回列表”按钮，详情页完整保留全息水族馆 + 连续浮点惯性弧形转盘 + 右侧 4 维属性/王冠/底部强化与出战按钮）。
-   - 猎物生态图鉴：16:9 宽屏控制台，直接铺开 234 物种三段式倒角金属装甲卡片矩阵（单种猎物累计捕猎满 `99` 条 `eatenCount >= 99` 才解锁图鉴并从深渊剪影变为真实彩色 `@3x.webp` 图片，未满 99 条保持剪影并显示 `X/99` 捕猎进度与栖息水深提示）；点击任意卡片弹出二级《猎物生态档案》，严格采用**左侧 1:1 复用鲨鱼进化图谱的全息水族馆 + 连续浮点惯性阻尼 3D 弧形转盘（无框内气泡，未满 99 条解锁的标本显示纯黑剪影 `SILHOUETTE` 且底栏铭牌显示 `???`）+ 右侧单语种名称标题（零中英文混排）+ 纯文字简介框（框内包含性格习性、生存水深与 `prey_140_desc_*` 正文；未满 99 条解锁物种右侧标题与简介全部保持 `???` 未知状态）+ 返回图鉴按钮**分栏布局。
+   - 进化图谱：16:9 外框 + 顶部双模态无缝切换（`鲨鱼进化` ⇄ `海洋猎物`）与商城快捷入口（基因不足时支持一键跳转商城补充）+ 前置三段式倒角金属装甲卡片列表页（Web `buildSharkCardArmorDataUri` 与 iOS `ChamferedSciFiCardArmorFrameView` 1:1 同构绘制 `180×156` 坐标系 12 层多边形/铆钉装甲框；列表缩略图需该鲨鱼已解锁且强化满级 `Lv.10/10` 才从纯黑剪影变为真实彩色 `@3x.webp` 图片）；点击任意鲨鱼卡片进入二级进化详情页。
+   - 猎物生态图鉴（三阶段精通 `10 / 99 / 199` + 金框定额基因奖励）：16:9 宽屏控制台，铺开 234 物种三段式倒角金属装甲卡片矩阵（Web `buildPreyCardArmorDataUri(0|1|2|3)` 与 iOS `ChamferedSciFiCardArmorFrameView` 1:1 同构）：
+     - **0 阶（`< 10` 条）**：暗钢色锁定框 + 纯黑剪影 + `???` 档案 + `X/10` 进度与栖息水深提示；
+     - **1 阶（`10..98` 条）**：解锁真实彩色 `@3x.webp` 标本图与完整生态描述 `descKey`，卡片框升级为霓虹青框，底部显示 `X/99`；
+     - **2 阶（`99..198` 条）**：列表卡片框升级为铂金银色拉丝装甲框，底部显示 `X/199`；
+     - **3 阶（`>= 199` 条）**：列表卡片框升级为皇家流光金色装甲框，解锁**单物种一次性金框基因奖励**（不扣除捕获计数，支持列表页顶栏“一键领取全部金框基因”与二级详情弹窗内单物种领取）。
+     - 二级《猎物生态档案》：左侧 1:1 复用全息水族馆 + 连续浮点惯性阻尼 3D 弧形转盘 + 右侧三阶段进度条、群居习性难度标签（`1.0x~2.2x`）、生态描述正文与金框基因领取按钮。
+   - 钻石与基因商城 (`DiamondAndGeneShopModal.tsx`)：严格仅包含「基因补给仓（钻石兑换 5 档基因包）」与「钻石充值中心（6 档钻石充值，含首充双倍）」两大模块（不含任何金币兑换包）；钻石不足时自动平滑切至钻石充值页。
    - 任务成就：16:9 宽屏，小屏自动隐藏左侧世代徽章以保证双 Tab、金币/基因与一键领取按钮零裁切；含每日悬赏（左宝箱与右 3 卡底部严格水平对齐）+ 生涯成就（4 分类 5 星网格 + 二级详情简报弹窗）。
 
 ## 4. 移动端多指触控、视口与视差引擎

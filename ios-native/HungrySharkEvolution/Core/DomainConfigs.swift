@@ -232,9 +232,40 @@ public struct SpawnerRulesConfig: Decodable, Sendable {
     public let spawnIntervalRangeSec: Double
 }
 
+public struct PreyAtlasStageThresholdsConfig: Decodable, Sendable {
+    public let stage1ImageAndDesc: Int
+    public let stage2SilverFrame: Int
+    public let stage3GoldFrame: Int
+}
+
+public struct PreyGoldGeneTierBandConfig: Decodable, Sendable {
+    public let minTier: Int
+    public let maxTier: Int
+    public let minBaseGenes: Int
+    public let maxBaseGenes: Int
+}
+
+public struct PreySchoolingDifficultyMultipliersConfig: Decodable, Sendable {
+    public let megaSchoolMinSize: Int
+    public let megaSchoolMult: Double
+    public let mediumSchoolMinSize: Int
+    public let mediumSchoolMult: Double
+    public let smallGroupMinSize: Int
+    public let smallGroupMult: Double
+    public let solitaryMult: Double
+    public let apexBossSolitaryMult: Double
+}
+
+public struct PreyAtlasMasteryConfig: Decodable, Sendable {
+    public let stageThresholds: PreyAtlasStageThresholdsConfig
+    public let goldGeneBaseByTierBand: [PreyGoldGeneTierBandConfig]
+    public let schoolingDifficultyMultipliers: PreySchoolingDifficultyMultipliersConfig
+}
+
 public struct PreyEcologyConfigTable: Decodable, Sendable {
     public let schemaVersion: Int
     public let spawnerRules: SpawnerRulesConfig
+    public let atlasMasteryConfig: PreyAtlasMasteryConfig?
 }
 
 public struct FrenzyEconomyConfig: Decodable, Sendable {
@@ -576,11 +607,39 @@ public struct OnboardingStarterGiftConfig: Decodable, Sendable {
     public let oneTimeOnly: Bool
 }
 
+public struct DiamondRechargeTierConfig: Decodable, Sendable {
+    public let id: String
+    public let priceUsd: Double
+    public let priceCny: Double
+    public let diamonds: Int
+    public let bonusDiamonds: Int
+    public let firstTimeDouble: Bool
+    public let titleKey: String
+    public let tagKey: String?
+}
+
+public struct DiamondGeneBundleConfig: Decodable, Sendable {
+    public let id: String
+    public let diamondCost: Int
+    public let genes: Int
+    public let bonusGenes: Int
+    public let titleKey: String
+    public let descKey: String
+    public let tagKey: String?
+}
+
+public struct DiamondShopConfig: Decodable, Sendable {
+    public let starterDiamonds: Int
+    public let rechargeTiers: [DiamondRechargeTierConfig]
+    public let geneBundles: [DiamondGeneBundleConfig]
+}
+
 public struct AdsAndMonetizationConfigTable: Decodable, Sendable {
     public let schemaVersion: Int
     public let providers: AdProvidersConfig
     public let placements: AdPlacementsConfig
     public let onboardingStarterGift: OnboardingStarterGiftConfig
+    public let diamondShopConfig: DiamondShopConfig?
 }
 
 public struct DailyRewardSlotPairConfig: Decodable, Sendable {

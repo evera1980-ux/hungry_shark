@@ -741,7 +741,7 @@ public struct UiSettingModalFrameView<Content: View>: View {
 
     public var body: some View {
         let _ = atlasManager.atlasRevision
-        let key = hideMedallion ? "SETTING_MODAL_FRAME_CLEAN" : "SETTING_MODAL_FRAME"
+        let key = "SETTING_MODAL_FRAME_CLEAN"
         ZStack {
             // Inner frosted dark ocean backdrop
             RoundedRectangle(cornerRadius: 20)
@@ -765,19 +765,33 @@ public struct UiSettingModalFrameView<Content: View>: View {
                     .allowsHitTesting(false)
             }
 
-            // Top Header Title Slot
+            // Top Header Title Slot (Pause icon + title centered together)
             VStack(spacing: 1) {
-                Text(title)
-                    .font(.system(size: max(13, frameHeight * 0.048), weight: .black))
-                    .foregroundColor(.white)
-                    .shadow(color: .black, radius: 3, x: 0, y: 1)
+                HStack(alignment: .center, spacing: 6) {
+                    if !hideMedallion {
+                        ZStack {
+                            Circle()
+                                .fill(Color.cyan.opacity(0.22))
+                                .overlay(Circle().stroke(Color.cyan.opacity(0.75), lineWidth: 1.2))
+                            HStack(spacing: 2.5) {
+                                Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
+                                Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
+                            }
+                        }
+                        .frame(width: max(16, frameHeight * 0.056), height: max(16, frameHeight * 0.056))
+                    }
+                    Text(title)
+                        .font(.system(size: max(13, frameHeight * 0.048), weight: .black))
+                        .foregroundColor(.white)
+                        .shadow(color: .black, radius: 3, x: 0, y: 1)
+                }
                 if let sub = subtitle {
                     Text(sub)
                         .font(.system(size: max(8.5, frameHeight * 0.028), weight: .bold))
                         .foregroundColor(.cyan.opacity(0.88))
                 }
             }
-            .position(x: hideMedallion ? frameWidth * 0.50 : frameWidth * 0.56, y: frameHeight * 0.118)
+            .position(x: frameWidth * 0.50, y: frameHeight * 0.082)
 
             // Top-Right Red X Close Hotspot (right: 3.4%, top: 4.8%, width: 8.6%, height: 13.0%)
             if let closeAction = onClose {

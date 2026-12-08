@@ -370,8 +370,8 @@ extension ContentView {
                 .onTapGesture { vm.resumeGame() }
 
             UiSettingModalFrameView(
-                title: vm.t("pause_title"),
-                subtitle: "ABYSS TACTICAL COMMAND · 48-SHARK MATRIX",
+                title: vm.t("pause_modal_title"),
+                subtitle: nil,
                 hideMedallion: false,
                 frameWidth: modalW,
                 frameHeight: modalH,

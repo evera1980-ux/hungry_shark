@@ -17,11 +17,23 @@ import { BGM_THEME_META, resolveActiveBgmTheme } from './audio';
 import { GAME_CONFIG } from './config';
 import {
   PREY_140_RECORDS,
+  PREY_ATLAS_STAGE_1_THRESHOLD,
+  PREY_ATLAS_STAGE_2_THRESHOLD,
+  PREY_ATLAS_STAGE_3_THRESHOLD,
   PREY_SPAWNER_RULES,
+  claimAllPreyGoldGeneRewards,
+  claimPreyGoldGeneReward,
+  computePreyGoldBaseByTier,
+  computePreyGoldGeneReward,
+  getPreyAtlasStage,
+  getPreyAtlasStageCounts,
   getPreyConfigById,
+  getPreySchoolingHabitInfo,
   getPreySpeciesEatenCount,
   getTierForPreyBodyLengthCm,
+  getUnclaimedPreyGoldGeneSummary,
   getUnlockedPreySpeciesCount,
+  isPreyGoldGeneClaimed,
   isPreySpeciesUnlocked,
 } from './preyDatabase140';
 import type { SharkMetaSaveData } from './sharkEvolutionConfig';
@@ -71,6 +83,9 @@ import {
   createDefaultMetaSave,
   evaluateSharkUnlock,
   evaluateSharkUnlockForRun,
+  getBankedDiamonds,
+  getDiamondGeneBundles,
+  getDiamondRechargeTiers,
   getGlobalAtlasBonuses,
   getNextEvolutionTarget,
   getPermanentProgressEligibility,
@@ -79,7 +94,10 @@ import {
   getSharkUpgradeCost,
   getSharkUpgradeGeneCost,
   isEligibleForPermanentProgress,
+  isFirstRechargeAvailable,
   loadSharkMetaSave,
+  purchaseGeneBundleWithDiamonds,
+  rechargeDiamonds,
   recordFormalRunStarted,
   recordPermanentRunProgress,
   settleSharkScoreMastery,
@@ -6161,9 +6179,13 @@ test('Config-driven school mutation sanitization, pickup coalescing & DNA_CRYSTA
   assert.equal(activeFloats[0].bonusText, '+25');
 });
 
-test('Prey Atlas (猎物生态图鉴): 234 species descriptions, discovery tracking, and Trial isolation', () => {
-  // 1. All 234 PREY_140_RECORDS have valid configs, non-empty bilingual nameKey & descKey
+test('Prey Atlas (猎物生态图鉴): 3-stage mastery (10 / 99 / 199), 2D Gold Gene reward formula, one-time claiming, and Trial isolation', () => {
+  // 1. All 234 PREY_140_RECORDS have valid configs, non-empty bilingual nameKey & descKey, and positive Gold Gene rewards
   assert.equal(PREY_140_RECORDS.length, 234);
+  assert.equal(PREY_ATLAS_STAGE_1_THRESHOLD, 10);
+  assert.equal(PREY_ATLAS_STAGE_2_THRESHOLD, 99);
+  assert.equal(PREY_ATLAS_STAGE_3_THRESHOLD, 199);
+
   for (const rec of PREY_140_RECORDS) {
     const cfg = getPreyConfigById(rec.id);
     assert.ok(cfg, `getPreyConfigById(${rec.id}) must return a valid PreyConfig`);
@@ -6176,9 +6198,24 @@ test('Prey Atlas (猎物生态图鉴): 234 species descriptions, discovery track
     assert.ok(enName.length > 0 && enName !== cfg.nameKey, `Missing en name for ${rec.id}`);
     assert.ok(zhDesc.length > 10 && zhDesc !== rec.descKey, `Missing zh description for ${rec.id}`);
     assert.ok(enDesc.length > 10 && enDesc !== rec.descKey, `Missing en description for ${rec.id}`);
+    const goldReward = computePreyGoldGeneReward(rec.id);
+    assert.ok(
+      goldReward.totalGenes >= 8,
+      `Gold gene reward for ${rec.id} must be >= 8 (got ${goldReward.totalGenes})`
+    );
   }
 
-  // 2. Default save starts PREY-001 at 1 devoured (still locked under 99 threshold) and leaves PREY-002..PREY-400 at 0
+  // 2. Stage progression boundaries (0..9 -> Stage 0, 10..98 -> Stage 1, 99..198 -> Stage 2, >= 199 -> Stage 3)
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 0 }), 0);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 9 }), 0);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 10 }), 1);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 98 }), 1);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 99 }), 2);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 198 }), 2);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 199 }), 3);
+  assert.equal(getPreyAtlasStage('PREY-001', { 'PREY-001': 500 }), 3);
+
+  // 3. Default save starts PREY-001 at 1 devoured (still Stage 0 under threshold 10) and leaves PREY-002..PREY-400 at 0
   const baseSave = createDefaultMetaSave();
   assert.equal(isPreySpeciesUnlocked('PREY-001', baseSave.preyEatenCounts), false);
   assert.equal(getPreySpeciesEatenCount('PREY-001', baseSave.preyEatenCounts), 1);
@@ -6186,14 +6223,14 @@ test('Prey Atlas (猎物生态图鉴): 234 species descriptions, discovery track
   assert.equal(getPreySpeciesEatenCount('PREY-002', baseSave.preyEatenCounts), 0);
   assert.equal(getUnlockedPreySpeciesCount(baseSave.preyEatenCounts), 0);
 
-  // 3. Trial run strictly blocks Prey Atlas discovery even with >= 99 devoured (Red Line #7: allowEncyclopediaDiscovery === false)
+  // 4. Trial run strictly blocks Prey Atlas discovery even with >= 199 devoured (Red Line #7: allowEncyclopediaDiscovery === false)
   const afterTrial = recordRunRetentionProgress(
     baseSave,
     { trialActive: true, activeInRun: true },
     {
-      preyEatenDelta: 220,
+      preyEatenDelta: 250,
       preySpeciesEatenDelta: {
-        'PREY-001': 120,
+        'PREY-001': 200,
         'PREY-002': 99,
       },
     }
@@ -6202,27 +6239,176 @@ test('Prey Atlas (猎物生态图鉴): 234 species descriptions, discovery track
   assert.equal(isPreySpeciesUnlocked('PREY-002', afterTrial.updatedSave.preyEatenCounts), false);
   assert.equal(getUnlockedPreySpeciesCount(afterTrial.updatedSave.preyEatenCounts), 0);
 
-  // 4. Formal run accumulates species counts and unlocks species only once devoured count reaches >= 99
+  // 5. Formal run accumulates species counts across Stage 1 (10), Stage 2 (99), and Stage 3 (199)
   const afterFormal = recordRunRetentionProgress(
     baseSave,
     { trialActive: false, activeInRun: true },
     {
-      preyEatenDelta: 301,
+      preyEatenDelta: 330,
       preySpeciesEatenDelta: {
-        'PREY-001': 98, // 1 + 98 = 99 -> unlocked
-        'PREY-002': 105, // 105 >= 99 -> unlocked
-        'PREY-015': 98, // 98 < 99 -> still locked silhouette
+        'PREY-001': 9, // 1 + 9 = 10 -> Stage 1 (Cyan)
+        'PREY-002': 99, // 99 -> Stage 2 (Silver)
+        'PREY-003': 199, // 199 -> Stage 3 (Gold)
+        'PREY-015': 9, // 9 < 10 -> Stage 0 (Locked)
       },
     }
   );
   assert.equal(isPreySpeciesUnlocked('PREY-001', afterFormal.updatedSave.preyEatenCounts), true);
-  assert.equal(getPreySpeciesEatenCount('PREY-001', afterFormal.updatedSave.preyEatenCounts), 99);
+  assert.equal(getPreySpeciesEatenCount('PREY-001', afterFormal.updatedSave.preyEatenCounts), 10);
   assert.equal(isPreySpeciesUnlocked('PREY-002', afterFormal.updatedSave.preyEatenCounts), true);
-  assert.equal(getPreySpeciesEatenCount('PREY-002', afterFormal.updatedSave.preyEatenCounts), 105);
+  assert.equal(getPreySpeciesEatenCount('PREY-002', afterFormal.updatedSave.preyEatenCounts), 99);
+  assert.equal(isPreySpeciesUnlocked('PREY-003', afterFormal.updatedSave.preyEatenCounts), true);
+  assert.equal(getPreySpeciesEatenCount('PREY-003', afterFormal.updatedSave.preyEatenCounts), 199);
   assert.equal(isPreySpeciesUnlocked('PREY-015', afterFormal.updatedSave.preyEatenCounts), false);
-  assert.equal(getPreySpeciesEatenCount('PREY-015', afterFormal.updatedSave.preyEatenCounts), 98);
-  assert.equal(getUnlockedPreySpeciesCount(afterFormal.updatedSave.preyEatenCounts), 2);
+  assert.equal(getPreySpeciesEatenCount('PREY-015', afterFormal.updatedSave.preyEatenCounts), 9);
+  assert.equal(getUnlockedPreySpeciesCount(afterFormal.updatedSave.preyEatenCounts), 3);
+
+  const stageCounts = getPreyAtlasStageCounts(afterFormal.updatedSave.preyEatenCounts);
+  assert.equal(stageCounts.stage1PlusCount, 3);
+  assert.equal(stageCounts.stage2PlusCount, 2);
+  assert.equal(stageCounts.stage3GoldCount, 1);
+
+  // 6. 2D Gold Gene reward formula: Ecological Bite Tier × Schooling Habit Difficulty
+  assert.equal(computePreyGoldBaseByTier(1), 8);
+  assert.equal(computePreyGoldBaseByTier(8), 15);
+  assert.equal(computePreyGoldBaseByTier(48), 120);
+  const megaSpecies = PREY_140_RECORDS.find(
+    (p) => (getPreyConfigById(p.id).schoolingGroupSize ?? 0) >= 30
+  )!;
+  const megaHabit = getPreySchoolingHabitInfo(megaSpecies.id);
+  assert.equal(megaHabit.habitTier, 'MEGA_SCHOOL');
+  assert.equal(megaHabit.multiplier, 1.0);
+
+  const bossSpecies = PREY_140_RECORDS.find((p) => {
+    const cfg = getPreyConfigById(p.id);
+    return (
+      (cfg.schoolingGroupSize ?? 0) <= 1 &&
+      (Boolean(cfg.isBoss) ||
+        p.category === '巨型海洋生物' ||
+        p.bodyLengthCm >= 350)
+    );
+  })!;
+  const bossHabit = getPreySchoolingHabitInfo(bossSpecies.id);
+  assert.equal(bossHabit.habitTier, 'SOLITARY_APEX');
+  assert.equal(bossHabit.multiplier, 2.2);
+
+  // 7. Gold Frame gene claiming: one-time reward without deducting capture count + Trial guard + batch claim
+  const expectedGoldGenes = computePreyGoldGeneReward('PREY-003').totalGenes;
+  const readySummaryBefore = getUnclaimedPreyGoldGeneSummary(
+    afterFormal.updatedSave.preyEatenCounts,
+    afterFormal.updatedSave.claimedPreyGoldGeneIds
+  );
+  assert.equal(readySummaryBefore.unclaimedCount, 1);
+  assert.equal(readySummaryBefore.totalClaimableGenes, expectedGoldGenes);
+
+  // Trial active must block Gold Gene claim
+  const blockedClaim = claimPreyGoldGeneReward(afterFormal.updatedSave, 'PREY-003', {
+    trialActive: true,
+    activeInRun: true,
+  });
+  assert.equal(blockedClaim.claimed, false);
+  assert.equal(blockedClaim.genesAwarded, 0);
+
+  // Formal claim succeeds once, adds genes, keeps eaten count at 199, and marks species claimed
+  const formalClaim = claimPreyGoldGeneReward(afterFormal.updatedSave, 'PREY-003', {
+    trialActive: false,
+  });
+  assert.equal(formalClaim.claimed, true);
+  assert.equal(formalClaim.genesAwarded, expectedGoldGenes);
+  assert.equal(
+    formalClaim.updatedSave.bankedGenes,
+    afterFormal.updatedSave.bankedGenes + expectedGoldGenes
+  );
+  assert.equal(
+    getPreySpeciesEatenCount('PREY-003', formalClaim.updatedSave.preyEatenCounts),
+    199
+  );
+  assert.equal(
+    isPreyGoldGeneClaimed('PREY-003', formalClaim.updatedSave.claimedPreyGoldGeneIds),
+    true
+  );
+
+  // Duplicate claim is idempotent and awards 0
+  const dupClaim = claimPreyGoldGeneReward(formalClaim.updatedSave, 'PREY-003');
+  assert.equal(dupClaim.claimed, false);
+  assert.equal(dupClaim.genesAwarded, 0);
+
+  // Batch claim claims all remaining stage-3 species
+  const multiGoldSave: SharkMetaSaveData = {
+    ...formalClaim.updatedSave,
+    preyEatenCounts: {
+      ...formalClaim.updatedSave.preyEatenCounts,
+      'PREY-001': 220,
+      'PREY-002': 205,
+    },
+  };
+  const batchClaim = claimAllPreyGoldGeneRewards(multiGoldSave);
+  assert.equal(batchClaim.claimedCount, 2);
+  assert.ok(batchClaim.genesAwarded > 0);
+  assert.equal(
+    getUnclaimedPreyGoldGeneSummary(
+      batchClaim.updatedSave.preyEatenCounts,
+      batchClaim.updatedSave.claimedPreyGoldGeneIds
+    ).unclaimedCount,
+    0
+  );
 });
+
+test('Diamond & Gene Shop (钻石与基因补给商城): recharge tiers with 2x first bonus, gene bundle exchange, and starter diamonds', () => {
+  const tiers = getDiamondRechargeTiers();
+  const bundles = getDiamondGeneBundles();
+  assert.equal(tiers.length, 6);
+  assert.equal(bundles.length, 5);
+
+  const baseSave = createDefaultMetaSave();
+  assert.equal(getBankedDiamonds(baseSave), 120);
+  assert.equal(isFirstRechargeAvailable(baseSave, 'diamond_pack_60'), true);
+
+  // 1. First recharge grants 2x baseDiamonds and marks tier claimed
+  const firstRecharge = rechargeDiamonds(baseSave, 'diamond_pack_60');
+  assert.equal(firstRecharge.recharged, true);
+  assert.equal(firstRecharge.wasFirstRecharge, true);
+  assert.equal(firstRecharge.diamondsGranted, 120); // 60 * 2
+  assert.equal(getBankedDiamonds(firstRecharge.updatedSave), 240);
+  assert.equal(
+    isFirstRechargeAvailable(firstRecharge.updatedSave, 'diamond_pack_60'),
+    false
+  );
+
+  // 2. Second recharge on same tier grants standard baseDiamonds + bonusDiamonds
+  const secondRecharge = rechargeDiamonds(
+    firstRecharge.updatedSave,
+    'diamond_pack_60'
+  );
+  assert.equal(secondRecharge.recharged, true);
+  assert.equal(secondRecharge.wasFirstRecharge, false);
+  assert.equal(secondRecharge.diamondsGranted, 60);
+  assert.equal(getBankedDiamonds(secondRecharge.updatedSave), 300);
+
+  // 3. Purchasing Gene bundle deducts Diamonds and grants Genes
+  const bundlePurchase = purchaseGeneBundleWithDiamonds(
+    secondRecharge.updatedSave,
+    'gene_bundle_165'
+  );
+  assert.equal(bundlePurchase.purchased, true);
+  assert.equal(bundlePurchase.diamondCost, 180);
+  assert.equal(bundlePurchase.genesGranted, 165);
+  assert.equal(getBankedDiamonds(bundlePurchase.updatedSave), 120);
+  assert.equal(
+    bundlePurchase.updatedSave.bankedGenes,
+    secondRecharge.updatedSave.bankedGenes + 165
+  );
+
+  // 4. Insufficient diamonds returns INSUFFICIENT_DIAMONDS without mutating save
+  const failPurchase = purchaseGeneBundleWithDiamonds(
+    bundlePurchase.updatedSave,
+    'gene_bundle_2400'
+  );
+  assert.equal(failPurchase.purchased, false);
+  assert.equal(failPurchase.reason, 'INSUFFICIENT_DIAMONDS');
+  assert.equal(getBankedDiamonds(failPurchase.updatedSave), 120);
+});
+
 
 
 

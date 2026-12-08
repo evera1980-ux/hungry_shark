@@ -36,7 +36,6 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
   setShowAtlasModal,
   setShowMissionsModal,
   isMuted,
-  activeBgmMeta,
   replayTutorialOnboarding,
   hudState,
   startNewRun,
@@ -44,7 +43,6 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
   toggleMute,
   activeHudSharkForm,
 }) => {
-  const bgmName = t(`bgm_name_${activeBgmMeta.id}`);
   return (
     <AnimatePresence>
       {gameState === 'paused' && (
@@ -70,20 +68,6 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
               dataTestId="pause-setting-modal"
               title={t('pause_modal_title')}
             >
-              {/* Subtitle: Unlocked Shark Forms + Active Adaptive BGM Theme */}
-              <p className="h-[6.5%] shrink-0 flex items-center justify-center gap-2 text-[2.25cqw] font-display font-bold text-slate-200/95 tracking-wide text-center leading-none">
-                <span>
-                  {t('pause_unlocked_forms', {
-                    unlocked: hudState.unlockedFormsCount,
-                  })}
-                </span>
-                <span className="text-cyan-300/90">
-                  {isMuted
-                    ? t('pause_bgm_muted')
-                    : t('pause_bgm_playing', { name: bgmName })}
-                </span>
-              </p>
-
               {/* Row 1: Shortened Shark Summary Card + Right Evolve Button */}
               <UiSettingSharkCard
                 dataTestId="pause-avatar-data-bar"

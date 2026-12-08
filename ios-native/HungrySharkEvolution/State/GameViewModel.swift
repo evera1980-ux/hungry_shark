@@ -1091,4 +1091,37 @@ public final class GameViewModel: ObservableObject {
             playSuccessSound()
         }
     }
+
+    public var unclaimedPreyGoldGeneSummary: (readyCount: Int, totalGenes: Int) {
+        GameRules.getUnclaimedPreyGoldGeneSummary(save: save)
+    }
+
+    public func claimPreyGoldGene(prey: PreyTierConfig) {
+        flushPendingSaveMutations(persistToDisk: false)
+        let res = GameRules.claimPreyGoldGeneReward(
+            prey: prey,
+            save: save,
+            runContext: permanentProgressContext
+        )
+        if res.claimed {
+            save = res.updatedSave
+            persistSave()
+            flushTelemetryImmediate()
+            playSuccessSound()
+        }
+    }
+
+    public func claimAllPreyGoldGenes() {
+        flushPendingSaveMutations(persistToDisk: false)
+        let res = GameRules.claimAllPreyGoldGeneRewards(
+            save: save,
+            runContext: permanentProgressContext
+        )
+        if res.claimedCount > 0 {
+            save = res.updatedSave
+            persistSave()
+            flushTelemetryImmediate()
+            playSuccessSound()
+        }
+    }
 }

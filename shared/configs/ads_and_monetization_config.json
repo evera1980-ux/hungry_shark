@@ -99,5 +99,108 @@
     "coins": 80,
     "genes": 20,
     "oneTimeOnly": true
+  },
+  "diamondShopConfig": {
+    "starterDiamonds": 120,
+    "rechargeTiers": [
+      {
+        "id": "diamond_pack_60",
+        "diamonds": 60,
+        "bonusDiamonds": 0,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_1",
+        "nameKey": "shop_diamond_tier_1_name",
+        "badgeKey": "shop_badge_first_2x"
+      },
+      {
+        "id": "diamond_pack_300",
+        "diamonds": 300,
+        "bonusDiamonds": 30,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_2",
+        "nameKey": "shop_diamond_tier_2_name",
+        "badgeKey": "shop_badge_first_2x"
+      },
+      {
+        "id": "diamond_pack_680",
+        "diamonds": 680,
+        "bonusDiamonds": 90,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_3",
+        "nameKey": "shop_diamond_tier_3_name",
+        "badgeKey": "shop_badge_popular"
+      },
+      {
+        "id": "diamond_pack_1280",
+        "diamonds": 1280,
+        "bonusDiamonds": 220,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_4",
+        "nameKey": "shop_diamond_tier_4_name",
+        "badgeKey": "shop_badge_first_2x"
+      },
+      {
+        "id": "diamond_pack_3280",
+        "diamonds": 3280,
+        "bonusDiamonds": 680,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_5",
+        "nameKey": "shop_diamond_tier_5_name",
+        "badgeKey": "shop_badge_first_2x"
+      },
+      {
+        "id": "diamond_pack_6480",
+        "diamonds": 6480,
+        "bonusDiamonds": 1600,
+        "firstRechargeMultiplier": 2,
+        "priceKey": "shop_price_tier_6",
+        "nameKey": "shop_diamond_tier_6_name",
+        "badgeKey": "shop_badge_best_value"
+      }
+    ],
+    "geneBundles": [
+      {
+        "id": "gene_bundle_50",
+        "diamondCost": 60,
+        "genes": 50,
+        "bonusPct": 0,
+        "nameKey": "shop_gene_pack_1_name",
+        "descKey": "shop_gene_pack_1_desc"
+      },
+      {
+        "id": "gene_bundle_165",
+        "diamondCost": 180,
+        "genes": 165,
+        "bonusPct": 10,
+        "nameKey": "shop_gene_pack_2_name",
+        "descKey": "shop_gene_pack_2_desc"
+      },
+      {
+        "id": "gene_bundle_480",
+        "diamondCost": 480,
+        "genes": 480,
+        "bonusPct": 20,
+        "nameKey": "shop_gene_pack_3_name",
+        "descKey": "shop_gene_pack_3_desc",
+        "badgeKey": "shop_badge_popular"
+      },
+      {
+        "id": "gene_bundle_1080",
+        "diamondCost": 980,
+        "genes": 1080,
+        "bonusPct": 32,
+        "nameKey": "shop_gene_pack_4_name",
+        "descKey": "shop_gene_pack_4_desc"
+      },
+      {
+        "id": "gene_bundle_2400",
+        "diamondCost": 1980,
+        "genes": 2400,
+        "bonusPct": 45,
+        "nameKey": "shop_gene_pack_5_name",
+        "descKey": "shop_gene_pack_5_desc",
+        "badgeKey": "shop_badge_best_value"
+      }
+    ]
   }
 }

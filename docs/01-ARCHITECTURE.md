@@ -7,7 +7,7 @@
 - **Web**：React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + `motion`（仅弹窗/边缘 HUD 入场）+ 原生 HTML5 Canvas 2D + Web Audio API。
 - **配置真源**：[`shared/configs/*.json`](../shared/configs/) 7 域 JSON（Web TS、`tsconfig.json` `resolveJsonModule`、iOS `DomainConfigs.swift`、经济模拟器共用），外加 `shared/game_data.json` 跨端契约。
 - **iOS 原生**：独立 Swift 5.9 + SpriteKit/Metal + SwiftUI 工程（`ios-native/HungrySharkEvolution/`：27 App Swift + 1 XCTest + 337 资源）。
-- **测试**：`npx tsx --test src/game/rules.test.ts`（61 项）、`GameRulesTests.swift`（11 项 XCTest）。
+- **测试**：`npx tsx --test src/game/rules.test.ts`（65 项）、`GameRulesTests.swift`（11 项 XCTest）。
 
 ## 2. 目录结构
 
@@ -37,9 +37,9 @@
 │   └── economy-simulator/             # 无头 Monte Carlo 经济模拟器
 ├── docs/                              # AGENTS.md + 00~09 + ECONOMY_BALANCE_IMPLEMENTATION_REPORT
 ├── src/
-│   ├── main.tsx / index.css / App.tsx (2,265 行薄编排容器)
+│   ├── main.tsx / index.css / App.tsx (薄编排容器)
 │   ├── components/
-│   │   ├── UiAtlasIcon.tsx / SharkEvolutionAtlasModal.tsx / PreyAtlasModal.tsx / MissionsAndAchievementsModal.tsx / SharkFormCanvasPreview.tsx / GoogleRewardedVideoAdOverlay.tsx
+│   │   ├── UiAtlasIcon.tsx / SharkEvolutionAtlasModal.tsx / PreyAtlasModal.tsx / DiamondAndGeneShopModal.tsx / MissionsAndAchievementsModal.tsx / SharkFormCanvasPreview.tsx / GoogleRewardedVideoAdOverlay.tsx
 │   │   └── game/{DebugPanel,TitleScreen,InGameHud,PauseModal,GameOverModal}Overlay.tsx
 │   └── game/
 │       ├── config.ts / depthScale.ts / preyDatabase140.ts / sharkEvolutionConfig.ts
@@ -70,9 +70,9 @@
 ## 4. 跨局存档 (`SharkMetaSaveData`)
 
 - **存储键**：Web `localStorage` `hungry_shark_evo_meta_v1` + 教程标记 `hungry_shark_tutorial_done_v1`（重温教程不重置 `onboardingGiftClaimed`）；iOS `UserDefaults`。
-- **初始默认值来源**：`world_and_progression_config.json` `starterSaveDefaults`，由 `sharkEvolutionConfig.ts` `loadSharkMetaSave()` 与 Swift `GameRules.swift` `Codable init(from:)` 向后兼容补齐。
-- **核心字段**：`version`, `bankedCoins`, `bankedGenes`, `unlockedSharkIds`, `selectedSharkId`, `sharkUpgradeLevels`, `bestInRunLevel`, `bestDepthReached`, `totalRunsPlayed`, `onboardingGiftClaimed`, `sharkBestScores`, `sharkMasteryTiers`, `dailyMissions`, `achievements`, `lifetimeStats`, `preyEatenCounts`（234 种猎物生态图鉴吞噬计数，默认初始解锁 `PREY-001`）。
-- **Trial 进度门控**：`isEligibleForPermanentProgress` / `getPermanentProgressEligibility` 允许 Trial 拾取金币/基因带回，禁止写入纪录、王冠、局内解锁升级切鲨、双倍结算、局数、每日悬赏、成就与猎物图鉴解锁（`allowEncyclopediaDiscovery`）。
+- **初始默认值来源**：`world_and_progression_config.json` `starterSaveDefaults` 与 `ads_and_monetization_config.json` `diamondShopConfig.starterDiamonds`（120 钻），由 `sharkEvolutionConfig.ts` `loadSharkMetaSave()` 与 Swift `GameRules.swift` `Codable init(from:)` 向后兼容补齐。
+- **核心字段**：`version`, `bankedCoins`, `bankedGenes`, `bankedDiamonds`（钻石余额）, `unlockedSharkIds`, `selectedSharkId`, `sharkUpgradeLevels`, `bestInRunLevel`, `bestDepthReached`, `totalRunsPlayed`, `onboardingGiftClaimed`, `sharkBestScores`, `sharkMasteryTiers`, `dailyMissions`, `achievements`, `lifetimeStats`, `preyEatenCounts`（234 种猎物生态图鉴吞噬计数，三阶段门槛 `10 / 99 / 199`）, `claimedPreyGoldGeneIds`（已领取金框定额基因奖励的物种 ID 列表）, `firstRechargeClaimedIds`（已享受首充双倍的钻石档位 ID 列表）。
+- **Trial 进度门控**：`isEligibleForPermanentProgress` / `getPermanentProgressEligibility` 允许 Trial 拾取金币/基因带回，禁止写入纪录、王冠、局内解锁升级切鲨、双倍结算、局数、每日悬赏、成就、猎物图鉴捕获计数与金框基因奖励领取（`allowEncyclopediaDiscovery`）。
 
 ## 5. 程序化海底世界与生态刷新
 
