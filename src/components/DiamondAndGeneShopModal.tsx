@@ -279,7 +279,7 @@ export const DiamondAndGeneShopModal: React.FC<
                 }}
               >
                 <span className="drop-shadow-[0_1px_0_rgba(255,240,180,0.65)]">
-                  💎 {lang === 'zh' ? '深海补给站' : 'SUPPLY DEPOT'}
+                  💎 {t('shop_badge_supply_depot')}
                 </span>
               </div>
               {toastMsg && (

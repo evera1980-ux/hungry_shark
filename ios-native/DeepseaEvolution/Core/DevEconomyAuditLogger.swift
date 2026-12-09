@@ -3,7 +3,7 @@ import Foundation
 /// Single-file, non-blocking Development Economy Audit Logger for iOS.
 ///
 /// - **Zero Main-Thread Blocking**: Snapshot diffing is dispatched asynchronously to a low-priority
-///   background serial queue (`DispatchQueue(label: "com.deepsea.hungryshark.dev.economyaudit", qos: .utility)`).
+///   background serial queue (`DispatchQueue(label: "com.deepsea.evolution.dev.economyaudit", qos: .utility)`).
 /// - **One-Switch / Zero-Coupling Removal**:
 ///   - Compiled out automatically in Release builds via `#if DEBUG`, OR can be toggled off at any time by
 ///     setting `DevEconomyAuditLogger.isEnabled = false`.
@@ -39,7 +39,7 @@ public final class DevEconomyAuditLogger: @unchecked Sendable {
         public let detail: String
     }
 
-    private let queue = DispatchQueue(label: "com.deepsea.hungryshark.dev.economyaudit", qos: .utility)
+    private let queue = DispatchQueue(label: "com.deepsea.evolution.dev.economyaudit", qos: .utility)
     private let maxEntries = 2000
     private var entries: [AuditEntry] = []
     private var nextSeq: Int = 1

@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 @main
-struct HungrySharkEvolutionApp: App {
+struct DeepseaEvolutionApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     init() {

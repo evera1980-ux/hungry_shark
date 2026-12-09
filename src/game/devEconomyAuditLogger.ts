@@ -16,7 +16,7 @@ export const DEV_ECONOMY_AUDIT_LOG_ENABLED: boolean =
     ? Boolean((import.meta as unknown as { env: { DEV: boolean } }).env.DEV)
     : true;
 
-export const DEV_ECONOMY_AUDIT_STORAGE_KEY = 'hungry_shark_dev_economy_audit_v1';
+export const DEV_ECONOMY_AUDIT_STORAGE_KEY = 'deepsea_dev_economy_audit_v1';
 const MAX_AUDIT_ENTRIES = 2000;
 
 export type EconomyAuditDirection = 'INIT' | 'GAIN' | 'SPEND' | 'MIXED';
@@ -526,7 +526,7 @@ export function downloadEconomyAuditFile(format: 'csv' | 'json' = 'csv'): void {
     const a = document.createElement('a');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     a.href = url;
-    a.download = `hungry_shark_economy_audit_${stamp}.${format}`;
+    a.download = `deepsea_evolution_economy_audit_${stamp}.${format}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

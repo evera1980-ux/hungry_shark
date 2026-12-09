@@ -4,7 +4,7 @@
 
 ## 1. 七域配置真源索引 (`shared/configs/*.json`)
 
-修改任意配置后须执行 `npm run sync:ios` 同步至 `ios-native/HungrySharkEvolution/Resources/Assets/`（由 `DomainConfigs.swift` 启动解码）：
+修改任意配置后须执行 `npm run sync:ios` 同步至 `ios-native/DeepseaEvolution/Resources/Assets/`（由 `DomainConfigs.swift` 启动解码）：
 
 | 配置文件 | 承载数值域 | Web 读取模块 | iOS 读取模块 |
 | :--- | :--- | :--- | :--- |

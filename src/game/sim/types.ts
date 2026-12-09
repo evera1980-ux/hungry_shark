@@ -37,7 +37,7 @@ export type TutorialStep =
   | 'CELEBRATE'
   | 'DONE';
 
-export const TUTORIAL_STORAGE_KEY = 'hungry_shark_tutorial_done_v1';
+export const TUTORIAL_STORAGE_KEY = 'deepsea_tutorial_done_v1';
 
 export const MAX_PARTICLES = 220;
 export const MAX_PICKUPS = 120;

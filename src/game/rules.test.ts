@@ -3534,7 +3534,7 @@ test('World ecology atlas points to the 4x4 grid sheet (not a standalone cluster
   const publicDir = path.resolve(process.cwd(), 'public');
   const iosAssetsDir = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution/Resources/Assets'
+    'ios-native/DeepseaEvolution/Resources/Assets'
   );
   const allUrls = [
     ...Object.values(WORLD_SEABED_STRIP_URLS),
@@ -3555,7 +3555,7 @@ test('World ecology atlas points to the 4x4 grid sheet (not a standalone cluster
     );
   }
 
-  // Ensure all 48 @3x sharks, 135 @3x prey (including cyber_mine@3x), single wide title (title3_cae0290c), and UI/loading assets are present in ios-native/HungrySharkEvolution/Resources/Assets
+  // Ensure all 48 @3x sharks, 135 @3x prey (including cyber_mine@3x), single wide title (title3_cae0290c), and UI/loading assets are present in ios-native/DeepseaEvolution/Resources/Assets
   const iosFiles = fs
     .readdirSync(iosAssetsDir)
     .filter((f) => f.endsWith('.webp') || f.endsWith('.png') || f.endsWith('.jpg'));
@@ -3585,7 +3585,7 @@ test('World ecology atlas points to the 4x4 grid sheet (not a standalone cluster
 
   const pbxprojPath = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution.xcodeproj/project.pbxproj'
+    'ios-native/DeepseaEvolution.xcodeproj/project.pbxproj'
   );
   const pbxContent = fs.readFileSync(pbxprojPath, 'utf8');
   for (const file of iosFiles) {
@@ -3608,8 +3608,8 @@ test('World ecology atlas points to the 4x4 grid sheet (not a standalone cluster
       `Asset ${file} is not registered in project.pbxproj PBXResourcesBuildPhase`
     );
     assert.ok(
-      pbxContent.includes(`path = "HungrySharkEvolution/Resources/Assets/${file}"; sourceTree = SOURCE_ROOT;`),
-      `Asset ${file} PBXFileReference must resolve to HungrySharkEvolution/Resources/Assets/${file} via SOURCE_ROOT`
+      pbxContent.includes(`path = "DeepseaEvolution/Resources/Assets/${file}"; sourceTree = SOURCE_ROOT;`),
+      `Asset ${file} PBXFileReference must resolve to DeepseaEvolution/Resources/Assets/${file} via SOURCE_ROOT`
     );
   }
 });
@@ -3848,21 +3848,21 @@ test('Cross-Platform Shared Game Data Contract (Web TS <-> shared/game_data.json
   const sharedJsonPath = path.resolve(process.cwd(), 'shared/game_data.json');
   const iosJsonPath = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution/Resources/Assets/game_data.json'
+    'ios-native/DeepseaEvolution/Resources/Assets/game_data.json'
   );
   const swiftLoaderPath = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution/Generated/GameConfigGenerated.swift'
+    'ios-native/DeepseaEvolution/Generated/GameConfigGenerated.swift'
   );
   const pbxprojPath = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution.xcodeproj/project.pbxproj'
+    'ios-native/DeepseaEvolution.xcodeproj/project.pbxproj'
   );
 
   assert.ok(fs.existsSync(sharedJsonPath), 'shared/game_data.json must exist (run npm run sync:ios)');
   assert.ok(
     fs.existsSync(iosJsonPath),
-    'ios-native/HungrySharkEvolution/Resources/Assets/game_data.json must exist (run npm run sync:ios)'
+    'ios-native/DeepseaEvolution/Resources/Assets/game_data.json must exist (run npm run sync:ios)'
   );
 
   const sharedRaw = fs.readFileSync(sharedJsonPath, 'utf8');
@@ -3936,7 +3936,7 @@ test('Cross-Platform Shared Game Data Contract (Web TS <-> shared/game_data.json
   );
   assert.ok(
     pbxContent.includes(
-      'lastKnownFileType = text.json; name = "game_data.json"; path = "HungrySharkEvolution/Resources/Assets/game_data.json"; sourceTree = SOURCE_ROOT;'
+      'lastKnownFileType = text.json; name = "game_data.json"; path = "DeepseaEvolution/Resources/Assets/game_data.json"; sourceTree = SOURCE_ROOT;'
     ),
     'game_data.json PBXFileReference must use text.json and SOURCE_ROOT path'
   );
@@ -3954,7 +3954,7 @@ test('Cross-Platform Shared Game Data Contract (Web TS <-> shared/game_data.json
     const srcCfgPath = path.resolve(process.cwd(), 'shared/configs', cfgFile);
     const iosCfgPath = path.resolve(
       process.cwd(),
-      'ios-native/HungrySharkEvolution/Resources/Assets',
+      'ios-native/DeepseaEvolution/Resources/Assets',
       cfgFile
     );
     assert.ok(fs.existsSync(srcCfgPath), `Missing shared/configs/${cfgFile}`);
@@ -3971,7 +3971,7 @@ test('Cross-Platform Shared Game Data Contract (Web TS <-> shared/game_data.json
   }
   const domainSwiftPath = path.resolve(
     process.cwd(),
-    'ios-native/HungrySharkEvolution/Core/DomainConfigs.swift'
+    'ios-native/DeepseaEvolution/Core/DomainConfigs.swift'
   );
   assert.ok(fs.existsSync(domainSwiftPath), 'DomainConfigs.swift must exist');
   const domainSwiftSrc = fs.readFileSync(domainSwiftPath, 'utf8');
@@ -4789,7 +4789,7 @@ test('Task 02 P0-2 / P0-4 / P0-7: Unified Trial permanent-progress gate, unlock 
   // Legacy save compatibility (without onboardingGiftClaimed field)
   const store = new Map<string, string>();
   store.set(
-    'hungry_shark_evo_meta_v1',
+    'deepsea_evo_meta_v1',
     JSON.stringify({
       version: 1,
       bankedCoins: 500,

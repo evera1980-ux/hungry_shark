@@ -288,7 +288,7 @@ const SHARK_BY_ID: Record<string, SharkFormConfig> = Object.fromEntries(
   SHARK_EVOLUTION_FORMS.map((s) => [s.id, s])
 );
 
-const META_SAVE_STORAGE_KEY = 'hungry_shark_evo_meta_v1';
+const META_SAVE_STORAGE_KEY = 'deepsea_evo_meta_v1';
 const UPGRADE_CFG = worldAndProgressionJson.upgradeProgression;
 const ATLAS_CFG = worldAndProgressionJson.atlasPassives;
 const STARTER_CFG = worldAndProgressionJson.starterSaveDefaults;
@@ -548,7 +548,7 @@ export function loadSharkMetaSave(): SharkMetaSaveData {
     let tutorialLegacyDone = false;
     try {
       tutorialLegacyDone =
-        window.localStorage.getItem('hungry_shark_tutorial_done_v1') === '1';
+        window.localStorage.getItem('deepsea_tutorial_done_v1') === '1';
     } catch {
       tutorialLegacyDone = false;
     }

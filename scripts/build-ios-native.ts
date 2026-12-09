@@ -3,11 +3,11 @@
  *
  * Architecture (P2-2 Option 1 — Shared JSON Data Contract):
  * 1. Exports `shared/game_data.json` from Web TypeScript single source of truth (`src/game/sharedGameData.ts`).
- * 2. Syncs `shared/game_data.json` + PNG/JPG art assets into `ios-native/HungrySharkEvolution/Resources/Assets/`.
+ * 2. Syncs `shared/game_data.json` + PNG/JPG art assets into `ios-native/DeepseaEvolution/Resources/Assets/`.
  * 3. Generates `Assets.xcassets` launch catalog, `project.yml`, `Package.swift`, and validated `project.pbxproj`.
  *
  * IMPORTANT:
- * - Native Swift source files (`HungrySharkEvolutionApp.swift`, `Generated/GameConfigGenerated.swift`,
+ * - Native Swift source files (`DeepseaEvolutionApp.swift`, `Generated/GameConfigGenerated.swift`,
  *   `Core/GameRules.swift`, `Rendering/SpriteAtlasManager.swift`, `Rendering/OceanGameScene.swift`,
  *   `UI/ContentView.swift`, and `Info.plist`) are independent first-class Xcode source files.
  * - This script NEVER overwrites Swift source code or `Info.plist`.
@@ -26,11 +26,11 @@ const SHARED_DIR = path.join(ROOT_DIR, 'shared');
 const SHARED_CONFIGS_DIR = path.join(SHARED_DIR, 'configs');
 const SHARED_JSON_PATH = path.join(SHARED_DIR, 'game_data.json');
 const IOS_ROOT = path.join(ROOT_DIR, 'ios-native');
-const APP_DIR = path.join(IOS_ROOT, 'HungrySharkEvolution');
-const TESTS_DIR = path.join(IOS_ROOT, 'HungrySharkEvolutionTests');
+const APP_DIR = path.join(IOS_ROOT, 'DeepseaEvolution');
+const TESTS_DIR = path.join(IOS_ROOT, 'DeepseaEvolutionTests');
 
 const CANONICAL_SWIFT_FILES = [
-  'HungrySharkEvolutionApp.swift',
+  'DeepseaEvolutionApp.swift',
   'Generated/GameConfigGenerated.swift',
   'Core/GameRules.swift',
   'Rendering/SpriteAtlasManager.swift',
@@ -93,7 +93,7 @@ function discoverSwiftSourceFiles(appDir: string): string[] {
   const missingCanonical = CANONICAL_SWIFT_FILES.filter((f) => !discovered.includes(f));
   if (missingCanonical.length > 0) {
     throw new Error(
-      `[sync:ios] Missing required native Swift source files in ios-native/HungrySharkEvolution/: ${missingCanonical.join(', ')}. ` +
+      `[sync:ios] Missing required native Swift source files in ios-native/DeepseaEvolution/: ${missingCanonical.join(', ')}. ` +
         `This script no longer generates Swift source code from TS templates.`
     );
   }
@@ -122,9 +122,9 @@ function discoverTestSwiftFiles(testsDir: string): string[] {
 }
 
 function generateXcodeGenProjectYml(): string {
-  return `name: HungrySharkEvolution
+  return `name: DeepseaEvolution
 options:
-  bundleIdPrefix: com.deepsea.hungryshark
+  bundleIdPrefix: com.deepsea
   deploymentTarget:
     iOS: "16.0"
   xcodeVersion: "15.0"
@@ -133,54 +133,54 @@ packages:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     from: 11.2.0
 targets:
-  HungrySharkEvolution:
+  DeepseaEvolution:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: HungrySharkEvolution
+      - path: DeepseaEvolution
         excludes:
           - "Resources/Assets/*.png"
           - "Resources/Assets/*.jpg"
           - "Resources/Assets/*.webp"
           - "Resources/Assets/*.json"
-      - path: HungrySharkEvolution/Resources/Assets
+      - path: DeepseaEvolution/Resources/Assets
         type: folder
         buildPhase: resources
     dependencies:
       - package: GoogleMobileAds
         product: GoogleMobileAds
     info:
-      path: HungrySharkEvolution/Info.plist
+      path: DeepseaEvolution/Info.plist
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.deepsea.hungryshark.evolution
+        PRODUCT_BUNDLE_IDENTIFIER: com.deepsea.evolution
         MARKETING_VERSION: 1.0.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: 5.9
         TARGETED_DEVICE_FAMILY: "1,2"
         OTHER_LDFLAGS: "-ObjC"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: HungrySharkEvolution/Info.plist
+        INFOPLIST_FILE: DeepseaEvolution/Info.plist
         DEVELOPMENT_TEAM: 3N2FUK7M23
         CODE_SIGN_STYLE: Automatic
         COMPRESS_PNG_FILES: NO
         STRIP_PNG_TEXT: NO
-        INFOPLIST_KEY_CFBundleDisplayName: "DeepSea Evolution"
+        INFOPLIST_KEY_CFBundleDisplayName: "Deepsea:evolution"
         INFOPLIST_KEY_GADApplicationIdentifier: "${GOOGLE_ADS_CONFIG.admobAppId}"
         INFOPLIST_KEY_GADIsAdManagerApp: YES
         INFOPLIST_KEY_NSUserTrackingUsageDescription: "Allow tracking to deliver personalized rewarded video ads."
-  HungrySharkEvolutionTests:
+  DeepseaEvolutionTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: HungrySharkEvolutionTests
+      - path: DeepseaEvolutionTests
     dependencies:
-      - target: HungrySharkEvolution
+      - target: DeepseaEvolution
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.deepsea.hungryshark.evolutionTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.deepsea.evolutionTests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 5.9
 `;
@@ -191,15 +191,15 @@ function generatePackageSwift(): string {
 import PackageDescription
 
 let package = Package(
-    name: "HungrySharkEvolution",
+    name: "DeepseaEvolution",
     platforms: [
         .iOS(.v16),
         .macOS(.v13)
     ],
     products: [
         .library(
-            name: "HungrySharkEvolutionCore",
-            targets: ["HungrySharkEvolutionCore"]
+            name: "DeepseaEvolutionCore",
+            targets: ["DeepseaEvolutionCore"]
         )
     ],
     dependencies: [
@@ -207,14 +207,14 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "HungrySharkEvolutionCore",
+            name: "DeepseaEvolutionCore",
             dependencies: [
                 .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads", condition: .when(platforms: [.iOS]))
             ],
-            path: "HungrySharkEvolution",
+            path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",
-                "HungrySharkEvolutionApp.swift",
+                "DeepseaEvolutionApp.swift",
                 "PrivacyInfo.xcprivacy",
                 "zh-Hans.lproj",
                 "en.lproj"
@@ -224,9 +224,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "HungrySharkEvolutionTests",
-            dependencies: ["HungrySharkEvolutionCore"],
-            path: "HungrySharkEvolutionTests"
+            name: "DeepseaEvolutionTests",
+            dependencies: ["DeepseaEvolutionCore"],
+            path: "DeepseaEvolutionTests"
         )
     ]
 )
@@ -242,7 +242,7 @@ function getResourceFileType(fileName: string): string {
 
 function generatePbxproj(swiftFiles: string[], assetFiles: string[], testSwiftFiles: string[]): string {
   // Valid Xcode 15/16 project.pbxproj referencing all discovered Swift files, Assets.xcassets,
-  // PrivacyInfo.xcprivacy, bilingual InfoPlist.strings (en + zh-Hans), HungrySharkEvolutionTests,
+  // PrivacyInfo.xcprivacy, bilingual InfoPlist.strings (en + zh-Hans), DeepseaEvolutionTests,
   // GoogleMobileAds Swift Package (minimumVersion = "11.2.0"),
   // AND every individual PNG/JPG/JSON resource (including game_data.json).
   const swiftEntries = swiftFiles.map((relPath, i) => {
@@ -297,7 +297,7 @@ function generatePbxproj(swiftFiles: string[], assetFiles: string[], testSwiftFi
     .map((f, i) => {
       const idxHex = String(i + 1).padStart(4, '0');
       const fileType = getResourceFileType(f);
-      return `\t\tB200${idxHex}2B00000000000001 /* ${f} */ = {isa = PBXFileReference; lastKnownFileType = ${fileType}; name = "${f}"; path = "HungrySharkEvolution/Resources/Assets/${f}"; sourceTree = SOURCE_ROOT; };`;
+      return `\t\tB200${idxHex}2B00000000000001 /* ${f} */ = {isa = PBXFileReference; lastKnownFileType = ${fileType}; name = "${f}"; path = "DeepseaEvolution/Resources/Assets/${f}"; sourceTree = SOURCE_ROOT; };`;
     })
     .join('\n');
 
@@ -371,13 +371,13 @@ ${assetBuildFiles}
 			containerPortal = A70000012B00000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A50000012B00000000000001;
-			remoteInfo = HungrySharkEvolution;
+			remoteInfo = DeepseaEvolution;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A00000012B00000000000001 /* HungrySharkEvolution.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HungrySharkEvolution.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		T00000012B00000000000001 /* HungrySharkEvolutionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HungrySharkEvolutionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000012B00000000000001 /* DeepseaEvolution.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeepseaEvolution.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		T00000012B00000000000001 /* DeepseaEvolutionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeepseaEvolutionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 ${swiftFileRefs}
 ${testFileRefs}
 		A20000072B00000000000001 /* Assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Assets"; sourceTree = "<group>"; };
@@ -411,13 +411,13 @@ ${assetFileRefs}
 		A40000012B00000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A40000022B00000000000001 /* HungrySharkEvolution */,
-				T40000022B00000000000001 /* HungrySharkEvolutionTests */,
+				A40000022B00000000000001 /* DeepseaEvolution */,
+				T40000022B00000000000001 /* DeepseaEvolutionTests */,
 				A40000032B00000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		A40000022B00000000000001 /* HungrySharkEvolution */ = {
+		A40000022B00000000000001 /* DeepseaEvolution */ = {
 			isa = PBXGroup;
 			children = (
 ${swiftGroupChildren}
@@ -428,15 +428,15 @@ ${swiftGroupChildren}
 				A20000122B00000000000001 /* InfoPlist.strings */,
 				A20000082B00000000000001 /* Info.plist */,
 			);
-			path = HungrySharkEvolution;
+			path = DeepseaEvolution;
 			sourceTree = "<group>";
 		};
-		T40000022B00000000000001 /* HungrySharkEvolutionTests */ = {
+		T40000022B00000000000001 /* DeepseaEvolutionTests */ = {
 			isa = PBXGroup;
 			children = (
 ${testGroupChildren}
 			);
-			path = HungrySharkEvolutionTests;
+			path = DeepseaEvolutionTests;
 			sourceTree = "<group>";
 		};
 		A40000042B00000000000001 /* BundledAssets */ = {
@@ -450,8 +450,8 @@ ${assetGroupChildren}
 		A40000032B00000000000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A00000012B00000000000001 /* HungrySharkEvolution.app */,
-				T00000012B00000000000001 /* HungrySharkEvolutionTests.xctest */,
+				A00000012B00000000000001 /* DeepseaEvolution.app */,
+				T00000012B00000000000001 /* DeepseaEvolutionTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -459,9 +459,9 @@ ${assetGroupChildren}
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A50000012B00000000000001 /* HungrySharkEvolution */ = {
+		A50000012B00000000000001 /* DeepseaEvolution */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A80000022B00000000000001 /* Build configuration list for PBXNativeTarget "HungrySharkEvolution" */;
+			buildConfigurationList = A80000022B00000000000001 /* Build configuration list for PBXNativeTarget "DeepseaEvolution" */;
 			buildPhases = (
 				A60000012B00000000000001 /* Sources */,
 				A30000012B00000000000001 /* Frameworks */,
@@ -471,17 +471,17 @@ ${assetGroupChildren}
 			);
 			dependencies = (
 			);
-			name = HungrySharkEvolution;
+			name = DeepseaEvolution;
 			packageProductDependencies = (
 				A99000022B00000000000001 /* GoogleMobileAds */,
 			);
-			productName = HungrySharkEvolution;
-			productReference = A00000012B00000000000001 /* HungrySharkEvolution.app */;
+			productName = DeepseaEvolution;
+			productReference = A00000012B00000000000001 /* DeepseaEvolution.app */;
 			productType = "com.apple.product-type.application";
 		};
-		T50000012B00000000000001 /* HungrySharkEvolutionTests */ = {
+		T50000012B00000000000001 /* DeepseaEvolutionTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = T80000022B00000000000001 /* Build configuration list for PBXNativeTarget "HungrySharkEvolutionTests" */;
+			buildConfigurationList = T80000022B00000000000001 /* Build configuration list for PBXNativeTarget "DeepseaEvolutionTests" */;
 			buildPhases = (
 				T60000012B00000000000001 /* Sources */,
 				T30000012B00000000000001 /* Frameworks */,
@@ -492,9 +492,9 @@ ${assetGroupChildren}
 			dependencies = (
 				T70000022B00000000000001 /* PBXTargetDependency */,
 			);
-			name = HungrySharkEvolutionTests;
-			productName = HungrySharkEvolutionTests;
-			productReference = T00000012B00000000000001 /* HungrySharkEvolutionTests.xctest */;
+			name = DeepseaEvolutionTests;
+			productName = DeepseaEvolutionTests;
+			productReference = T00000012B00000000000001 /* DeepseaEvolutionTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -512,7 +512,7 @@ ${assetGroupChildren}
 					};
 				};
 			};
-			buildConfigurationList = A80000012B00000000000001 /* Build configuration list for PBXProject "HungrySharkEvolution" */;
+			buildConfigurationList = A80000012B00000000000001 /* Build configuration list for PBXProject "DeepseaEvolution" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -530,8 +530,8 @@ ${assetGroupChildren}
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A50000012B00000000000001 /* HungrySharkEvolution */,
-				T50000012B00000000000001 /* HungrySharkEvolutionTests */,
+				A50000012B00000000000001 /* DeepseaEvolution */,
+				T50000012B00000000000001 /* DeepseaEvolutionTests */,
 			);
 		};
 /* End PBXProject section */
@@ -580,7 +580,7 @@ ${testSourcePhaseEntries}
 /* Begin PBXTargetDependency section */
 		T70000022B00000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A50000012B00000000000001 /* HungrySharkEvolution */;
+			target = A50000012B00000000000001 /* DeepseaEvolution */;
 			targetProxy = T70000012B00000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -651,8 +651,8 @@ ${testSourcePhaseEntries}
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "HungrySharkEvolution/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "DeepSea Evolution";
+				INFOPLIST_FILE = "DeepseaEvolution/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";
 				INFOPLIST_KEY_GADApplicationIdentifier = "${GOOGLE_ADS_CONFIG.admobAppId}";
 				INFOPLIST_KEY_GADIsAdManagerApp = YES;
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to deliver personalized rewarded video ads.";
@@ -663,7 +663,7 @@ ${testSourcePhaseEntries}
 				);
 				MARKETING_VERSION = "1.0.0";
 				OTHER_LDFLAGS = "-ObjC";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.hungryshark.evolution";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.evolution";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRIP_PNG_TEXT = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -681,8 +681,8 @@ ${testSourcePhaseEntries}
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "HungrySharkEvolution/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "DeepSea Evolution";
+				INFOPLIST_FILE = "DeepseaEvolution/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";
 				INFOPLIST_KEY_GADApplicationIdentifier = "${GOOGLE_ADS_CONFIG.admobAppId}";
 				INFOPLIST_KEY_GADIsAdManagerApp = YES;
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to deliver personalized rewarded video ads.";
@@ -693,7 +693,7 @@ ${testSourcePhaseEntries}
 				);
 				MARKETING_VERSION = "1.0.0";
 				OTHER_LDFLAGS = "-ObjC";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.hungryshark.evolution";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.evolution";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRIP_PNG_TEXT = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -717,12 +717,12 @@ ${testSourcePhaseEntries}
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = "1.0.0";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.hungryshark.evolutionTests";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.evolutionTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = "5.0";
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HungrySharkEvolution.app/HungrySharkEvolution";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepseaEvolution.app/DeepseaEvolution";
 			};
 			name = Debug;
 		};
@@ -741,19 +741,19 @@ ${testSourcePhaseEntries}
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = "1.0.0";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.hungryshark.evolutionTests";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.deepsea.evolutionTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = "5.0";
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HungrySharkEvolution.app/HungrySharkEvolution";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepseaEvolution.app/DeepseaEvolution";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A80000012B00000000000001 /* Build configuration list for PBXProject "HungrySharkEvolution" */ = {
+		A80000012B00000000000001 /* Build configuration list for PBXProject "DeepseaEvolution" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A90000012B00000000000001 /* Debug */,
@@ -762,7 +762,7 @@ ${testSourcePhaseEntries}
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A80000022B00000000000001 /* Build configuration list for PBXNativeTarget "HungrySharkEvolution" */ = {
+		A80000022B00000000000001 /* Build configuration list for PBXNativeTarget "DeepseaEvolution" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A90000032B00000000000001 /* Debug */,
@@ -771,7 +771,7 @@ ${testSourcePhaseEntries}
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		T80000022B00000000000001 /* Build configuration list for PBXNativeTarget "HungrySharkEvolutionTests" */ = {
+		T80000022B00000000000001 /* Build configuration list for PBXNativeTarget "DeepseaEvolutionTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				T90000032B00000000000001 /* Debug */,
@@ -964,14 +964,14 @@ function main(): void {
   ensureDir(SHARED_DIR);
   const assetsDst = path.join(APP_DIR, 'Resources', 'Assets');
   ensureDir(assetsDst);
-  const xcodeprojDir = path.join(IOS_ROOT, 'HungrySharkEvolution.xcodeproj');
+  const xcodeprojDir = path.join(IOS_ROOT, 'DeepseaEvolution.xcodeproj');
   const xcworkspaceDir = path.join(xcodeprojDir, 'project.xcworkspace');
   ensureDir(xcodeprojDir);
   ensureDir(xcworkspaceDir);
 
   // Verify native Info.plist and Swift files exist (NEVER overwrite Swift code!)
   if (!fs.existsSync(path.join(APP_DIR, 'Info.plist'))) {
-    throw new Error('[sync:ios] Missing ios-native/HungrySharkEvolution/Info.plist.');
+    throw new Error('[sync:ios] Missing ios-native/DeepseaEvolution/Info.plist.');
   }
   const swiftFiles = discoverSwiftSourceFiles(APP_DIR);
   const testSwiftFiles = discoverTestSwiftFiles(TESTS_DIR);
@@ -1079,7 +1079,7 @@ function main(): void {
     `[sync:ios] ✅ Exported shared/game_data.json (schema v${payload.schemaVersion}: ${payload.sharkForms.length} sharks, ${payload.preyTiers.length} prey, ${Object.keys(payload.i18n.zh).length} i18n keys)`
   );
   console.log(
-    `[sync:ios] ✅ Synced ${syncedImageCount} WebP/PNG/JPG assets + game_data.json into ios-native/HungrySharkEvolution/Resources/Assets/ (pruned ${prunedCount} obsolete legacy files)`
+    `[sync:ios] ✅ Synced ${syncedImageCount} WebP/PNG/JPG assets + game_data.json into ios-native/DeepseaEvolution/Resources/Assets/ (pruned ${prunedCount} obsolete legacy files)`
   );
   console.log(
     `[sync:ios] ✅ Updated project.pbxproj (${swiftFiles.length} app Swift sources, ${testSwiftFiles.length} test sources, ${allBundledAssetFiles.length} bundled resources)`

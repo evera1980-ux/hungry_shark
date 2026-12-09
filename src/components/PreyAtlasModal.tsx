@@ -911,7 +911,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
         const unlocked = stage >= 1;
         const eatenCount = getPreySpeciesEatenCount(rec.id, preyEatenCounts);
         const tier = PREY_140_TIER_BY_ID[rec.id] ?? 1;
-        const speciesName = lang === 'zh' ? rec.nameZh : rec.nameEn;
+        const speciesName = translate(`prey_140_${rec.id}`, lang);
         const goldReward = computePreyGoldGeneReward(rec.id);
         const isGoldClaimed = isPreyGoldGeneClaimed(
           rec.id,
@@ -1283,15 +1283,13 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                     t
                   );
 
-                  const localizedSpeciesName =
-                    lang === 'zh'
-                      ? selectedRecord.nameZh
-                      : selectedRecord.nameEn;
+                  const localizedSpeciesName = translate(
+                    `prey_140_${selectedRecord.id}`,
+                    lang
+                  );
                   const localizedSizeClass =
                     selectedRecord.sizeClass === '巨型'
-                      ? lang === 'zh'
-                        ? '巨型'
-                        : 'COLOSSAL'
+                      ? t('prey_size_colossal')
                       : selectedRecord.sizeClass;
 
                   const isBoss = Boolean(selectedFullConfig?.isBoss);

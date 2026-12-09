@@ -609,23 +609,22 @@ public struct OnboardingStarterGiftConfig: Decodable, Sendable {
 
 public struct DiamondRechargeTierConfig: Decodable, Sendable {
     public let id: String
-    public let priceUsd: Double
-    public let priceCny: Double
     public let diamonds: Int
     public let bonusDiamonds: Int
-    public let firstTimeDouble: Bool
-    public let titleKey: String
-    public let tagKey: String?
+    public let firstRechargeMultiplier: Int
+    public let priceKey: String
+    public let nameKey: String
+    public let badgeKey: String?
 }
 
 public struct DiamondGeneBundleConfig: Decodable, Sendable {
     public let id: String
     public let diamondCost: Int
     public let genes: Int
-    public let bonusGenes: Int
-    public let titleKey: String
+    public let bonusPct: Int
+    public let nameKey: String
     public let descKey: String
-    public let tagKey: String?
+    public let badgeKey: String?
 }
 
 public struct DiamondShopConfig: Decodable, Sendable {

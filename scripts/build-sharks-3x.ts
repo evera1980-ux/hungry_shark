@@ -547,7 +547,7 @@ async function redrawSharkWithNanoBanana(
     `Super-resolution @3x 2D game character sprite redraw of "${form.nameEn}" (${form.nameZh} - ${form.titleEn}).`,
     `Keep the exact side-profile pose facing right, silhouette, proportions, and design from the reference image.`,
     `Lineage style: ${form.lineage}, primary palette: ${form.primaryColor}, ${form.secondaryColor}, ${form.glowColor}.`,
-    `Ultra-crisp 4K hand-painted stylized arcade game art (Hungry Shark Evolution / Ubisoft art style), sharp teeth, glossy subsurface scattering scales, clean rim lighting, isolated on a solid pure white background (#FFFFFF), no text, no watermarks, no extra limbs or detached floating objects.`,
+    `Ultra-crisp 4K hand-painted stylized arcade game art (Deepsea:evolution underwater predator art style), sharp teeth, glossy subsurface scattering scales, clean rim lighting, isolated on a solid pure white background (#FFFFFF), no text, no watermarks, no extra limbs or detached floating objects.`,
   ].join(' ');
 
   const response = await ai.models.generateContent({

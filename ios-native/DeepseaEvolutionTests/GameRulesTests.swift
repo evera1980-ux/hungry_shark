@@ -2,9 +2,9 @@ import XCTest
 import Dispatch
 import SpriteKit
 #if SWIFT_PACKAGE
-@testable import HungrySharkEvolutionCore
+@testable import DeepseaEvolutionCore
 #else
-@testable import HungrySharkEvolution
+@testable import DeepseaEvolution
 #endif
 
 final class GameRulesTests: XCTestCase {

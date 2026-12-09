@@ -207,10 +207,12 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
             <div className="mt-3 pt-2.5 border-t border-white/10">
               <div className="flex items-center justify-between text-[11px] font-display font-bold mb-1.5">
                 <span className="text-amber-300">
-                  {lang === 'zh' ? '📊 经济流水日志' : '📊 Economy Audit Log'}
+                  {t('debug_audit_log_title')}
                 </span>
                 <span className="font-mono-num text-[10px] text-slate-300">
-                  {auditSummary.totalEntries} {lang === 'zh' ? '条' : 'rows'}
+                  {t('debug_audit_rows_unit', {
+                    count: auditSummary.totalEntries,
+                  })}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1 text-[10px] font-mono-num bg-slate-900/80 rounded-lg px-2 py-1.5 mb-2 border border-white/5">
@@ -228,7 +230,7 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
                   {...bindMultiTouchButton(() => downloadEconomyAuditFile('csv'))}
                   className="flex-1 px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 font-display font-bold text-[10px] text-cyan-200 cursor-pointer"
                 >
-                  {lang === 'zh' ? '导出 CSV' : 'CSV'}
+                  {t('debug_audit_export_csv')}
                 </button>
                 <button
                   type="button"
@@ -236,7 +238,7 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
                   {...bindMultiTouchButton(() => downloadEconomyAuditFile('json'))}
                   className="flex-1 px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 font-display font-bold text-[10px] text-emerald-200 cursor-pointer"
                 >
-                  {lang === 'zh' ? '导出 JSON' : 'JSON'}
+                  {t('debug_audit_export_json')}
                 </button>
                 <button
                   type="button"
@@ -247,7 +249,7 @@ export const DebugPanelOverlay: React.FC<DebugPanelOverlayProps> = ({
                   })}
                   className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 font-display font-bold text-[10px] text-rose-200 cursor-pointer"
                 >
-                  {lang === 'zh' ? '清空' : 'Clear'}
+                  {t('debug_audit_clear')}
                 </button>
               </div>
             </div>

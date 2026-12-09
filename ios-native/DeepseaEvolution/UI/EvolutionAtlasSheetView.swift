@@ -1848,7 +1848,7 @@ public struct PreyAtlasSheetView: View {
                     let eatenCount = GameRules.getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
                     let canClaimGold = GameRules.canClaimPreyGoldGene(preyId: prey.id, save: vm.save)
                     let goldReward = GameRules.computePreyGoldGeneReward(prey: prey)
-                    let speciesName = vm.lang == "zh" ? prey.nameZh : prey.nameEn
+                    let speciesName = vm.t(prey.nameKey)
                     let minM = max(1, Int(round(GameRules.worldYToMeterDepth(prey.minDepth))))
                     let maxM = max(minM + 5, Int(round(GameRules.worldYToMeterDepth(prey.maxDepth))))
 
@@ -2017,7 +2017,7 @@ public struct PreyAtlasSheetView: View {
         let prey = selectedPrey
         let isUnlocked = GameRules.isPreySpeciesUnlocked(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
         let eatenCount = GameRules.getPreySpeciesEatenCount(preyId: prey.id, preyEatenCounts: vm.save.preyEatenCounts)
-        let localizedName = vm.lang == "zh" ? prey.nameZh : prey.nameEn
+        let localizedName = vm.t(prey.nameKey)
         let minM = max(1, Int(round(GameRules.worldYToMeterDepth(prey.minDepth))))
         let maxM = max(minM + 5, Int(round(GameRules.worldYToMeterDepth(prey.maxDepth))))
 
@@ -2032,7 +2032,7 @@ public struct PreyAtlasSheetView: View {
         }()
 
         let sizeClassLabel: String = {
-            if prey.bodyLengthCm >= 400.0 { return vm.lang == "zh" ? "巨型" : "COLOSSAL" }
+            if prey.bodyLengthCm >= 400.0 { return vm.t("prey_size_colossal") }
             if prey.bodyLengthCm >= 180.0 { return "XL" }
             if prey.bodyLengthCm >= 75.0 { return "L" }
             if prey.bodyLengthCm >= 28.0 { return "M" }

@@ -1,4 +1,4 @@
-# 🦈 饥饿鲨：无限进化 (Hungry Shark: Infinite Evolution)
+# 🦈 Deepsea:evolution
 
 一款基于 **React 19 + TypeScript + HTML5 Canvas 2D** 构建的高帧率深海吞噬进化动作游戏。支持 **48 阶鲨鱼本体进化（6 代 × 8 列）**、**跨局金币与基因持久化养成**、**真实海洋深度栖息地分布**以及**桌面/移动端横屏多点触控**。
 

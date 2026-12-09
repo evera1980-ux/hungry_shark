@@ -38,8 +38,8 @@
 
 ## 5. 纯原生 iOS 工程运行 (`ios-native/`)
 
-1. 修改 `shared/configs/*.json`、规则配置、`i18n.ts` 或 `public/assets/` 后执行 `npm run sync:ios`（同步 337 资源与 8 份 JSON 至 `ios-native/HungrySharkEvolution/Resources/Assets/`）。
-2. 在 macOS 打开 Xcode 运行或跑 XCTest（`HungrySharkEvolutionTests/GameRulesTests.swift`，11 项用例）：
+1. 修改 `shared/configs/*.json`、规则配置、`i18n.ts` 或 `public/assets/` 后执行 `npm run sync:ios`（同步 337 资源与 8 份 JSON 至 `ios-native/DeepseaEvolution/Resources/Assets/`）。
+2. 在 macOS 打开 Xcode 运行或跑 XCTest（`DeepseaEvolutionTests/GameRulesTests.swift`，11 项用例）：
    ```bash
-   open ios-native/HungrySharkEvolution.xcodeproj
+   open ios-native/DeepseaEvolution.xcodeproj
    ```

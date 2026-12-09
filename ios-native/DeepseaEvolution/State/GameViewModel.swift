@@ -285,8 +285,8 @@ public final class GameViewModel: ObservableObject {
 
     public init(
         userDefaults: UserDefaults = .standard,
-        saveKey: String = "hungry_shark_48_meta_save_v2",
-        onboardingDoneKey: String = "hungry_shark_onboarding_v2_done",
+        saveKey: String = "deepsea_evolution_48_meta_save_v2",
+        onboardingDoneKey: String = "deepsea_evolution_onboarding_v2_done",
         preloadAds: Bool = true
     ) {
         self.userDefaults = userDefaults

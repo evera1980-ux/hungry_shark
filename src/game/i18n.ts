@@ -90,7 +90,7 @@ const DOMAIN_I18N_EN = buildDomainI18nEntries('en');
 
 export const I18N: Record<Lang, Record<string, string>> = {
   zh: {
-    game_title: 'deepsea:evolution',
+    game_title: 'Deepsea:evolution',
     game_subtitle: '深海基因掠食者 · 模块化骨骼进化',
     btn_start: '开始捕食',
     btn_trial_mecha: '看广告开局试用：满级赛博机械鲨',
@@ -628,6 +628,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     prey_atlas_cat_normal: '普通鱼类',
     prey_atlas_cat_large: '大型海洋生物',
     prey_atlas_cat_giant: '巨型海洋生物',
+    prey_size_colossal: '巨型',
     prey_atlas_detail_std_length: '标准体长: {len} ({size})',
     prey_atlas_detail_size_class: '体型等级: {size}',
     prey_atlas_detail_total_eaten: '累计吞噬: {count} 次',
@@ -698,6 +699,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     shop_btn_buy_with_diamonds: '{cost} 晶钻兑换',
     shop_btn_need_more_diamonds: '晶钻不足 · 去充值 ({cost})',
     shop_btn_recharge_now: '立即充值 {price}',
+    shop_badge_supply_depot: '深海补给站',
     shop_badge_first_2x: '首充双倍 2X',
     shop_badge_popular: '热门精选',
     shop_badge_best_value: '超值典藏',
@@ -789,6 +791,11 @@ export const I18N: Record<Lang, Record<string, string>> = {
     debug_reg3_label: '3. 2D Chunk 网格调试',
     debug_grid_on: '已开启 (ON)',
     debug_grid_off: '已关闭 (OFF)',
+    debug_audit_log_title: '📊 经济流水日志',
+    debug_audit_rows_unit: '{count} 条',
+    debug_audit_export_csv: '导出 CSV',
+    debug_audit_export_json: '导出 JSON',
+    debug_audit_clear: '清空',
 
     // Floating Combat & Toast Texts
     float_target_bounty: '悬赏目标达成! 额外大奖!',
@@ -900,6 +907,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     pause_atlas_short: '图谱收集',
     pause_lang_label: '语言: 中文',
     pause_lang_sub: '点击切换 EN',
+    pause_btn_lang_switch: '语言: 中文 / EN',
     pause_sound_sub: '深海声呐反馈',
     pause_tutorial_sub: '3步交互教学',
     pause_resume_sub: '返回深海战场',
@@ -918,7 +926,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     missions_bounty_detail_sub: '每日悬赏 #{slot} · 仅正式出战计入进度',
   },
   en: {
-    game_title: 'deepsea:evolution',
+    game_title: 'Deepsea:evolution',
     game_subtitle: 'Deep-Sea Apex Predator · Modular Skeletal Evolution',
     btn_start: 'Start Hunting',
     btn_trial_mecha: 'Trial Max Mecha Shark (Watch Ad)',
@@ -1684,6 +1692,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     shop_btn_need_more_diamonds: 'Need Diamonds · Recharge ({cost})',
     shop_btn_recharge_now: 'Recharge {price}',
     shop_badge_first_2x: 'First 2X Bonus',
+    shop_badge_supply_depot: 'SUPPLY DEPOT',
     shop_badge_popular: 'POPULAR',
     shop_badge_best_value: 'BEST VALUE',
     shop_bonus_tag_pct: '+{pct}% BONUS',
@@ -1714,6 +1723,13 @@ export const I18N: Record<Lang, Record<string, string>> = {
     shop_toast_recharged: 'Recharged! Received +{diamonds} Diamonds',
     shop_toast_purchased_genes: 'Exchanged {cost} Diamonds for +{genes} Genes!',
     shop_toast_insufficient_diamonds: 'Insufficient Diamonds — switched to Diamond Recharge',
+    prey_size_colossal: 'COLOSSAL',
+    pause_btn_lang_switch: 'Language: EN / 中文',
+    debug_audit_log_title: '📊 Economy Audit Log',
+    debug_audit_rows_unit: '{count} rows',
+    debug_audit_export_csv: 'CSV',
+    debug_audit_export_json: 'JSON',
+    debug_audit_clear: 'Clear',
   },
 };
 

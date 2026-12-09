@@ -11,7 +11,7 @@
  * 3. Removes unused legacy Web files (`sharks_ec921c3b.png`, `fish_24bdaa5a.png`,
  *    `fish2_fc857cfa.png`, 9 retired far/mid/near backgrounds, duplicate iOS launch icons,
  *    and excluded non-fish mammal prey PNGs) from `public/assets/`, while leaving
- *    `ios-native/HungrySharkEvolution/Resources/Assets/` 100% untouched.
+ *    `ios-native/DeepseaEvolution/Resources/Assets/` 100% untouched.
  */
 
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ const PUBLIC_SHARKS = path.join(PUBLIC_ASSETS, 'sharks_3x');
 const IOS_ASSETS = path.join(
   ROOT_DIR,
   'ios-native',
-  'HungrySharkEvolution',
+  'DeepseaEvolution',
   'Resources',
   'Assets'
 );

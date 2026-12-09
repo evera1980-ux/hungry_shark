@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "HungrySharkEvolution",
+    name: "DeepseaEvolution",
     platforms: [
         .iOS(.v16),
         .macOS(.v13)
     ],
     products: [
         .library(
-            name: "HungrySharkEvolutionCore",
-            targets: ["HungrySharkEvolutionCore"]
+            name: "DeepseaEvolutionCore",
+            targets: ["DeepseaEvolutionCore"]
         )
     ],
     dependencies: [
@@ -18,14 +18,14 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "HungrySharkEvolutionCore",
+            name: "DeepseaEvolutionCore",
             dependencies: [
                 .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads", condition: .when(platforms: [.iOS]))
             ],
-            path: "HungrySharkEvolution",
+            path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",
-                "HungrySharkEvolutionApp.swift",
+                "DeepseaEvolutionApp.swift",
                 "PrivacyInfo.xcprivacy",
                 "zh-Hans.lproj",
                 "en.lproj"
@@ -35,9 +35,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "HungrySharkEvolutionTests",
-            dependencies: ["HungrySharkEvolutionCore"],
-            path: "HungrySharkEvolutionTests"
+            name: "DeepseaEvolutionTests",
+            dependencies: ["DeepseaEvolutionCore"],
+            path: "DeepseaEvolutionTests"
         )
     ]
 )

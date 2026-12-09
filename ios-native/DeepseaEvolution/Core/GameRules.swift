@@ -545,7 +545,7 @@ public struct SharkMetaSaveData: Codable, Sendable {
         if let decodedClaimed = try? c.decode(Bool.self, forKey: .onboardingGiftClaimed) {
             self.onboardingGiftClaimed = decodedClaimed
         } else {
-            let legacyOnboardingDone = UserDefaults.standard.bool(forKey: "hungry_shark_onboarding_v2_done")
+            let legacyOnboardingDone = UserDefaults.standard.bool(forKey: "deepsea_evolution_onboarding_v2_done")
             self.onboardingGiftClaimed = legacyOnboardingDone
                 || decodedTotalRuns > 0
                 || decodedUnlocked.count > 1
@@ -2494,15 +2494,17 @@ public enum GameRules {
         guard let tier = DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers.first(where: { $0.id == tierId }) else {
             return false
         }
-        return tier.firstTimeDouble && !save.firstRechargeClaimedIds.contains(tier.id)
+        return tier.firstRechargeMultiplier > 1 && !save.firstRechargeClaimedIds.contains(tier.id)
     }
 
     public static func rechargeDiamonds(tierId: String, save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, success: Bool, diamondsAdded: Int, wasFirstRechargeDouble: Bool) {
         guard let tier = DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers.first(where: { $0.id == tierId }) else {
             return (save, false, 0, false)
         }
-        let firstAvailable = tier.firstTimeDouble && !save.firstRechargeClaimedIds.contains(tier.id)
-        let diamondsAdded = firstAvailable ? tier.diamonds * 2 : (tier.diamonds + tier.bonusDiamonds)
+        let firstAvailable = tier.firstRechargeMultiplier > 1 && !save.firstRechargeClaimedIds.contains(tier.id)
+        let diamondsAdded = firstAvailable
+            ? tier.diamonds * max(2, tier.firstRechargeMultiplier)
+            : (tier.diamonds + max(0, tier.bonusDiamonds))
         var next = save
         next.bankedDiamonds = max(0, save.bankedDiamonds) + diamondsAdded
         if firstAvailable {
@@ -2518,7 +2520,7 @@ public enum GameRules {
         if save.bankedDiamonds < bundle.diamondCost {
             return (save, false, true, 0, 0)
         }
-        let genesAdded = bundle.genes + bundle.bonusGenes
+        let genesAdded = bundle.genes
         var next = save
         next.bankedDiamonds -= bundle.diamondCost
         next.bankedGenes += genesAdded

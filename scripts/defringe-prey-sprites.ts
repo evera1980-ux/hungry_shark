@@ -367,7 +367,7 @@ export function defringeSprite(img: RawRgbaImage): { cleaned: RawRgbaImage; stri
 async function main() {
   const rootDir = process.cwd();
   const webPreyDir = path.join(rootDir, 'public/assets/prey_140');
-  const iosPreyDir = path.join(rootDir, 'ios-native/HungrySharkEvolution/Resources/Assets');
+  const iosPreyDir = path.join(rootDir, 'ios-native/DeepseaEvolution/Resources/Assets');
 
   if (!fs.existsSync(webPreyDir)) {
     console.error(`Web prey directory not found: ${webPreyDir}`);
@@ -432,7 +432,7 @@ async function main() {
   console.log(`[defringe] 📊 Statistics:`);
   console.log(`  - Total white ghost pixels eliminated: ${totalStripped.toLocaleString()} px`);
   console.log(`  - Total anti-aliased edge pixels color-dilated: ${totalDilated.toLocaleString()} px`);
-  console.log(`  - Synced to Web (public/assets/prey_140/) and iOS (ios-native/HungrySharkEvolution/Resources/Assets/)`);
+  console.log(`  - Synced to Web (public/assets/prey_140/) and iOS (ios-native/DeepseaEvolution/Resources/Assets/)`);
 }
 
 main().catch((err) => {

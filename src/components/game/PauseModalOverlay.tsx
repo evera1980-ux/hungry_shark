@@ -121,7 +121,7 @@ export const PauseModalOverlay: React.FC<PauseModalOverlayProps> = ({
                   className="w-full h-full"
                   labelClassName="text-[2.25cqw]"
                 >
-                  {lang === 'zh' ? '语言: 中文 / EN' : 'Language: EN / 中文'}
+                  {t('pause_btn_lang_switch')}
                 </UiSettingButton>
 
                 <UiSettingButton

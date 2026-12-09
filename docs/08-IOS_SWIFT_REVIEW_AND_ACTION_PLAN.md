@@ -4,8 +4,8 @@
 
 ## 1. 当前工程规模（`ios-native/`）
 
-- **源码**：**27 个 App `.swift`（19,439 行）** + `HungrySharkEvolutionTests/GameRulesTests.swift`（**723 行，11 个 XCTest 方法**）。
-- **模块划分**：`Core/` (5)、`Rendering/` (7)、`UI/` (5 视图 + `Components/` 3)、`State/` (2)、`Audio/` (2)、`Monetization/` (1)、`Generated/` (1)、`HungrySharkEvolutionApp.swift`。
+- **源码**：**27 个 App `.swift`（19,439 行）** + `DeepseaEvolutionTests/GameRulesTests.swift`（**723 行，11 个 XCTest 方法**）。
+- **模块划分**：`Core/` (5)、`Rendering/` (7)、`UI/` (5 视图 + `Components/` 3)、`State/` (2)、`Audio/` (2)、`Monetization/` (1)、`Generated/` (1)、`DeepseaEvolutionApp.swift`。
 - **资源束**：`Resources/Assets/` 共 **337 个文件**（WebP 图集/鲨鱼/猎物 + 7 份 `shared/configs/*.json` + `game_data.json`），全量注册于 `project.pbxproj`。
 
 ## 2. 任务状态总览

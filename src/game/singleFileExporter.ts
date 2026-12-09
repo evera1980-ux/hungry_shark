@@ -3,7 +3,7 @@ import { GAME_CONFIG } from './config';
 import { SHARK_EVOLUTION_FORMS } from './sharkEvolutionConfig';
 
 /**
- * Generates and downloads a standalone single-file HTML5 version of Hungry Shark: Infinite Evolution
+ * Generates and downloads a standalone single-file HTML5 version of Deepsea:evolution
  * featuring the 48-Shark Body Evolution Matrix (6x8 valley-aligned slicing of sharks_ec921c3b.png),
  * depth-stratified marine ecology, relative prey shrink, and cross-run body evolution progression.
  */
@@ -13,7 +13,7 @@ export function downloadStandaloneSingleFileHtml(): void {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Hungry Shark: 48-Form Evolution | 饥饿鲨：48阶本体进化</title>
+<title>Deepsea:evolution</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   html, body { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #020617; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #f8fafc; touch-action: none; }
@@ -344,7 +344,7 @@ requestAnimationFrame(loop);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'hungry-shark-48-evolution.html';
+  a.download = 'deepsea-evolution.html';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
