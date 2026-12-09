@@ -241,8 +241,11 @@ public struct PreyAtlasStageThresholdsConfig: Decodable, Sendable {
 public struct PreyGoldGeneTierBandConfig: Decodable, Sendable {
     public let minTier: Int
     public let maxTier: Int
-    public let minBaseGenes: Int
-    public let maxBaseGenes: Int
+    public let minBase: Int
+    public let maxBase: Int
+
+    public var minBaseGenes: Int { minBase }
+    public var maxBaseGenes: Int { maxBase }
 }
 
 public struct PreySchoolingDifficultyMultipliersConfig: Decodable, Sendable {
@@ -253,7 +256,9 @@ public struct PreySchoolingDifficultyMultipliersConfig: Decodable, Sendable {
     public let smallGroupMinSize: Int
     public let smallGroupMult: Double
     public let solitaryMult: Double
-    public let apexBossSolitaryMult: Double
+    public let solitaryApexMult: Double
+
+    public var apexBossSolitaryMult: Double { solitaryApexMult }
 }
 
 public struct PreyAtlasMasteryConfig: Decodable, Sendable {

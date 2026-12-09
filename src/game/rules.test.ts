@@ -6470,7 +6470,72 @@ test('Diamond & Gene Shop (钻石与基因补给商城): recharge tiers with 2x 
   assert.equal(failPurchase.purchased, false);
   assert.equal(failPurchase.reason, 'INSUFFICIENT_DIAMONDS');
   assert.equal(getBankedDiamonds(failPurchase.updatedSave), 120);
+
+  // 5. iOS DomainConfigs.swift Decodable stored property names must exactly match JSON keys
+  const domainConfigsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'ios-native/DeepseaEvolution/Core/DomainConfigs.swift'),
+    'utf-8'
+  );
+  const extractSwiftStructStoredProps = (structName: string): Array<{ name: string; optional: boolean }> => {
+    const regex = new RegExp(`public struct ${structName}:[^{]+\\{([\\s\\S]*?)\\n\\}`);
+    const match = domainConfigsSrc.match(regex);
+    assert.ok(match, `Missing struct ${structName} in DomainConfigs.swift`);
+    const body = match[1];
+    const props: Array<{ name: string; optional: boolean }> = [];
+    for (const line of body.split('\n')) {
+      const m = line.match(/^\s*public\s+let\s+(\w+)\s*:\s*([^\n{]+)$/);
+      if (m) {
+        props.push({ name: m[1], optional: m[2].trim().endsWith('?') });
+      }
+    }
+    return props;
+  };
+
+  const preyEcologyJson = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'shared/configs/prey_ecology_config.json'), 'utf-8')
+  );
+  const adsMonetizationJson = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'shared/configs/ads_and_monetization_config.json'), 'utf-8')
+  );
+
+  for (const p of extractSwiftStructStoredProps('PreyAtlasStageThresholdsConfig')) {
+    assert.ok(
+      p.optional || p.name in preyEcologyJson.atlasMasteryConfig.stageThresholds,
+      `PreyAtlasStageThresholdsConfig.${p.name} missing in prey_ecology_config.json`
+    );
+  }
+  for (const p of extractSwiftStructStoredProps('PreyGoldGeneTierBandConfig')) {
+    for (const band of preyEcologyJson.atlasMasteryConfig.goldGeneBaseByTierBand) {
+      assert.ok(
+        p.optional || p.name in band,
+        `PreyGoldGeneTierBandConfig.${p.name} missing in prey_ecology_config.json goldGeneBaseByTierBand`
+      );
+    }
+  }
+  for (const p of extractSwiftStructStoredProps('PreySchoolingDifficultyMultipliersConfig')) {
+    assert.ok(
+      p.optional || p.name in preyEcologyJson.atlasMasteryConfig.schoolingDifficultyMultipliers,
+      `PreySchoolingDifficultyMultipliersConfig.${p.name} missing in prey_ecology_config.json schoolingDifficultyMultipliers`
+    );
+  }
+  for (const p of extractSwiftStructStoredProps('DiamondRechargeTierConfig')) {
+    for (const tier of adsMonetizationJson.diamondShopConfig.rechargeTiers) {
+      assert.ok(
+        p.optional || p.name in tier,
+        `DiamondRechargeTierConfig.${p.name} missing in ads_and_monetization_config.json rechargeTiers`
+      );
+    }
+  }
+  for (const p of extractSwiftStructStoredProps('DiamondGeneBundleConfig')) {
+    for (const bundle of adsMonetizationJson.diamondShopConfig.geneBundles) {
+      assert.ok(
+        p.optional || p.name in bundle,
+        `DiamondGeneBundleConfig.${p.name} missing in ads_and_monetization_config.json geneBundles`
+      );
+    }
+  }
 });
+
 
 
 

@@ -2365,9 +2365,9 @@ public enum GameRules {
         }
         if prey.isBoss || prey.bodyLengthCm >= 350.0 {
             return PreySchoolingHabitInfo(
-                habitKey: "APEX_BOSS_SOLITARY",
-                multiplier: multCfg?.apexBossSolitaryMult ?? 2.2,
-                labelI18nKey: "prey_atlas_habit_apex_boss"
+                habitKey: "SOLITARY_APEX",
+                multiplier: multCfg?.solitaryApexMult ?? 2.2,
+                labelI18nKey: "prey_atlas_habit_solitary_apex"
             )
         }
         return PreySchoolingHabitInfo(
@@ -2383,7 +2383,7 @@ public enum GameRules {
             let band = bands.first(where: { clampedTier >= $0.minTier && clampedTier <= $0.maxTier }) ?? bands[bands.count - 1]
             let span = max(1, band.maxTier - band.minTier)
             let t = max(0.0, min(1.0, Double(clampedTier - band.minTier) / Double(span)))
-            return Int((Double(band.minBaseGenes) + t * Double(band.maxBaseGenes - band.minBaseGenes)).rounded())
+            return Int((Double(band.minBase) + t * Double(band.maxBase - band.minBase)).rounded())
         }
         return 8 + clampedTier * 2
     }
