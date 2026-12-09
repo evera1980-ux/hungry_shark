@@ -1134,23 +1134,24 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func buyGeneBundleWithDiamonds(bundleId: String) -> (purchased: Bool, reason: String?, genesGranted: Int, diamondCost: Int) {
-        if isTrialLockedInRun {
+        if isActiveTrialInRun {
             return (false, "TRIAL_LOCKED", 0, 0)
         }
         flushPendingSaveMutations(persistToDisk: false)
-        let res = GameRules.buyGeneBundleWithDiamonds(bundleId: bundleId, save: save)
+        let res = GameRules.purchaseGeneBundleWithDiamonds(bundleId: bundleId, save: save)
         if res.success {
             save = res.updatedSave
             persistSave()
             flushTelemetryImmediate()
             playSuccessSound()
-            return (true, nil, res.genesAdded, res.diamondCost)
+            return (true, nil, res.genesAdded, res.diamondsSpent)
         }
-        return (false, res.reason, 0, res.diamondCost)
+        let reason = res.insufficientDiamonds ? "INSUFFICIENT_DIAMONDS" : "INVALID_BUNDLE"
+        return (false, reason, 0, res.diamondsSpent)
     }
 
     public func rechargeDiamondsTier(tierId: String) -> (recharged: Bool, diamondsGranted: Int, wasFirstRechargeDouble: Bool) {
-        if isTrialLockedInRun {
+        if isActiveTrialInRun {
             return (false, 0, false)
         }
         flushPendingSaveMutations(persistToDisk: false)

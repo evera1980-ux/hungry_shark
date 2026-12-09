@@ -2482,6 +2482,21 @@ public enum GameRules {
         return (next, claimedCount, totalGenes)
     }
 
+    public static func getDiamondGeneBundles() -> [DiamondGeneBundleConfig] {
+        DomainConfigs.adsAndMonetization.diamondShopConfig?.geneBundles ?? []
+    }
+
+    public static func getDiamondRechargeTiers() -> [DiamondRechargeTierConfig] {
+        DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers ?? []
+    }
+
+    public static func isFirstRechargeAvailable(tierId: String, save: SharkMetaSaveData) -> Bool {
+        guard let tier = DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers.first(where: { $0.id == tierId }) else {
+            return false
+        }
+        return tier.firstTimeDouble && !save.firstRechargeClaimedIds.contains(tier.id)
+    }
+
     public static func rechargeDiamonds(tierId: String, save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, success: Bool, diamondsAdded: Int, wasFirstRechargeDouble: Bool) {
         guard let tier = DomainConfigs.adsAndMonetization.diamondShopConfig?.rechargeTiers.first(where: { $0.id == tierId }) else {
             return (save, false, 0, false)

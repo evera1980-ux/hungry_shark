@@ -1130,6 +1130,7 @@ public struct DiamondAndGeneShopSheetView: View {
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(Array(geneBundles.enumerated()), id: \.element.id) { idx, bundle in
                     let canAfford = vm.save.bankedDiamonds >= bundle.diamondCost
+                    let totalGenes = bundle.genes + bundle.bonusGenes
                     let emblemName = resolveGeneBundleEmblem(idx: idx)
                     let gaugePct = Double(idx + 1) / Double(max(1, geneBundles.count))
 
@@ -1143,7 +1144,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         AutoMarqueeBannerText(
-                                            text: vm.t(bundle.nameKey),
+                                            text: vm.t(bundle.titleKey),
                                             fontSize: 10.5,
                                             fontWeight: .black,
                                             color: Color(hex: "EAF8FF"),
@@ -1151,7 +1152,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                             alignment: .leading
                                         )
                                         Spacer(minLength: 2)
-                                        if let badgeKey = bundle.badgeKey, !badgeKey.isEmpty {
+                                        if let badgeKey = bundle.tagKey, !badgeKey.isEmpty {
                                             Text(vm.t(badgeKey))
                                                 .font(.system(size: 7.5, weight: .black))
                                                 .foregroundColor(Color(hex: "241201"))
@@ -1170,13 +1171,13 @@ public struct DiamondAndGeneShopSheetView: View {
 
                             VStack(spacing: 2) {
                                 HStack {
-                                    Text("+\(bundle.genes.formatted()) \(vm.t("shop_balance_genes"))")
+                                    Text("+\(bundle.genes.formatted())\(bundle.bonusGenes > 0 ? " + \(bundle.bonusGenes.formatted())" : "") \(vm.t("shop_balance_genes"))")
                                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "64F5DC"))
                                     Spacer()
-                                    Text(bundle.bonusPct > 0 ? vm.t("shop_bonus_tag_pct", ["pct": "\(bundle.bonusPct)"]) : "100%")
+                                    Text(bundle.bonusGenes > 0 ? vm.t("shop_bonus_genes_tag", ["bonus": "\(bundle.bonusGenes)"]) : "100%")
                                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                                        .foregroundColor(bundle.bonusPct > 0 ? Color(hex: "FBD371") : Color(hex: "5EEAD4"))
+                                        .foregroundColor(bundle.bonusGenes > 0 ? Color(hex: "FBD371") : Color(hex: "5EEAD4"))
                                 }
                                 GeometryReader { barGeo in
                                     ZStack(alignment: .leading) {
@@ -1200,7 +1201,7 @@ public struct DiamondAndGeneShopSheetView: View {
                             HStack {
                                 HStack(spacing: 3) {
                                     UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
-                                    Text("+\(bundle.genes.formatted())")
+                                    Text("+\(totalGenes.formatted())")
                                         .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "64F5DC"))
                                 }
@@ -1258,6 +1259,7 @@ public struct DiamondAndGeneShopSheetView: View {
                     let totalGranted = tier.diamonds + bonusAmount
                     let emblemName = resolveDiamondTierEmblem(idx: idx)
                     let gaugePct = Double(idx + 1) / Double(max(1, rechargeTiers.count))
+                    let priceLabel = vm.save.lang == "zh" ? "¥\(Int(tier.priceCny))" : String(format: "$%.2f", tier.priceUsd)
 
                     ZStack {
                         BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
@@ -1269,7 +1271,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         AutoMarqueeBannerText(
-                                            text: vm.t(tier.nameKey),
+                                            text: vm.t(tier.titleKey),
                                             fontSize: 10.5,
                                             fontWeight: .black,
                                             color: Color(hex: "EAF8FF"),
@@ -1285,7 +1287,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                                 .background(
                                                     BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
                                                 )
-                                        } else if let badgeKey = tier.badgeKey, !badgeKey.isEmpty {
+                                        } else if let badgeKey = tier.tagKey, !badgeKey.isEmpty {
                                             Text(vm.t(badgeKey))
                                                 .font(.system(size: 7.5, weight: .black))
                                                 .foregroundColor(Color(hex: "67E8F9"))
@@ -1353,7 +1355,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                         toastMsg = vm.t("shop_toast_recharged", ["diamonds": "\(res.diamondsGranted)"])
                                     }
                                 } label: {
-                                    Text(vm.t(tier.priceKey))
+                                    Text(priceLabel)
                                         .font(.system(size: 9.5, weight: .black))
                                         .foregroundColor(Color(hex: "241201"))
                                         .padding(.horizontal, 10).padding(.vertical, 4)
