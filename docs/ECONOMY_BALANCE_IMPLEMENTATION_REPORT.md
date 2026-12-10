@@ -9,14 +9,11 @@
 
 ## 2. 已落地经济与成长核心规则
 
-- **单源结算与 Trial 隔离**：Web/iOS 捕食奖励统一经 `buildPredationRewardPlan` 拆出拾取物单次入账；`isEligibleForPermanentProgress` 保留 Trial 拾取货币并隔离纪录/王冠/解锁升级切鲨/任务成就/局数；废除普通捕食 `Math.max(1)` 基因地板，改用分阶掉率+保底与高阶基因稀释。
+- **单源结算与行为分层基因掉落**：Web/iOS 捕食奖励统一经 `buildPredationRewardPlan` / `computePredationSettlement` 拆出拾取物单次入账；`isEligibleForPermanentProgress` 保留 Trial 拾取货币并隔离纪录/王冠/解锁升级切鲨/任务成就/局数；普通猎物（`T1..17: 2.5%/24保底 -> 1🧬`，`T18+: 10%/8保底 -> 1~2🧬`）主产金币与经验，特殊捕食（黄金鱼 `1.5x`、冲刺破甲 `1.5x`、深渊巨兽 `2.2x`、Boss、宿敌反杀 `3.0x`）100% 必掉并按 `sqrt(geneValue)` 缩放，贡献单局 70%+ 基因产出。
 - **王冠与图鉴（`D3-A` + `[ECON-AUDIT]`）**：48 阶王冠统一 `end_of_run` 定额发放（禁用 Trial 与双倍广告），Atlas 剥离王冠金币/基因加成；图鉴额外解锁与代际收益采用加法叠合并双端封顶 `<= 2.40x`。
-- **成长与防跳阶（`D7` + `[ECON-AUDIT]`）**：躯体强化咬合突破点（`Lv.5` / `Lv.10`）与基因收费节点合一，48 阶晋升 `0/47` 负跃迁；`allowVerticalParentUnlock: false` 强制线性前序 `index-1` 解锁；48 阶 `reqMaxInRunLevel` / `reqMaxDepth` 单调拉伸至 `Lv.32 / 8500m`；收敛局内升级/强化/切鲨回血；统一 iOS 吸口锥区（移除误混入的 `magnetRadius`）。
-- **狂暴、悬赏与广告（`D4` / `D8` / `2026-12`）**：废除 `frenzyStack` 与死分支 `FRENZY_PREY`；5 广告位（含 `next_unowned_shark` 试玩、6 代阶梯 `SUPPLY_DROP`、`DOUBLE_SETTLEMENT` 2x）统一频控；`2026-12-01` 移除旧版局内 `0/2` 随机小鱼悬赏链路，由 `retention_missions_achievements_config.json` 每日悬赏 + 12×5 生涯成就替代。
-
-- **猎物图鉴三阶精通与钻石基因商城（`2026-12-07`）**：`prey_ecology_config.json` `atlasMasteryConfig` 定义三阶段门槛（`10` 解锁彩图与详情 / `99` 银框 / `199` 金框）与按 `生态阶位 T1~T48 × 群居习性难度 (1.0x~2.2x)` 的一次性金框基因奖励（不扣捕获数）；`ads_and_monetization_config.json` `diamondShopConfig` 定义 6 档钻石充值（首充双倍）与 5 档钻石兑换基因包（不含金币包）。
+- **成长门禁校准与双货币供需匹配（`2026-12-09`）**：躯体强化咬合突破点（`Lv.5` / `Lv.10`）与基因收费节点合一，48 阶晋升 `0/47` 负跃迁；`allowVerticalParentUnlock: false` 强制线性前序 `index-1` 解锁；48 阶 `reqMaxInRunLevel` 平滑映射至 `Lv.1 ~ Lv.20`（匹配 `exponent: 1.52` 下 4~5 分钟自然捕食可达等级，使 `Gene Surge` 回归加速/救命工具而非强制买路钱）；G4~G6 `unlockGenes`、`unlockCoins` 与 `baseUpgradeCoinCost` 按代际成长节奏重分布（48 阶解锁基因 `53,292 🧬`、主线必经总基因 `71,683 🧬`、全满级总基因 `107,563 🧬`，主线必经总金币 `576,532 💰`），确保单局金币流速始终领先于前置强化金币需求，杜绝“买/攒够基因却被金币卡死”。
+- **狂暴、悬赏、广告与商城边界（`2026-12-09`）**：6 代阶梯 `SUPPLY_DROP` 基因奖励校准为 `15 / 35 / 70 / 120 / 200 / 320 🧬`（日限 6 次），钻石商城 5 档基因包提升为 `120 / 400 / 1,150 / 2,600 / 5,800 🧬`（`2.0 ~ 2.93 🧬/💎`），建立清晰的 IAA 与 IAP 价值边界；`retention_missions_achievements_config.json`（`schemaVersion: 2`）每日悬赏（G1..G6 每日全清 `20..60 💎`）与 12×5 生涯成就（60 档合计 `4,380 💎`）统一为纯钻石产出（`coins: 0, genes: 0`）。
 
 ## 3. 验证状态
 
 - `npm run sync:ios`、`npx tsx --test src/game/rules.test.ts`（**65 / 65**）、`npm run lint`、`npm run build` 全绿通过。
-- `scripts/economy-simulator/simulator.test.ts` 为 `2026-11-26` Task 05 基线断言；自 `2026-12-03 [ECON-AUDIT]` 拉伸门禁至 `Lv.32 / 8500m` 并移除旧随机悬赏后，如再运行经济模拟需同步更新模拟器基线期望。

@@ -1716,7 +1716,12 @@ export default function App() {
 
   // Retention Claim & Refresh Handlers (Daily Missions + 3/3 Bonus Chest + 12 5-Tier Achievements)
   const applyRetentionRewardToSaveAndSim = useCallback(
-    (nextSave: SharkMetaSaveData, coinsAwarded: number, genesAwarded: number) => {
+    (
+      nextSave: SharkMetaSaveData,
+      diamondsAwarded: number,
+      coinsAwarded: number = 0,
+      genesAwarded: number = 0
+    ) => {
       metaSaveRef.current = nextSave;
       saveSharkMetaSave(nextSave);
       setMetaSave(nextSave);
@@ -1731,11 +1736,12 @@ export default function App() {
       const badgeCounts = getUnclaimedRetentionBadgeCount(nextSave);
       setHudState((prev) => ({
         ...prev,
+        diamonds: nextSave.bankedDiamonds ?? 0,
         coins: nextSave.bankedCoins,
         genes: nextSave.bankedGenes,
         unclaimedRetentionCount: badgeCounts.totalReady,
       }));
-      if (coinsAwarded > 0 || genesAwarded > 0) {
+      if (diamondsAwarded > 0 || coinsAwarded > 0 || genesAwarded > 0) {
         soundFX.playEvolution();
       }
     },
@@ -1764,6 +1770,7 @@ export default function App() {
       if (res.claimed) {
         applyRetentionRewardToSaveAndSim(
           res.updatedSave,
+          res.diamondsGranted,
           res.coinsGranted,
           res.genesGranted
         );
@@ -1778,6 +1785,7 @@ export default function App() {
     if (res.claimed) {
       applyRetentionRewardToSaveAndSim(
         res.updatedSave,
+        res.diamondsGranted,
         res.coinsGranted,
         res.genesGranted
       );
@@ -1791,7 +1799,7 @@ export default function App() {
         const synced = getSyncedSaveForRetentionClaim();
         const res = refreshDailyMissionSlot(synced, validIdx, isAd);
         if (res.refreshed) {
-          applyRetentionRewardToSaveAndSim(res.updatedSave, 0, 0);
+          applyRetentionRewardToSaveAndSim(res.updatedSave, 0, 0, 0);
           soundFX.playCoin();
         }
       };
@@ -1813,6 +1821,7 @@ export default function App() {
       if (res.claimed) {
         applyRetentionRewardToSaveAndSim(
           res.updatedSave,
+          res.diamondsGranted,
           res.coinsGranted,
           res.genesGranted
         );
@@ -1827,6 +1836,7 @@ export default function App() {
     if (res.claimedCount > 0) {
       applyRetentionRewardToSaveAndSim(
         res.updatedSave,
+        res.totalDiamondsGranted,
         res.totalCoinsGranted,
         res.totalGenesGranted
       );

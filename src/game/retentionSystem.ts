@@ -37,10 +37,10 @@ export interface DailyMissionTemplateConfig {
 
 export interface DailyMissionGenerationRewards {
   generation: number;
-  slot1: { coins: number; genes: number };
-  slot2: { coins: number; genes: number };
-  slot3: { coins: number; genes: number };
-  bonusChest: { coins: number; genes: number };
+  slot1: { diamonds: number; coins: number; genes: number };
+  slot2: { diamonds: number; coins: number; genes: number };
+  slot3: { diamonds: number; coins: number; genes: number };
+  bonusChest: { diamonds: number; coins: number; genes: number };
 }
 
 export interface DailyMissionSlotState {
@@ -49,6 +49,7 @@ export interface DailyMissionSlotState {
   templateId: string;
   progress: number;
   target: number;
+  rewardDiamonds: number;
   rewardCoins: number;
   rewardGenes: number;
   claimed: boolean;
@@ -90,6 +91,7 @@ export interface AchievementTierConfig {
   titleZh: string;
   titleEn: string;
   target: number;
+  diamondReward: number;
   coinReward: number;
   geneReward: number;
 }
@@ -155,6 +157,7 @@ export interface RetentionToastNotification {
   subtitleZh: string;
   subtitleEn: string;
   badgeIcon: string;
+  rewardDiamonds: number;
   rewardCoins: number;
   rewardGenes: number;
 }
@@ -270,8 +273,9 @@ function buildSlotFromTemplate(
     templateId: template.id,
     progress: 0,
     target,
-    rewardCoins: slotReward.coins,
-    rewardGenes: slotReward.genes,
+    rewardDiamonds: slotReward.diamonds,
+    rewardCoins: 0,
+    rewardGenes: 0,
     claimed: false,
     notified: false,
   };
@@ -371,6 +375,29 @@ export function ensureRetentionStateInitialized(
     hasUnknownTemplate
   ) {
     currentDaily = generateDailyMissionsForDate(save, dateKey);
+  } else if (
+    currentDaily.slots.some(
+      (s) => typeof s.rewardDiamonds !== 'number' || s.rewardDiamonds <= 0 || s.rewardCoins > 0 || s.rewardGenes > 0
+    )
+  ) {
+    const genRewards = getDailyRewardsForGeneration(currentDaily.generationSnapshot || 1);
+    currentDaily = {
+      ...currentDaily,
+      slots: currentDaily.slots.map((s, idx) => {
+        const slotReward =
+          idx === 0
+            ? genRewards.slot1
+            : idx === 1
+            ? genRewards.slot2
+            : genRewards.slot3;
+        return {
+          ...s,
+          rewardDiamonds: slotReward.diamonds,
+          rewardCoins: 0,
+          rewardGenes: 0,
+        };
+      }) as [DailyMissionSlotState, DailyMissionSlotState, DailyMissionSlotState],
+    };
   }
 
   if (
@@ -551,11 +578,12 @@ export function recordRunRetentionProgress(
           templateId: slot.templateId,
           titleZh: `🎯 每日任务达成：${template.nameZh}`,
           titleEn: `🎯 Daily Mission Complete: ${template.nameEn}`,
-          subtitleZh: `可领取 +${slot.rewardCoins}🪙 +${slot.rewardGenes}🧬`,
-          subtitleEn: `Ready to claim +${slot.rewardCoins}🪙 +${slot.rewardGenes}🧬`,
+          subtitleZh: `可领取 +${slot.rewardDiamonds}💎`,
+          subtitleEn: `Ready to claim +${slot.rewardDiamonds}💎`,
           badgeIcon: '🎯',
-          rewardCoins: slot.rewardCoins,
-          rewardGenes: slot.rewardGenes,
+          rewardDiamonds: slot.rewardDiamonds,
+          rewardCoins: 0,
+          rewardGenes: 0,
         });
       }
       return {
@@ -633,11 +661,12 @@ export function recordRunRetentionProgress(
           tier: highestReached,
           titleZh: `${tierCfg.badgeIcon} 生涯成就突破：${ach.nameZh} (${tierCfg.titleZh})`,
           titleEn: `${tierCfg.badgeIcon} Milestone Reached: ${ach.nameEn} (${tierCfg.titleEn})`,
-          subtitleZh: `可领取 +${tierCfg.coinReward}🪙 +${tierCfg.geneReward}🧬`,
-          subtitleEn: `Ready to claim +${tierCfg.coinReward}🪙 +${tierCfg.geneReward}🧬`,
+          subtitleZh: `可领取 +${tierCfg.diamondReward}💎`,
+          subtitleEn: `Ready to claim +${tierCfg.diamondReward}💎`,
           badgeIcon: tierCfg.badgeIcon,
-          rewardCoins: tierCfg.coinReward,
-          rewardGenes: tierCfg.geneReward,
+          rewardDiamonds: tierCfg.diamondReward,
+          rewardCoins: 0,
+          rewardGenes: 0,
         });
       }
     }
@@ -656,7 +685,7 @@ export function recordRunRetentionProgress(
 }
 
 /**
- * Claims the reward for a completed Daily Mission slot (0, 1, or 2). Idempotent against double claims.
+ * Claims the diamond reward for a completed Daily Mission slot (0, 1, or 2). Idempotent against double claims.
  */
 export function claimDailyMissionReward(
   save: SharkMetaSaveData,
@@ -664,6 +693,7 @@ export function claimDailyMissionReward(
   dateKey: string = getLocalDateKey()
 ): {
   updatedSave: SharkMetaSaveData;
+  diamondsGranted: number;
   coinsGranted: number;
   genesGranted: number;
   claimed: boolean;
@@ -672,7 +702,13 @@ export function claimDailyMissionReward(
   const daily = baseSave.dailyMissions!;
   const slot = daily.slots[slotIndex];
   if (!slot || slot.claimed || slot.progress < slot.target) {
-    return { updatedSave: baseSave, coinsGranted: 0, genesGranted: 0, claimed: false };
+    return {
+      updatedSave: baseSave,
+      diamondsGranted: 0,
+      coinsGranted: 0,
+      genesGranted: 0,
+      claimed: false,
+    };
   }
 
   const nextSlots = [...daily.slots] as [
@@ -687,14 +723,15 @@ export function claimDailyMissionReward(
   };
 
   const prevStats = baseSave.lifetimeStats ?? createDefaultLifetimeStats();
+  const diamonds = Math.max(0, Math.floor(slot.rewardDiamonds || 0));
   return {
     claimed: true,
-    coinsGranted: slot.rewardCoins,
-    genesGranted: slot.rewardGenes,
+    diamondsGranted: diamonds,
+    coinsGranted: 0,
+    genesGranted: 0,
     updatedSave: {
       ...baseSave,
-      bankedCoins: baseSave.bankedCoins + slot.rewardCoins,
-      bankedGenes: baseSave.bankedGenes + slot.rewardGenes,
+      bankedDiamonds: Math.max(0, Math.floor(baseSave.bankedDiamonds ?? 0)) + diamonds,
       lifetimeStats: {
         ...prevStats,
         totalBountiesCompleted: prevStats.totalBountiesCompleted + 1,
@@ -715,6 +752,7 @@ export function claimDailyBonusChest(
   dateKey: string = getLocalDateKey()
 ): {
   updatedSave: SharkMetaSaveData;
+  diamondsGranted: number;
   coinsGranted: number;
   genesGranted: number;
   claimed: boolean;
@@ -723,21 +761,26 @@ export function claimDailyBonusChest(
   const daily = baseSave.dailyMissions!;
   const allCompleted = daily.slots.every((s) => s.progress >= s.target);
   if (daily.bonusChestClaimed || !allCompleted) {
-    return { updatedSave: baseSave, coinsGranted: 0, genesGranted: 0, claimed: false };
+    return {
+      updatedSave: baseSave,
+      diamondsGranted: 0,
+      coinsGranted: 0,
+      genesGranted: 0,
+      claimed: false,
+    };
   }
 
   const genRewards = getDailyRewardsForGeneration(daily.generationSnapshot);
-  const coins = genRewards.bonusChest.coins;
-  const genes = genRewards.bonusChest.genes;
+  const diamonds = Math.max(0, Math.floor(genRewards.bonusChest.diamonds || 0));
 
   return {
     claimed: true,
-    coinsGranted: coins,
-    genesGranted: genes,
+    diamondsGranted: diamonds,
+    coinsGranted: 0,
+    genesGranted: 0,
     updatedSave: {
       ...baseSave,
-      bankedCoins: baseSave.bankedCoins + coins,
-      bankedGenes: baseSave.bankedGenes + genes,
+      bankedDiamonds: Math.max(0, Math.floor(baseSave.bankedDiamonds ?? 0)) + diamonds,
       dailyMissions: {
         ...daily,
         bonusChestClaimed: true,
@@ -837,6 +880,7 @@ export function claimAchievementReward(
 ): {
   updatedSave: SharkMetaSaveData;
   claimedTiers: AchievementTierConfig[];
+  diamondsGranted: number;
   coinsGranted: number;
   genesGranted: number;
   claimed: boolean;
@@ -847,6 +891,7 @@ export function claimAchievementReward(
     return {
       updatedSave: baseSave,
       claimedTiers: [],
+      diamondsGranted: 0,
       coinsGranted: 0,
       genesGranted: 0,
       claimed: false,
@@ -858,15 +903,13 @@ export function claimAchievementReward(
   const prevClaimed = achMap[ach.id]?.claimedTier ?? 0;
 
   let nextClaimedTier = prevClaimed;
-  let coinsGranted = 0;
-  let genesGranted = 0;
+  let diamondsGranted = 0;
   const claimedTiers: AchievementTierConfig[] = [];
 
   for (const tierCfg of ach.tiers) {
     if (tierCfg.tier > prevClaimed && currentVal >= tierCfg.target) {
       nextClaimedTier = Math.max(nextClaimedTier, tierCfg.tier);
-      coinsGranted += tierCfg.coinReward;
-      genesGranted += tierCfg.geneReward;
+      diamondsGranted += Math.max(0, Math.floor(tierCfg.diamondReward || 0));
       claimedTiers.push(tierCfg);
     }
   }
@@ -875,6 +918,7 @@ export function claimAchievementReward(
     return {
       updatedSave: baseSave,
       claimedTiers: [],
+      diamondsGranted: 0,
       coinsGranted: 0,
       genesGranted: 0,
       claimed: false,
@@ -884,12 +928,12 @@ export function claimAchievementReward(
   return {
     claimed: true,
     claimedTiers,
-    coinsGranted,
-    genesGranted,
+    diamondsGranted,
+    coinsGranted: 0,
+    genesGranted: 0,
     updatedSave: {
       ...baseSave,
-      bankedCoins: baseSave.bankedCoins + coinsGranted,
-      bankedGenes: baseSave.bankedGenes + genesGranted,
+      bankedDiamonds: Math.max(0, Math.floor(baseSave.bankedDiamonds ?? 0)) + diamondsGranted,
       achievements: {
         ...achMap,
         [ach.id]: {
@@ -912,21 +956,20 @@ export function claimAllReadyRetentionRewards(
   dateKey: string = getLocalDateKey()
 ): {
   updatedSave: SharkMetaSaveData;
+  totalDiamondsGranted: number;
   totalCoinsGranted: number;
   totalGenesGranted: number;
   claimedCount: number;
 } {
   let workingSave = ensureRetentionStateInitialized(save, dateKey);
-  let totalCoinsGranted = 0;
-  let totalGenesGranted = 0;
+  let totalDiamondsGranted = 0;
   let claimedCount = 0;
 
   for (const slotIdx of [0, 1, 2] as const) {
     const res = claimDailyMissionReward(workingSave, slotIdx, dateKey);
     if (res.claimed) {
       workingSave = res.updatedSave;
-      totalCoinsGranted += res.coinsGranted;
-      totalGenesGranted += res.genesGranted;
+      totalDiamondsGranted += res.diamondsGranted;
       claimedCount++;
     }
   }
@@ -934,8 +977,7 @@ export function claimAllReadyRetentionRewards(
   const chestRes = claimDailyBonusChest(workingSave, dateKey);
   if (chestRes.claimed) {
     workingSave = chestRes.updatedSave;
-    totalCoinsGranted += chestRes.coinsGranted;
-    totalGenesGranted += chestRes.genesGranted;
+    totalDiamondsGranted += chestRes.diamondsGranted;
     claimedCount++;
   }
 
@@ -943,16 +985,16 @@ export function claimAllReadyRetentionRewards(
     const achRes = claimAchievementReward(workingSave, ach.id, dateKey);
     if (achRes.claimed) {
       workingSave = achRes.updatedSave;
-      totalCoinsGranted += achRes.coinsGranted;
-      totalGenesGranted += achRes.genesGranted;
+      totalDiamondsGranted += achRes.diamondsGranted;
       claimedCount += achRes.claimedTiers.length;
     }
   }
 
   return {
     updatedSave: workingSave,
-    totalCoinsGranted,
-    totalGenesGranted,
+    totalDiamondsGranted,
+    totalCoinsGranted: 0,
+    totalGenesGranted: 0,
     claimedCount,
   };
 }

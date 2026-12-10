@@ -1288,15 +1288,21 @@ export function buildPredationRewardPlan(
     const isSpecial =
       Boolean(prey.config.isBoss) ||
       Boolean(encounter.isArmorCrush) ||
+      encounter.floatTextKey === 'float_nemesis_counter_kill' ||
       variant === 'GOLDEN_MUTANT' ||
       variant === 'ABYSS_BEHEMOTH';
     if (isSpecial && geneDropCfg.specialGuaranteed) {
       if (geneRollContext) {
         geneRollContext.pityMissStreak = 0;
       }
+      const specialRatio =
+        encounter.geneGain / Math.max(1, prey.config.geneValue);
+      const dampedBaseGene = Math.sqrt(Math.max(1, prey.config.geneValue));
       totalGenes = Math.max(
         geneDropCfg.minGenesWhenGuaranteed,
-        Math.round(encounter.geneGain * multipliers.effectiveGeneMult)
+        Math.round(
+          dampedBaseGene * specialRatio * multipliers.effectiveGeneMult
+        )
       );
     } else {
       const isLowTier = prey.config.tier <= geneDropCfg.lowTierMaxTier;
@@ -1313,9 +1319,13 @@ export function buildPredationRewardPlan(
         if (geneRollContext) {
           geneRollContext.pityMissStreak = 0;
         }
-        totalGenes = Math.max(
-          geneDropCfg.minGenesWhenGuaranteed,
-          Math.round(encounter.geneGain * multipliers.effectiveGeneMult)
+        const ordinaryCap = isLowTier ? 1 : 2;
+        totalGenes = Math.min(
+          ordinaryCap,
+          Math.max(
+            geneDropCfg.minGenesWhenGuaranteed,
+            Math.round(multipliers.effectiveGeneMult)
+          )
         );
       } else if (geneRollContext) {
         geneRollContext.pityMissStreak = missStreak + 1;

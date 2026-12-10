@@ -363,15 +363,53 @@ public struct DailyMissionSlotState: Codable, Sendable, Equatable {
     public var templateId: String
     public var target: Int
     public var progress: Int
+    public var rewardDiamonds: Int
     public var rewardCoins: Int
     public var rewardGenes: Int
     public var claimed: Bool
+
+    public init(
+        slotIndex: Int,
+        templateId: String,
+        target: Int,
+        progress: Int,
+        rewardDiamonds: Int = 0,
+        rewardCoins: Int = 0,
+        rewardGenes: Int = 0,
+        claimed: Bool
+    ) {
+        self.slotIndex = slotIndex
+        self.templateId = templateId
+        self.target = target
+        self.progress = progress
+        self.rewardDiamonds = rewardDiamonds
+        self.rewardCoins = rewardCoins
+        self.rewardGenes = rewardGenes
+        self.claimed = claimed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case slotIndex, templateId, target, progress, rewardDiamonds, rewardCoins, rewardGenes, claimed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.slotIndex = try c.decode(Int.self, forKey: .slotIndex)
+        self.templateId = try c.decode(String.self, forKey: .templateId)
+        self.target = try c.decode(Int.self, forKey: .target)
+        self.progress = try c.decode(Int.self, forKey: .progress)
+        self.rewardDiamonds = try c.decodeIfPresent(Int.self, forKey: .rewardDiamonds) ?? 0
+        self.rewardCoins = try c.decodeIfPresent(Int.self, forKey: .rewardCoins) ?? 0
+        self.rewardGenes = try c.decodeIfPresent(Int.self, forKey: .rewardGenes) ?? 0
+        self.claimed = try c.decode(Bool.self, forKey: .claimed)
+    }
 }
 
 public struct DailyMissionSaveState: Codable, Sendable, Equatable {
     public var dateKey: String
     public var generationIndex: Int
     public var slots: [DailyMissionSlotState]
+    public var bonusChestDiamonds: Int
     public var bonusChestCoins: Int
     public var bonusChestGenes: Int
     public var bonusChestClaimed: Bool
@@ -380,6 +418,55 @@ public struct DailyMissionSaveState: Codable, Sendable, Equatable {
     public var currentRunDepthM: Int
     public var currentRunLevel: Int
     public var currentRunMaxCombo: Int
+
+    public init(
+        dateKey: String,
+        generationIndex: Int,
+        slots: [DailyMissionSlotState],
+        bonusChestDiamonds: Int = 0,
+        bonusChestCoins: Int = 0,
+        bonusChestGenes: Int = 0,
+        bonusChestClaimed: Bool,
+        freeRefreshCountUsed: Int,
+        adRefreshCountUsed: Int,
+        currentRunDepthM: Int,
+        currentRunLevel: Int,
+        currentRunMaxCombo: Int
+    ) {
+        self.dateKey = dateKey
+        self.generationIndex = generationIndex
+        self.slots = slots
+        self.bonusChestDiamonds = bonusChestDiamonds
+        self.bonusChestCoins = bonusChestCoins
+        self.bonusChestGenes = bonusChestGenes
+        self.bonusChestClaimed = bonusChestClaimed
+        self.freeRefreshCountUsed = freeRefreshCountUsed
+        self.adRefreshCountUsed = adRefreshCountUsed
+        self.currentRunDepthM = currentRunDepthM
+        self.currentRunLevel = currentRunLevel
+        self.currentRunMaxCombo = currentRunMaxCombo
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dateKey, generationIndex, slots, bonusChestDiamonds, bonusChestCoins, bonusChestGenes, bonusChestClaimed
+        case freeRefreshCountUsed, adRefreshCountUsed, currentRunDepthM, currentRunLevel, currentRunMaxCombo
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.dateKey = try c.decode(String.self, forKey: .dateKey)
+        self.generationIndex = try c.decode(Int.self, forKey: .generationIndex)
+        self.slots = try c.decode([DailyMissionSlotState].self, forKey: .slots)
+        self.bonusChestDiamonds = try c.decodeIfPresent(Int.self, forKey: .bonusChestDiamonds) ?? 0
+        self.bonusChestCoins = try c.decodeIfPresent(Int.self, forKey: .bonusChestCoins) ?? 0
+        self.bonusChestGenes = try c.decodeIfPresent(Int.self, forKey: .bonusChestGenes) ?? 0
+        self.bonusChestClaimed = try c.decode(Bool.self, forKey: .bonusChestClaimed)
+        self.freeRefreshCountUsed = try c.decode(Int.self, forKey: .freeRefreshCountUsed)
+        self.adRefreshCountUsed = try c.decode(Int.self, forKey: .adRefreshCountUsed)
+        self.currentRunDepthM = try c.decode(Int.self, forKey: .currentRunDepthM)
+        self.currentRunLevel = try c.decode(Int.self, forKey: .currentRunLevel)
+        self.currentRunMaxCombo = try c.decode(Int.self, forKey: .currentRunMaxCombo)
+    }
 }
 
 public struct AchievementSaveState: Codable, Sendable, Equatable {
@@ -1658,19 +1745,22 @@ public enum GameRules {
             let coinGain = rawCoins > 0 ? max(1, Int((rawCoins * coinYield).rounded())) : 0
 
             var geneGain = 0
-            let rawGeneBase = Double(prey.geneValue) * frenzyGeneMult * crushGeneMult * mutGeneMult * bossBonus
+            let specialGeneMult = frenzyGeneMult * crushGeneMult * mutGeneMult * bossBonus
+            let rawGeneBase = Double(prey.geneValue) * specialGeneMult
             if rawGeneBase > 0 && prey.geneValue > 0 {
                 let isSpecial = isNemesis || prey.isBoss || isArmorCrush || mutationVariant == .GOLDEN_SWARM || mutationVariant == .ABYSS_BEHEMOTH
                 if isSpecial && geneDropCfg.specialGuaranteed {
                     genePityMissStreak = 0
-                    geneGain = max(geneDropCfg.minGenesWhenGuaranteed, Int((rawGeneBase * geneYield).rounded()))
+                    let dampedBaseGene = Double(max(1, prey.geneValue)).squareRoot()
+                    geneGain = max(geneDropCfg.minGenesWhenGuaranteed, Int((dampedBaseGene * specialGeneMult * geneYield).rounded()))
                 } else {
                     let isLowTier = prey.tier <= geneDropCfg.lowTierMaxTier
                     let chance = isLowTier ? geneDropCfg.lowTierChance : geneDropCfg.highTierChance
                     let pityLimit = isLowTier ? geneDropCfg.lowTierPityMissLimit : geneDropCfg.highTierPityMissLimit
                     if genePityMissStreak >= pityLimit || rng() < chance {
                         genePityMissStreak = 0
-                        geneGain = max(geneDropCfg.minGenesWhenGuaranteed, Int((rawGeneBase * geneYield).rounded()))
+                        let ordinaryCap = isLowTier ? 1 : 2
+                        geneGain = min(ordinaryCap, max(geneDropCfg.minGenesWhenGuaranteed, Int(geneYield.rounded())))
                     } else {
                         genePityMissStreak += 1
                     }
@@ -1926,10 +2016,10 @@ public enum GameRules {
         let genReward = getGenerationDailyRewardConfig(generationIndex: generationIndex)
         let genArrayIdx = max(0, min(5, generationIndex - 1))
 
-        let slotRewardSpecs: [(coins: Int, genes: Int)] = [
-            (genReward.slot1Coins, genReward.slot1Genes),
-            (genReward.slot2Coins, genReward.slot2Genes),
-            (genReward.slot3Coins, genReward.slot3Genes)
+        let slotRewardSpecs: [(diamonds: Int, coins: Int, genes: Int)] = [
+            (genReward.slot1Diamonds, 0, 0),
+            (genReward.slot2Diamonds, 0, 0),
+            (genReward.slot3Diamonds, 0, 0)
         ]
 
         let allTemplates = DomainConfigs.retentionMissionsAchievements.dailyMissions.templates
@@ -1963,6 +2053,7 @@ public enum GameRules {
                     templateId: chosen.id,
                     target: max(1, target),
                     progress: 0,
+                    rewardDiamonds: slotRewardSpecs[slotIdx].diamonds,
                     rewardCoins: slotRewardSpecs[slotIdx].coins,
                     rewardGenes: slotRewardSpecs[slotIdx].genes,
                     claimed: false
@@ -1974,8 +2065,9 @@ public enum GameRules {
             dateKey: dateKey,
             generationIndex: generationIndex,
             slots: slots,
-            bonusChestCoins: genReward.bonusChestCoins,
-            bonusChestGenes: genReward.bonusChestGenes,
+            bonusChestDiamonds: genReward.bonusChestDiamonds,
+            bonusChestCoins: 0,
+            bonusChestGenes: 0,
             bonusChestClaimed: false,
             freeRefreshCountUsed: 0,
             adRefreshCountUsed: 0,
@@ -1998,6 +2090,25 @@ public enum GameRules {
         let hasInvalidTemplate = next.dailyMissions?.slots.contains(where: { !validIds.contains($0.templateId) }) ?? true
         if next.dailyMissions == nil || next.dailyMissions?.dateKey != todayKey || (next.dailyMissions?.slots.count ?? 0) != 3 || hasInvalidTemplate {
             next.dailyMissions = generateDailyMissions(forDate: todayKey, save: next)
+        } else if var dm = next.dailyMissions {
+            // Auto-migrate existing daily missions created under schemaVersion 1 (missing diamond rewards)
+            let genReward = getGenerationDailyRewardConfig(generationIndex: dm.generationIndex)
+            let slotDiamonds = [genReward.slot1Diamonds, genReward.slot2Diamonds, genReward.slot3Diamonds]
+            var needsMigration = dm.bonusChestDiamonds <= 0
+            for i in dm.slots.indices {
+                if dm.slots[i].rewardDiamonds <= 0 {
+                    needsMigration = true
+                    dm.slots[i].rewardDiamonds = slotDiamonds.indices.contains(i) ? slotDiamonds[i] : slotDiamonds[0]
+                    dm.slots[i].rewardCoins = 0
+                    dm.slots[i].rewardGenes = 0
+                }
+            }
+            if needsMigration {
+                dm.bonusChestDiamonds = genReward.bonusChestDiamonds
+                dm.bonusChestCoins = 0
+                dm.bonusChestGenes = 0
+                next.dailyMissions = dm
+            }
         }
         return next
     }
@@ -2101,15 +2212,15 @@ public enum GameRules {
         return synced
     }
 
-    public static func claimDailyMissionReward(save: SharkMetaSaveData, slotIndex: Int) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+    public static func claimDailyMissionReward(save: SharkMetaSaveData, slotIndex: Int) -> (updatedSave: SharkMetaSaveData, claimed: Bool, diamonds: Int, coins: Int, genes: Int) {
         var synced = ensureRetentionStateInitialized(save: save)
         guard var dm = synced.dailyMissions,
               let idx = dm.slots.firstIndex(where: { $0.slotIndex == slotIndex }) else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         var slot = dm.slots[idx]
         guard !slot.claimed && slot.progress >= slot.target else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         slot.claimed = true
         dm.slots[idx] = slot
@@ -2117,24 +2228,22 @@ public enum GameRules {
         var stats = synced.lifetimeStats ?? .empty()
         stats.totalBountiesCompleted += 1
         synced.lifetimeStats = stats
-        synced.bankedCoins += slot.rewardCoins
-        synced.bankedGenes += slot.rewardGenes
-        return (synced, true, slot.rewardCoins, slot.rewardGenes)
+        synced.bankedDiamonds += slot.rewardDiamonds
+        return (synced, true, slot.rewardDiamonds, 0, 0)
     }
 
-    public static func claimDailyBonusChest(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+    public static func claimDailyBonusChest(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, claimed: Bool, diamonds: Int, coins: Int, genes: Int) {
         var synced = ensureRetentionStateInitialized(save: save)
         guard var dm = synced.dailyMissions,
               !dm.bonusChestClaimed,
               !dm.slots.isEmpty,
               dm.slots.allSatisfy({ $0.progress >= $0.target }) else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         dm.bonusChestClaimed = true
         synced.dailyMissions = dm
-        synced.bankedCoins += dm.bonusChestCoins
-        synced.bankedGenes += dm.bonusChestGenes
-        return (synced, true, dm.bonusChestCoins, dm.bonusChestGenes)
+        synced.bankedDiamonds += dm.bonusChestDiamonds
+        return (synced, true, dm.bonusChestDiamonds, 0, 0)
     }
 
     public static func refreshDailyMissionSlot(save: SharkMetaSaveData, slotIndex: Int, useRewardedAd: Bool) -> (updatedSave: SharkMetaSaveData, refreshed: Bool) {
@@ -2180,8 +2289,9 @@ public enum GameRules {
             templateId: replacement.id,
             target: max(1, target),
             progress: initialProgress,
-            rewardCoins: slot.rewardCoins,
-            rewardGenes: slot.rewardGenes,
+            rewardDiamonds: slot.rewardDiamonds,
+            rewardCoins: 0,
+            rewardGenes: 0,
             claimed: false
         )
         if useRewardedAd { dm.adRefreshCountUsed += 1 }
@@ -2190,48 +2300,44 @@ public enum GameRules {
         return (synced, true)
     }
 
-    public static func claimAchievementReward(save: SharkMetaSaveData, achievementId: String) -> (updatedSave: SharkMetaSaveData, claimed: Bool, coins: Int, genes: Int) {
+    public static func claimAchievementReward(save: SharkMetaSaveData, achievementId: String) -> (updatedSave: SharkMetaSaveData, claimed: Bool, diamonds: Int, coins: Int, genes: Int) {
         var synced = ensureRetentionStateInitialized(save: save)
         guard var achState = synced.achievements,
               let achCfg = DomainConfigs.retentionMissionsAchievements.achievements.items.first(where: { $0.id == achievementId }) else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         let currentClaimedTier = achState.claimedTierByAchievementId[achievementId] ?? 0
         guard currentClaimedTier < achCfg.tiers.count else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         let nextTierSpec = achCfg.tiers[currentClaimedTier]
         let metricVal = getAchievementMetricValue(save: synced, metric: achCfg.metric)
         guard metricVal >= nextTierSpec.target else {
-            return (synced, false, 0, 0)
+            return (synced, false, 0, 0, 0)
         }
         achState.claimedTierByAchievementId[achievementId] = nextTierSpec.tier
         synced.achievements = achState
-        synced.bankedCoins += nextTierSpec.rewardCoins
-        synced.bankedGenes += nextTierSpec.rewardGenes
-        return (synced, true, nextTierSpec.rewardCoins, nextTierSpec.rewardGenes)
+        synced.bankedDiamonds += nextTierSpec.rewardDiamonds
+        return (synced, true, nextTierSpec.rewardDiamonds, 0, 0)
     }
 
-    public static func claimAllReadyRetentionRewards(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, coins: Int, genes: Int, count: Int) {
+    public static func claimAllReadyRetentionRewards(save: SharkMetaSaveData) -> (updatedSave: SharkMetaSaveData, diamonds: Int, coins: Int, genes: Int, count: Int) {
         var current = ensureRetentionStateInitialized(save: save)
-        var totalCoins = 0
-        var totalGenes = 0
+        var totalDiamonds = 0
         var count = 0
 
         for slotIdx in 0..<3 {
             let res = claimDailyMissionReward(save: current, slotIndex: slotIdx)
             if res.claimed {
                 current = res.updatedSave
-                totalCoins += res.coins
-                totalGenes += res.genes
+                totalDiamonds += res.diamonds
                 count += 1
             }
         }
         let chestRes = claimDailyBonusChest(save: current)
         if chestRes.claimed {
             current = chestRes.updatedSave
-            totalCoins += chestRes.coins
-            totalGenes += chestRes.genes
+            totalDiamonds += chestRes.diamonds
             count += 1
         }
         for ach in DomainConfigs.retentionMissionsAchievements.achievements.items {
@@ -2241,15 +2347,14 @@ public enum GameRules {
                 let res = claimAchievementReward(save: current, achievementId: ach.id)
                 if res.claimed {
                     current = res.updatedSave
-                    totalCoins += res.coins
-                    totalGenes += res.genes
+                    totalDiamonds += res.diamonds
                     count += 1
                 } else {
                     break
                 }
             }
         }
-        return (current, totalCoins, totalGenes, count)
+        return (current, totalDiamonds, 0, 0, count)
     }
 
     public static func getUnclaimedRetentionBadgeCount(save: SharkMetaSaveData) -> (dailyReady: Int, achievementsReady: Int, totalReady: Int) {

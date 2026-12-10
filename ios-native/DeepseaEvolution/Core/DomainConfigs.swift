@@ -647,8 +647,20 @@ public struct AdsAndMonetizationConfigTable: Decodable, Sendable {
 }
 
 public struct DailyRewardSlotPairConfig: Decodable, Sendable {
+    public let diamonds: Int
     public let coins: Int
     public let genes: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case diamonds, coins, genes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.diamonds = (try? c.decode(Int.self, forKey: .diamonds)) ?? 0
+        self.coins = (try? c.decode(Int.self, forKey: .coins)) ?? 0
+        self.genes = (try? c.decode(Int.self, forKey: .genes)) ?? 0
+    }
 }
 
 public struct DailyGenerationRewardConfig: Decodable, Sendable {
@@ -656,22 +668,30 @@ public struct DailyGenerationRewardConfig: Decodable, Sendable {
     public let row: Int
     public let nameZh: String
     public let nameEn: String
+    public let slot1Diamonds: Int
     public let slot1Coins: Int
     public let slot1Genes: Int
+    public let slot2Diamonds: Int
     public let slot2Coins: Int
     public let slot2Genes: Int
+    public let slot3Diamonds: Int
     public let slot3Coins: Int
     public let slot3Genes: Int
+    public let bonusChestDiamonds: Int
     public let bonusChestCoins: Int
     public let bonusChestGenes: Int
+    public let totalDailyDiamonds: Int
     public let totalDailyCoins: Int
     public let totalDailyGenes: Int
 
     private enum CodingKeys: String, CodingKey {
         case generation, row, nameZh, nameEn
         case slot1, slot2, slot3, bonusChest
-        case slot1Coins, slot1Genes, slot2Coins, slot2Genes, slot3Coins, slot3Genes
-        case bonusChestCoins, bonusChestGenes, totalDailyCoins, totalDailyGenes
+        case slot1Diamonds, slot1Coins, slot1Genes
+        case slot2Diamonds, slot2Coins, slot2Genes
+        case slot3Diamonds, slot3Coins, slot3Genes
+        case bonusChestDiamonds, bonusChestCoins, bonusChestGenes
+        case totalDailyDiamonds, totalDailyCoins, totalDailyGenes
     }
 
     public init(from decoder: Decoder) throws {
@@ -686,24 +706,34 @@ public struct DailyGenerationRewardConfig: Decodable, Sendable {
            let s2 = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .slot2),
            let s3 = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .slot3),
            let bc = try? c.decode(DailyRewardSlotPairConfig.self, forKey: .bonusChest) {
+            self.slot1Diamonds = s1.diamonds
             self.slot1Coins = s1.coins
             self.slot1Genes = s1.genes
+            self.slot2Diamonds = s2.diamonds
             self.slot2Coins = s2.coins
             self.slot2Genes = s2.genes
+            self.slot3Diamonds = s3.diamonds
             self.slot3Coins = s3.coins
             self.slot3Genes = s3.genes
+            self.bonusChestDiamonds = bc.diamonds
             self.bonusChestCoins = bc.coins
             self.bonusChestGenes = bc.genes
         } else {
-            self.slot1Coins = (try? c.decode(Int.self, forKey: .slot1Coins)) ?? 40
-            self.slot1Genes = (try? c.decode(Int.self, forKey: .slot1Genes)) ?? 3
-            self.slot2Coins = (try? c.decode(Int.self, forKey: .slot2Coins)) ?? 60
-            self.slot2Genes = (try? c.decode(Int.self, forKey: .slot2Genes)) ?? 5
-            self.slot3Coins = (try? c.decode(Int.self, forKey: .slot3Coins)) ?? 100
-            self.slot3Genes = (try? c.decode(Int.self, forKey: .slot3Genes)) ?? 8
-            self.bonusChestCoins = (try? c.decode(Int.self, forKey: .bonusChestCoins)) ?? 120
-            self.bonusChestGenes = (try? c.decode(Int.self, forKey: .bonusChestGenes)) ?? 14
+            self.slot1Diamonds = (try? c.decode(Int.self, forKey: .slot1Diamonds)) ?? 3
+            self.slot1Coins = (try? c.decode(Int.self, forKey: .slot1Coins)) ?? 0
+            self.slot1Genes = (try? c.decode(Int.self, forKey: .slot1Genes)) ?? 0
+            self.slot2Diamonds = (try? c.decode(Int.self, forKey: .slot2Diamonds)) ?? 4
+            self.slot2Coins = (try? c.decode(Int.self, forKey: .slot2Coins)) ?? 0
+            self.slot2Genes = (try? c.decode(Int.self, forKey: .slot2Genes)) ?? 0
+            self.slot3Diamonds = (try? c.decode(Int.self, forKey: .slot3Diamonds)) ?? 6
+            self.slot3Coins = (try? c.decode(Int.self, forKey: .slot3Coins)) ?? 0
+            self.slot3Genes = (try? c.decode(Int.self, forKey: .slot3Genes)) ?? 0
+            self.bonusChestDiamonds = (try? c.decode(Int.self, forKey: .bonusChestDiamonds)) ?? 7
+            self.bonusChestCoins = (try? c.decode(Int.self, forKey: .bonusChestCoins)) ?? 0
+            self.bonusChestGenes = (try? c.decode(Int.self, forKey: .bonusChestGenes)) ?? 0
         }
+        self.totalDailyDiamonds = (try? c.decode(Int.self, forKey: .totalDailyDiamonds))
+            ?? (self.slot1Diamonds + self.slot2Diamonds + self.slot3Diamonds + self.bonusChestDiamonds)
         self.totalDailyCoins = (try? c.decode(Int.self, forKey: .totalDailyCoins))
             ?? (self.slot1Coins + self.slot2Coins + self.slot3Coins + self.bonusChestCoins)
         self.totalDailyGenes = (try? c.decode(Int.self, forKey: .totalDailyGenes))
@@ -787,12 +817,13 @@ public struct AchievementTierConfig: Decodable, Sendable {
     public let tierNameZh: String
     public let tierNameEn: String
     public let target: Int
+    public let rewardDiamonds: Int
     public let rewardCoins: Int
     public let rewardGenes: Int
 
     private enum CodingKeys: String, CodingKey {
         case tier, tierNameZh, titleZh, tierNameEn, titleEn, target
-        case rewardCoins, coinReward, rewardGenes, geneReward
+        case rewardDiamonds, diamondReward, rewardCoins, coinReward, rewardGenes, geneReward
     }
 
     public init(from decoder: Decoder) throws {
@@ -805,6 +836,9 @@ public struct AchievementTierConfig: Decodable, Sendable {
             ?? (try? c.decode(String.self, forKey: .tierNameEn))
             ?? ""
         self.target = try c.decode(Int.self, forKey: .target)
+        self.rewardDiamonds = (try? c.decode(Int.self, forKey: .diamondReward))
+            ?? (try? c.decode(Int.self, forKey: .rewardDiamonds))
+            ?? 0
         self.rewardCoins = (try? c.decode(Int.self, forKey: .coinReward))
             ?? (try? c.decode(Int.self, forKey: .rewardCoins))
             ?? 0
@@ -851,18 +885,22 @@ public struct AchievementConfig: Decodable, Sendable {
 }
 
 public struct AchievementsConfigSection: Decodable, Sendable {
+    public let totalBudgetDiamonds: Int
     public let totalBudgetCoins: Int
     public let totalBudgetGenes: Int
     public let items: [AchievementConfig]
 
     private enum CodingKeys: String, CodingKey {
-        case totalBudgetCoins, totalBudgetGenes, items
+        case totalBudgetDiamonds, totalBudgetCoins, totalBudgetGenes, items
     }
 
     public init(from decoder: Decoder) throws {
         if let single = try? decoder.singleValueContainer(),
            let arrayItems = try? single.decode([AchievementConfig].self) {
             self.items = arrayItems
+            self.totalBudgetDiamonds = arrayItems.reduce(0) { acc, a in
+                acc + a.tiers.reduce(0) { $0 + $1.rewardDiamonds }
+            }
             self.totalBudgetCoins = arrayItems.reduce(0) { acc, a in
                 acc + a.tiers.reduce(0) { $0 + $1.rewardCoins }
             }
@@ -874,6 +912,8 @@ public struct AchievementsConfigSection: Decodable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let decodedItems = try c.decode([AchievementConfig].self, forKey: .items)
         self.items = decodedItems
+        self.totalBudgetDiamonds = (try? c.decode(Int.self, forKey: .totalBudgetDiamonds))
+            ?? decodedItems.reduce(0) { acc, a in acc + a.tiers.reduce(0) { $0 + $1.rewardDiamonds } }
         self.totalBudgetCoins = (try? c.decode(Int.self, forKey: .totalBudgetCoins))
             ?? decodedItems.reduce(0) { acc, a in acc + a.tiers.reduce(0) { $0 + $1.rewardCoins } }
         self.totalBudgetGenes = (try? c.decode(Int.self, forKey: .totalBudgetGenes))

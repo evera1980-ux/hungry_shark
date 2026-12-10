@@ -259,6 +259,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
     [currentGeneration]
   );
 
+  const displayDiamonds = normalizedMeta.bankedDiamonds ?? 0;
   const displayCoins = liveRunCoins ?? normalizedMeta.bankedCoins ?? 0;
   const displayGenes = liveRunGenes ?? normalizedMeta.bankedGenes ?? 0;
 
@@ -525,6 +526,14 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto min-[560px]:ml-0">
               <div className="flex items-center gap-1.5 px-2 py-0.5 sm:py-1 rounded bg-[#071524]/90 border border-[#38bdf8]/25">
                 <span
+                  data-testid="missions-modal-diamonds"
+                  className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#67e8f9] whitespace-nowrap"
+                >
+                  <span className="text-[10px] leading-none">💎</span>
+                  <span>{displayDiamonds.toLocaleString()}</span>
+                </span>
+                <span className="w-[1px] h-2.5 bg-[#49677d]" />
+                <span
                   data-testid="missions-modal-coins"
                   className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#ffd56b] whitespace-nowrap"
                 >
@@ -683,15 +692,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     className="relative z-10 w-full min-w-0 flex flex-col gap-1 shrink-0"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="w-full h-6 flex items-center justify-center gap-2 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
-                      <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-mono font-black text-[#ffd873] whitespace-nowrap">
-                        <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
-                        <span>+{genRewardCfg.bonusChest.coins.toLocaleString()}</span>
-                      </span>
-                      <span className="w-[1px] h-2.5 bg-[#355166]" />
-                      <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-mono font-black text-[#64f5dc] whitespace-nowrap">
-                        <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
-                        <span>+{genRewardCfg.bonusChest.genes}</span>
+                    <div className="w-full h-6 flex items-center justify-center gap-1.5 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
+                      <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
+                        <span className="text-[11px] leading-none">💎</span>
+                        <span>+{genRewardCfg.bonusChest.diamonds.toLocaleString()}</span>
                       </span>
                     </div>
 
@@ -908,22 +912,11 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           className="relative z-10 w-full min-w-0 flex flex-col gap-1 shrink-0"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="w-full h-6 flex items-center justify-center gap-2 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
-                            {slot.rewardCoins > 0 && (
-                              <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-mono font-black text-[#ffd873] whitespace-nowrap">
-                                <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
-                                <span>+{slot.rewardCoins.toLocaleString()}</span>
-                              </span>
-                            )}
-                            {slot.rewardCoins > 0 && slot.rewardGenes > 0 && (
-                              <span className="w-[1px] h-2.5 bg-[#355166]" />
-                            )}
-                            {slot.rewardGenes > 0 && (
-                              <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-mono font-black text-[#64f5dc] whitespace-nowrap">
-                                <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
-                                <span>+{slot.rewardGenes}</span>
-                              </span>
-                            )}
+                          <div className="w-full h-6 flex items-center justify-center gap-1.5 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
+                            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
+                              <span className="text-[11px] leading-none">💎</span>
+                              <span>+{slot.rewardDiamonds.toLocaleString()}</span>
+                            </span>
                           </div>
 
                           {slot.claimed ? (
@@ -1187,18 +1180,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-[#06111d]/90 shrink-0">
-                            {activeTierDef.coinReward > 0 && (
-                              <span className="flex items-center gap-0.5 text-[10px] font-mono font-black text-[#ffd873] whitespace-nowrap">
-                                <UiAtlasIcon iconKey="UI_ICON_COIN" size={11} />
-                                <span>+{activeTierDef.coinReward.toLocaleString()}</span>
-                              </span>
-                            )}
-                            {activeTierDef.geneReward > 0 && (
-                              <span className="flex items-center gap-0.5 text-[10px] font-mono font-black text-[#64f5dc] whitespace-nowrap">
-                                <UiAtlasIcon iconKey="UI_ICON_GENE" size={11} />
-                                <span>+{activeTierDef.geneReward}</span>
-                              </span>
-                            )}
+                            <span className="flex items-center gap-0.5 text-[10px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
+                              <span className="text-[10px] leading-none">💎</span>
+                              <span>+{activeTierDef.diamondReward.toLocaleString()}</span>
+                            </span>
                           </div>
 
                           {isMaxed ? (
@@ -1357,18 +1342,12 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                 G{g.generation}
                               </span>
                               <span
-                                className={`text-[10px] font-black mt-0.5 ${
-                                  isCurrent ? 'text-[#241201]' : 'text-[#ffd873]'
+                                className={`text-[10.5px] font-black mt-0.5 flex items-center gap-0.5 ${
+                                  isCurrent ? 'text-[#241201]' : 'text-[#67e8f9]'
                                 }`}
                               >
-                                +{g.bonusChest.coins}
-                              </span>
-                              <span
-                                className={`text-[10px] font-black ${
-                                  isCurrent ? 'text-[#241201]' : 'text-[#64f5dc]'
-                                }`}
-                              >
-                                +{g.bonusChest.genes} DNA
+                                <span>💎</span>
+                                <span>+{g.bonusChest.diamonds}</span>
                               </span>
                             </div>
                           );
@@ -1496,14 +1475,10 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#ffd873]">
-                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={16} />
-                            <span>+{detailMissionSlot.rewardCoins.toLocaleString()}</span>
-                          </span>
-                          <span className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#64f5dc]">
-                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={16} />
-                            <span>+{detailMissionSlot.rewardGenes}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#67e8f9]">
+                            <span>💎</span>
+                            <span>+{detailMissionSlot.rewardDiamonds.toLocaleString()}</span>
                           </span>
                         </div>
                       </div>
@@ -1650,20 +1625,12 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                     {tierItem.target.toLocaleString()}
                                   </span>
                                   <div
-                                    className={`text-[9px] font-black leading-tight whitespace-nowrap ${
-                                      tierCurrent && canClaim ? 'text-[#241201]' : 'text-[#ffd873]'
+                                    className={`text-[10px] font-black leading-tight whitespace-nowrap flex items-center gap-0.5 ${
+                                      tierCurrent && canClaim ? 'text-[#241201]' : 'text-[#67e8f9]'
                                     }`}
                                   >
-                                    <div>+{tierItem.coinReward}</div>
-                                    <div
-                                      className={
-                                        tierCurrent && canClaim
-                                          ? 'text-[#241201]'
-                                          : 'text-[#64f5dc]'
-                                      }
-                                    >
-                                      +{tierItem.geneReward} DNA
-                                    </div>
+                                    <span>💎</span>
+                                    <span>+{tierItem.diamondReward}</span>
                                   </div>
                                 </div>
                               );

@@ -1,50 +1,50 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "dailyMissions": {
     "freeRefreshesPerDay": 1,
     "adRefreshesPerDay": 3,
     "rewardsByGeneration": [
       {
         "generation": 1,
-        "slot1": { "coins": 40, "genes": 3 },
-        "slot2": { "coins": 60, "genes": 5 },
-        "slot3": { "coins": 100, "genes": 8 },
-        "bonusChest": { "coins": 120, "genes": 14 }
+        "slot1": { "diamonds": 3, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 4, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 6, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 7, "coins": 0, "genes": 0 }
       },
       {
         "generation": 2,
-        "slot1": { "coins": 110, "genes": 9 },
-        "slot2": { "coins": 165, "genes": 14 },
-        "slot3": { "coins": 275, "genes": 22 },
-        "bonusChest": { "coins": 330, "genes": 35 }
+        "slot1": { "diamonds": 4, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 6, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 8, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 10, "coins": 0, "genes": 0 }
       },
       {
         "generation": 3,
-        "slot1": { "coins": 280, "genes": 22 },
-        "slot2": { "coins": 420, "genes": 33 },
-        "slot3": { "coins": 700, "genes": 55 },
-        "bonusChest": { "coins": 840, "genes": 90 }
+        "slot1": { "diamonds": 5, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 7, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 10, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 14, "coins": 0, "genes": 0 }
       },
       {
         "generation": 4,
-        "slot1": { "coins": 700, "genes": 55 },
-        "slot2": { "coins": 1050, "genes": 80 },
-        "slot3": { "coins": 1750, "genes": 135 },
-        "bonusChest": { "coins": 2100, "genes": 210 }
+        "slot1": { "diamonds": 6, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 9, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 13, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 16, "coins": 0, "genes": 0 }
       },
       {
         "generation": 5,
-        "slot1": { "coins": 1600, "genes": 120 },
-        "slot2": { "coins": 2400, "genes": 180 },
-        "slot3": { "coins": 4000, "genes": 300 },
-        "bonusChest": { "coins": 4800, "genes": 480 }
+        "slot1": { "diamonds": 7, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 11, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 15, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 19, "coins": 0, "genes": 0 }
       },
       {
         "generation": 6,
-        "slot1": { "coins": 3200, "genes": 230 },
-        "slot2": { "coins": 4800, "genes": 345 },
-        "slot3": { "coins": 8000, "genes": 575 },
-        "bonusChest": { "coins": 9600, "genes": 950 }
+        "slot1": { "diamonds": 8, "coins": 0, "genes": 0 },
+        "slot2": { "diamonds": 12, "coins": 0, "genes": 0 },
+        "slot3": { "diamonds": 18, "coins": 0, "genes": 0 },
+        "bonusChest": { "diamonds": 22, "coins": 0, "genes": 0 }
       }
     ],
     "templates": [
@@ -187,11 +187,11 @@
       "descZh": "累计解锁 48 阶进化图谱中的鲨鱼形态 ({current}/{target})",
       "descEn": "Unlock shark forms in the 48-tier evolution atlas ({current}/{target})",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 8, "coinReward": 450, "geneReward": 50 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 18, "coinReward": 1200, "geneReward": 140 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 32, "coinReward": 3200, "geneReward": 360 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 48, "coinReward": 8000, "geneReward": 900 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "diamondReward": 15, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 8, "diamondReward": 30, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 18, "diamondReward": 60, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 32, "diamondReward": 115, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 48, "diamondReward": 200, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -204,11 +204,11 @@
       "descZh": "全图谱已解锁鲨鱼的累计躯体强化总等级达到 {target} 级",
       "descEn": "Reach {target} total shark body upgrade levels across all sharks",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 35, "coinReward": 450, "geneReward": 50 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 90, "coinReward": 1200, "geneReward": 130 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 200, "coinReward": 3000, "geneReward": 340 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 360, "coinReward": 7500, "geneReward": 850 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 35, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 90, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 200, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 360, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -221,11 +221,11 @@
       "descZh": "累计获得单鲨专精王冠达到 {target} 顶 (铜1/银2/金3)",
       "descEn": "Earn {target} total Shark Mastery Crowns across the atlas",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 200, "geneReward": 20 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "coinReward": 600, "geneReward": 65 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "coinReward": 1500, "geneReward": 170 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 64, "coinReward": 3800, "geneReward": 420 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 120, "coinReward": 9000, "geneReward": 1000 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "diamondReward": 15, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "diamondReward": 30, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "diamondReward": 60, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 64, "diamondReward": 115, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 120, "diamondReward": 200, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -238,11 +238,11 @@
       "descZh": "生涯累计吞噬 {target} 条海洋生物",
       "descEn": "Devour {target} marine creatures across your career",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 100, "coinReward": 120, "geneReward": 12 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 500, "coinReward": 400, "geneReward": 45 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 1800, "coinReward": 1100, "geneReward": 120 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 5000, "coinReward": 2800, "geneReward": 310 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 12000, "coinReward": 7000, "geneReward": 780 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 100, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 500, "diamondReward": 20, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 1800, "diamondReward": 40, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 5000, "diamondReward": 80, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 12000, "diamondReward": 150, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -255,11 +255,11 @@
       "descZh": "生涯累计完成 {target} 次每日悬赏任务",
       "descEn": "Complete {target} Daily Bounty missions across your career",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "coinReward": 450, "geneReward": 50 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "coinReward": 1200, "geneReward": 135 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 65, "coinReward": 3000, "geneReward": 340 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 130, "coinReward": 7500, "geneReward": 850 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 65, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 130, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -272,11 +272,11 @@
       "descZh": "生涯累计吞噬 {target} 条黄金变异生物",
       "descEn": "Devour {target} Golden Mutant creatures across your career",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "coinReward": 150, "geneReward": 18 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "coinReward": 450, "geneReward": 55 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 75, "coinReward": 1200, "geneReward": 140 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 180, "coinReward": 3000, "geneReward": 350 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 400, "coinReward": 7500, "geneReward": 880 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 75, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 180, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 400, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -289,11 +289,11 @@
       "descZh": "生涯累计使用冲刺破甲击杀 {target} 条大型猎物",
       "descEn": "Crush {target} armored prey with boost dash attacks",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "coinReward": 450, "geneReward": 50 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 80, "coinReward": 1200, "geneReward": 135 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 220, "coinReward": 3000, "geneReward": 340 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 500, "coinReward": 7500, "geneReward": 850 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 5, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 25, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 80, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 220, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 500, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -306,11 +306,11 @@
       "descZh": "生涯累计击败 {target} 头深渊变异巨兽",
       "descEn": "Slay {target} Abyss Behemoth mutants across your career",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 180, "geneReward": 20 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "coinReward": 550, "geneReward": 60 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 40, "coinReward": 1400, "geneReward": 160 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 110, "coinReward": 3500, "geneReward": 400 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 260, "coinReward": 8500, "geneReward": 980 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "diamondReward": 15, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 12, "diamondReward": 30, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 40, "diamondReward": 60, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 110, "diamondReward": 115, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 260, "diamondReward": 200, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -323,11 +323,11 @@
       "descZh": "生涯累计触发 {target} 次黄金狂暴状态",
       "descEn": "Unleash Gold Frenzy {target} times in formal runs",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "coinReward": 450, "geneReward": 50 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "coinReward": 1200, "geneReward": 130 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 75, "coinReward": 3000, "geneReward": 330 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 160, "coinReward": 7500, "geneReward": 820 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 2, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 10, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 30, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 75, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 160, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -340,11 +340,11 @@
       "descZh": "在正式海域下潜达到 {target}m 极限深度",
       "descEn": "Reach a maximum ocean depth of {target}m in formal runs",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 200, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 1000, "coinReward": 500, "geneReward": 55 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 4000, "coinReward": 1400, "geneReward": 160 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 6000, "coinReward": 3600, "geneReward": 410 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 10000, "coinReward": 9000, "geneReward": 1050 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 200, "diamondReward": 15, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 1000, "diamondReward": 30, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 4000, "diamondReward": 60, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 6000, "diamondReward": 115, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 10000, "diamondReward": 200, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -357,11 +357,11 @@
       "descZh": "在正式海域达成最高 {target} 连击吞噬纪录",
       "descEn": "Achieve a {target}x devour combo streak in a formal run",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "coinReward": 120, "geneReward": 12 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 18, "coinReward": 400, "geneReward": 45 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "coinReward": 1100, "geneReward": 120 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 40, "coinReward": 2800, "geneReward": 310 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 55, "coinReward": 7000, "geneReward": 780 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 10, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 18, "diamondReward": 20, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 28, "diamondReward": 40, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 40, "diamondReward": 80, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 55, "diamondReward": 150, "coinReward": 0, "geneReward": 0 }
       ]
     },
     {
@@ -374,11 +374,11 @@
       "descZh": "生涯累计撞碎 {target} 处浅海阶梯岩层",
       "descEn": "Shatter {target} shallow seabed terrace shelves",
       "tiers": [
-        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "coinReward": 150, "geneReward": 15 },
-        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 15, "coinReward": 500, "geneReward": 55 },
-        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 50, "coinReward": 1300, "geneReward": 145 },
-        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 140, "coinReward": 3200, "geneReward": 360 },
-        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 320, "coinReward": 8000, "geneReward": 900 }
+        { "tier": 1, "badgeIcon": "🥉", "titleZh": "青铜 I", "titleEn": "Bronze I", "target": 3, "diamondReward": 10, "coinReward": 0, "geneReward": 0 },
+        { "tier": 2, "badgeIcon": "🥈", "titleZh": "白银 II", "titleEn": "Silver II", "target": 15, "diamondReward": 25, "coinReward": 0, "geneReward": 0 },
+        { "tier": 3, "badgeIcon": "🥇", "titleZh": "黄金 III", "titleEn": "Gold III", "target": 50, "diamondReward": 50, "coinReward": 0, "geneReward": 0 },
+        { "tier": 4, "badgeIcon": "💎", "titleZh": "白金 IV", "titleEn": "Platinum IV", "target": 140, "diamondReward": 95, "coinReward": 0, "geneReward": 0 },
+        { "tier": 5, "badgeIcon": "👑", "titleZh": "暗金 V", "titleEn": "Abyssal V", "target": 320, "diamondReward": 170, "coinReward": 0, "geneReward": 0 }
       ]
     }
   ]

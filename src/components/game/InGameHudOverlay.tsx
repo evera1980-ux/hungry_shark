@@ -607,13 +607,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             : hudState.retentionToast.titleEn}
                         </span>
                         <span className="font-display font-bold text-[9px] sm:text-[10.5px] text-slate-200 leading-tight inline-flex items-center gap-1">
-                          <span className="text-amber-300 font-mono-num inline-flex items-center gap-0.5">
-                            <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
-                            +{hudState.retentionToast.rewardCoins}
-                          </span>
-                          <span className="text-emerald-300 font-mono-num inline-flex items-center gap-0.5">
-                            <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
-                            +{hudState.retentionToast.rewardGenes}
+                          <span className="text-cyan-300 font-mono-num inline-flex items-center gap-0.5">
+                            <span>💎</span>
+                            <span>+{hudState.retentionToast.rewardDiamonds}</span>
                           </span>
                         </span>
                       </div>

@@ -155,6 +155,7 @@ export interface SharkMetaSaveData {
         templateId: string;
         progress: number;
         target: number;
+        rewardDiamonds: number;
         rewardCoins: number;
         rewardGenes: number;
         claimed: boolean;
@@ -166,6 +167,7 @@ export interface SharkMetaSaveData {
         templateId: string;
         progress: number;
         target: number;
+        rewardDiamonds: number;
         rewardCoins: number;
         rewardGenes: number;
         claimed: boolean;
@@ -177,6 +179,7 @@ export interface SharkMetaSaveData {
         templateId: string;
         progress: number;
         target: number;
+        rewardDiamonds: number;
         rewardCoins: number;
         rewardGenes: number;
         claimed: boolean;

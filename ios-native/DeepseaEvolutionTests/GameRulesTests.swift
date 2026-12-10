@@ -570,7 +570,7 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(lv5.biteTier, lv1.biteTier + 1)
         XCTAssertEqual(lv10.biteTier, lv1.biteTier + 2)
         XCTAssertEqual(lv10InRun12.biteTier, lv1.biteTier + 6)
-        XCTAssertLessThanOrEqual(GameConfigGenerated.sharkForms.last!.reqMaxInRunLevel, 15)
+        XCTAssertLessThanOrEqual(GameConfigGenerated.sharkForms.last!.reqMaxInRunLevel, 20)
 
         for i in 1..<GameConfigGenerated.sharkForms.count {
             let prev = GameConfigGenerated.sharkForms[i - 1]
@@ -585,8 +585,8 @@ final class GameRulesTests: XCTestCase {
         var vertSave = SharkMetaSaveData.createDefault()
         vertSave.unlockedSharkIds.append("shark_16_great_white")
         vertSave.sharkUpgradeLevels["shark_16_great_white"] = 5
-        vertSave.bestInRunLevel = 9
-        vertSave.maxDepthReached = 850
+        vertSave.bestInRunLevel = 12
+        vertSave.maxDepthReached = 1650
         vertSave.bankedCoins = 5000
         vertSave.bankedGenes = 800
         let megaForm = GameConfigGenerated.sharkForms[24]
@@ -631,13 +631,15 @@ final class GameRulesTests: XCTestCase {
         let voidStats = GameRules.computeEvolvedSharkStats(inRunLevel: 1, sharkFormId: "shark_28_void_lightning", upgradeLevel: 1)
         XCTAssertEqual(voidStats.goldenMutantReduction, 1)
 
-        // 5. D6-X Gene Pity Counter (T1..17: 30%/3 misses, T18+: 45%/2 misses)
+        // 5. D6-X Gene Pity Counter (T1..17: 2.5%/24 misses, T18+: 10%/8 misses)
         let lowPrey = GameConfigGenerated.preyTiers.first(where: { !$0.isHazard && !$0.isBoss && $0.tier <= 17 && $0.geneValue > 0 })!
         let highPrey = GameConfigGenerated.preyTiers.first(where: { !$0.isHazard && !$0.isBoss && $0.tier >= 18 && $0.geneValue > 0 })!
         let apexStats = GameRules.computeEvolvedSharkStats(inRunLevel: 15, sharkFormId: GameConfigGenerated.sharkForms.last!.id, upgradeLevel: 10)
+        let lowPityLimit = DomainConfigs.economyPredation.predationGeneDrop.lowTierPityMissLimit
+        let highPityLimit = DomainConfigs.economyPredation.predationGeneDrop.highTierPityMissLimit
 
         var pityLow = 0
-        for _ in 0..<3 {
+        for _ in 0..<lowPityLimit {
             let res = GameRules.computePredationSettlement(
                 prey: lowPrey,
                 sharkStats: apexStats,
@@ -652,7 +654,7 @@ final class GameRulesTests: XCTestCase {
             )
             XCTAssertEqual(res.geneGain, 0)
         }
-        XCTAssertEqual(pityLow, 3)
+        XCTAssertEqual(pityLow, lowPityLimit)
         let lowGuaranteed = GameRules.computePredationSettlement(
             prey: lowPrey,
             sharkStats: apexStats,
@@ -669,7 +671,7 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(pityLow, 0)
 
         var pityHigh = 0
-        for _ in 0..<2 {
+        for _ in 0..<highPityLimit {
             _ = GameRules.computePredationSettlement(
                 prey: highPrey,
                 sharkStats: apexStats,
@@ -683,7 +685,7 @@ final class GameRulesTests: XCTestCase {
                 rng: { 0.99 }
             )
         }
-        XCTAssertEqual(pityHigh, 2)
+        XCTAssertEqual(pityHigh, highPityLimit)
         let highGuaranteed = GameRules.computePredationSettlement(
             prey: highPrey,
             sharkStats: apexStats,

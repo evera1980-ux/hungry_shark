@@ -126,9 +126,9 @@
   "inRunLevelProgression": {
     "xpCurve": {
       "base": 140,
-      "linearStep": 145,
-      "powerStep": 65,
-      "exponent": 1.75
+      "linearStep": 130,
+      "powerStep": 48,
+      "exponent": 1.52
     },
     "biteTierNodes": [
       {

@@ -585,7 +585,7 @@ test('48-Shark Body Evolution System: 6x8 matrix, triple-gate unlock, body upgra
   assert.equal(megalodonForm.row, 3);
   assert.equal(megalodonForm.col, 0);
   assert.equal(megalodonForm.reqParentUpgradeLevel, 5);
-  assert.equal(megalodonForm.reqMaxInRunLevel, 14);
+  assert.equal(megalodonForm.reqMaxInRunLevel, 12);
   assert.equal(megalodonForm.reqMaxDepth, 1650);
   assert.equal(megalodonForm.unlockCoins, 4750);
   assert.equal(megalodonForm.unlockGenes, 720);
@@ -596,19 +596,19 @@ test('48-Shark Body Evolution System: 6x8 matrix, triple-gate unlock, body upgra
 
   // Strict linear parent path: vertical parent #17 Great White (row=2, col=0) CANNOT bypass #24 Cthulhu Mindflayer Shark (index 23)
   const megaSave = createDefaultMetaSave();
-  const megaInitialEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
+  const megaInitialEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 12, 1650);
   assert.equal(megaInitialEval.bestParentId, 'shark_23_mindflayer_shark');
   assert.equal(megaInitialEval.bestParentNameZh, '克苏鲁夺心章鱼鲨');
   assert.equal(megaInitialEval.parentMet, false);
 
   megaSave.unlockedSharkIds.push('shark_16_great_white');
   megaSave.sharkUpgradeLevels['shark_16_great_white'] = 10;
-  const megaVerticalBlockedEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
+  const megaVerticalBlockedEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 12, 1650);
   assert.equal(megaVerticalBlockedEval.parentMet, false, 'Vertical parent #17 Great White must not bypass linear parent #24');
 
   megaSave.unlockedSharkIds.push('shark_23_mindflayer_shark');
   megaSave.sharkUpgradeLevels['shark_23_mindflayer_shark'] = 5;
-  const megaReadyEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 14, 1650);
+  const megaReadyEval = evaluateSharkUnlock(megalodonForm, megaSave, 4750, 720, 12, 1650);
   assert.equal(megaReadyEval.parentMet, true);
   assert.equal(megaReadyEval.bestParentId, 'shark_23_mindflayer_shark');
   assert.equal(megaReadyEval.canUnlockNow, true);
@@ -4583,7 +4583,7 @@ test('Task 02 P0-1: Single-source predation reward plan, pickup deduplication, d
     t1Outcome,
     { effectiveCoinMult: 1.0, effectiveGeneMult: 1.0, finalScoreGain: t1Outcome.scoreGain },
     settledUids,
-    { pityMissStreak: 0, rng: () => 0.1 }
+    { pityMissStreak: 0, rng: () => 0.01 }
   );
   assert.equal(plan1.settled, true);
   assert.ok(plan1.totalCoins >= 1);
@@ -4845,8 +4845,8 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
   assert.equal(negTransitions, 0, 'D7-1 U-B must eliminate all negative Bite Tier transitions');
   assert.equal(
     SHARK_EVOLUTION_FORMS[47].reqMaxInRunLevel,
-    32,
-    'Stretched mid/late-game level gate scales monotonically to Lv.32 at #47'
+    20,
+    'Rebalanced mid/late-game level gate scales monotonically to Lv.20 at #47'
   );
   assert.equal(
     SHARK_EVOLUTION_FORMS[47].reqMaxDepth,
@@ -4884,13 +4884,15 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
   const voidLightningStats = computeEvolvedSharkStats(1, 'shark_28_void_lightning', 1);
   assert.equal(voidLightningStats.goldenMutantReduction, 1);
 
-  // 5. D6-X Gene Scarcity Stratified Chance + Pity Counter (T1..17: 30%/3, T18+: 45%/2)
+  // 5. D6-X Gene Scarcity Stratified Chance + Pity Counter (T1..17: 2.5%/24, T18+: 10%/8)
   const lowPrey = GAME_CONFIG.preyTiers.find((p) => !p.isHazard && !p.isBoss && p.tier <= 17 && p.geneValue > 0)!;
   const highPrey = GAME_CONFIG.preyTiers.find((p) => !p.isHazard && !p.isBoss && p.tier >= 18 && p.geneValue > 0)!;
   const maxStats = computeEvolvedSharkStats(15, 'shark_47_omega_devourer', 10, false, 1.0, 48);
+  const lowPityLimit = ECONOMY_PREDATION_CONFIG.predationGeneDrop.lowTierPityMissLimit;
+  const highPityLimit = ECONOMY_PREDATION_CONFIG.predationGeneDrop.highTierPityMissLimit;
 
   const pityLow = { pityMissStreak: 0, rng: () => 0.99 };
-  for (let miss = 0; miss < 3; miss++) {
+  for (let miss = 0; miss < lowPityLimit; miss++) {
     const out = resolvePreyEncounter(maxStats, lowPrey, false, false, 'NONE', 1.0);
     const plan = buildPredationRewardPlan(
       { uid: 5000 + miss, config: lowPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
@@ -4901,19 +4903,19 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
     );
     assert.equal(plan.totalGenes, 0, 'Ordinary miss must drop 0 genes (no Math.max(1) floor)');
   }
-  assert.equal(pityLow.pityMissStreak, 3);
+  assert.equal(pityLow.pityMissStreak, lowPityLimit);
   const guaranteedLow = buildPredationRewardPlan(
-    { uid: 5004, config: lowPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
+    { uid: 5099, config: lowPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
     resolvePreyEncounter(maxStats, lowPrey, false, false, 'NONE', 1.0),
     { effectiveCoinMult: 1.0, effectiveGeneMult: 1.0, finalScoreGain: 10 },
     undefined,
     pityLow
   );
-  assert.ok(guaranteedLow.totalGenes >= 1, 'T1..17 4th kill after 3 misses must guarantee DNA drop');
+  assert.ok(guaranteedLow.totalGenes >= 1, 'T1..17 kill after lowTierPityMissLimit misses must guarantee DNA drop');
   assert.equal(pityLow.pityMissStreak, 0);
 
   const pityHigh = { pityMissStreak: 0, rng: () => 0.99 };
-  for (let miss = 0; miss < 2; miss++) {
+  for (let miss = 0; miss < highPityLimit; miss++) {
     buildPredationRewardPlan(
       { uid: 6000 + miss, config: highPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
       resolvePreyEncounter(maxStats, highPrey, false, false, 'NONE', 1.0),
@@ -4922,15 +4924,15 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
       pityHigh
     );
   }
-  assert.equal(pityHigh.pityMissStreak, 2);
+  assert.equal(pityHigh.pityMissStreak, highPityLimit);
   const guaranteedHigh = buildPredationRewardPlan(
-    { uid: 6003, config: highPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
+    { uid: 6099, config: highPrey, mutationVariant: 'NONE', scaleMultiplier: 1.0 },
     resolvePreyEncounter(maxStats, highPrey, false, false, 'NONE', 1.0),
     { effectiveCoinMult: 1.0, effectiveGeneMult: 1.0, finalScoreGain: 10 },
     undefined,
     pityHigh
   );
-  assert.ok(guaranteedHigh.totalGenes >= 1, 'T18+ 3rd kill after 2 misses must guarantee DNA drop');
+  assert.ok(guaranteedHigh.totalGenes >= 1, 'T18+ kill after highTierPityMissLimit misses must guarantee DNA drop');
   assert.equal(pityHigh.pityMissStreak, 0);
 
   // 6. D8 Ads & Scaled Supply Drops + Next Unowned Trial Target
@@ -4980,45 +4982,49 @@ test('Task 05 D3~D8 Approved Rules & Config-Driven Architecture Verification', (
 });
 
 test('P2-1 Phase C: Daily Missions & 12 5-Tier Milestone Achievements (Budget Cap, Generation Scaling, Trial Isolation & V1->V2 Retroactive Credit)', () => {
-  // 1. Verify achievement budget invariant: 12 achievements x 5 tiers = 60 milestones summing to 136,200 Coins and 15,240 Genes
+  // 1. Verify achievement budget invariant: 12 achievements x 5 tiers = 60 milestones summing to 4,380 Diamonds and 0 Coins / 0 Genes
   assert.equal(RETENTION_CONFIG.achievements.length, 12);
+  let totalAchDiamonds = 0;
   let totalAchCoins = 0;
   let totalAchGenes = 0;
   for (const ach of RETENTION_CONFIG.achievements) {
     assert.equal(ach.tiers.length, 5, `${ach.id} must have 5 tiers`);
     for (const t of ach.tiers) {
+      totalAchDiamonds += t.diamondReward;
       totalAchCoins += t.coinReward;
       totalAchGenes += t.geneReward;
     }
   }
-  assert.equal(totalAchCoins, 154370, 'Total achievement coins must match config table sum (14.56% of mandatory progression coins)');
-  assert.ok(
-    totalAchCoins >= 127000 && totalAchCoins <= 190800,
-    'Achievement coins must stay strictly within 12%~18% of mandatory progression coins'
-  );
-  assert.ok(
-    totalAchGenes >= 13600 && totalAchGenes <= 20430,
-    'Achievement genes must stay strictly within 12%~18% of mandatory progression genes'
-  );
+  assert.equal(totalAchDiamonds, 4380, 'Total achievement diamonds must match config table sum (4,380 Diamonds)');
+  assert.equal(totalAchCoins, 0, 'Achievement coins must be 0');
+  assert.equal(totalAchGenes, 0, 'Achievement genes must be 0');
 
-  // 2. Generation-gated daily mission generation & reward scaling (G1..G6)
+  // 2. Generation-gated daily mission generation & diamond reward scaling (G1..G6: 20 -> 28 -> 36 -> 44 -> 52 -> 60 Diamonds/day)
   const g1Reward = getDailyRewardsForGeneration(1);
   assert.equal(
+    g1Reward.slot1.diamonds + g1Reward.slot2.diamonds + g1Reward.slot3.diamonds + g1Reward.bonusChest.diamonds,
+    20
+  );
+  assert.equal(
     g1Reward.slot1.coins + g1Reward.slot2.coins + g1Reward.slot3.coins + g1Reward.bonusChest.coins,
-    320
+    0
   );
   assert.equal(
     g1Reward.slot1.genes + g1Reward.slot2.genes + g1Reward.slot3.genes + g1Reward.bonusChest.genes,
-    30
+    0
   );
   const g6Reward = getDailyRewardsForGeneration(6);
   assert.equal(
+    g6Reward.slot1.diamonds + g6Reward.slot2.diamonds + g6Reward.slot3.diamonds + g6Reward.bonusChest.diamonds,
+    60
+  );
+  assert.equal(
     g6Reward.slot1.coins + g6Reward.slot2.coins + g6Reward.slot3.coins + g6Reward.bonusChest.coins,
-    25600
+    0
   );
   assert.equal(
     g6Reward.slot1.genes + g6Reward.slot2.genes + g6Reward.slot3.genes + g6Reward.bonusChest.genes,
-    2100
+    0
   );
 
   // G1 save must never roll DM_BEHEMOTH_SLAY (minGen 2) or DM_SHATTER_TERRACE (minGen 3, >=8m)
@@ -5028,6 +5034,9 @@ test('P2-1 Phase C: Daily Missions & 12 5-Tier Milestone Achievements (Budget Ca
     const tmpl = getMissionTemplateById(slot.templateId);
     assert.ok(tmpl.minRequiredGen <= 1, `G1 player rolled gated template ${tmpl.id}`);
     assert.ok(tmpl.minRequiredBodyLengthM <= 0.8, `G1 player rolled giant-shark template ${tmpl.id}`);
+    assert.ok(slot.rewardDiamonds > 0, 'Every daily mission slot must award diamonds');
+    assert.equal(slot.rewardCoins, 0);
+    assert.equal(slot.rewardGenes, 0);
   }
 
   // 3. Strict Trial isolation: Trial run deltas must never advance daily missions or lifetime achievement stats
@@ -5083,8 +5092,9 @@ test('P2-1 Phase C: Daily Missions & 12 5-Tier Milestone Achievements (Budget Ca
 
   const claimAllRes = claimAllReadyRetentionRewards(formalRes.updatedSave, '2026-11-28');
   assert.ok(claimAllRes.claimedCount > 0);
-  assert.ok(claimAllRes.totalCoinsGranted > 0);
-  assert.ok(claimAllRes.totalGenesGranted > 0);
+  assert.ok(claimAllRes.totalDiamondsGranted > 0);
+  assert.equal(claimAllRes.totalCoinsGranted, 0);
+  assert.equal(claimAllRes.totalGenesGranted, 0);
   const badgeAfterClaim = getUnclaimedRetentionBadgeCount(claimAllRes.updatedSave, '2026-11-28');
   assert.equal(badgeAfterClaim.totalReady, 0, 'All ready rewards must be claimed after claimAllReadyRetentionRewards');
 });
@@ -6455,11 +6465,11 @@ test('Diamond & Gene Shop (钻石与基因补给商城): recharge tiers with 2x 
   );
   assert.equal(bundlePurchase.purchased, true);
   assert.equal(bundlePurchase.diamondCost, 180);
-  assert.equal(bundlePurchase.genesGranted, 165);
+  assert.equal(bundlePurchase.genesGranted, 400);
   assert.equal(getBankedDiamonds(bundlePurchase.updatedSave), 120);
   assert.equal(
     bundlePurchase.updatedSave.bankedGenes,
-    secondRecharge.updatedSave.bankedGenes + 165
+    secondRecharge.updatedSave.bankedGenes + 400
   );
 
   // 4. Insufficient diamonds returns INSUFFICIENT_DIAMONDS without mutating save

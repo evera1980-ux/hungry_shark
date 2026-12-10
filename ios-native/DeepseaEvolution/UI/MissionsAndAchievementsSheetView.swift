@@ -62,7 +62,7 @@ public struct MissionsAndAchievementsSheetView: View {
         let synced = GameRules.ensureRetentionStateInitialized(save: vm.save)
         return synced.dailyMissions ?? DailyMissionSaveState(
             dateKey: "2026-01-01", generationIndex: 1, slots: [],
-            bonusChestCoins: 180, bonusChestGenes: 12, bonusChestClaimed: false,
+            bonusChestDiamonds: 7, bonusChestCoins: 0, bonusChestGenes: 0, bonusChestClaimed: false,
             freeRefreshCountUsed: 0, adRefreshCountUsed: 0,
             currentRunDepthM: 0, currentRunLevel: 1, currentRunMaxCombo: 0
         )
@@ -170,6 +170,7 @@ public struct MissionsAndAchievementsSheetView: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 6) {
+                diamondCurrencyPill(amount: vm.save.bankedDiamonds, barH: barH)
                 currencyPill(iconKey: "UI_ICON_COIN", amount: vm.save.bankedCoins, fgHex: "FDE047", stroke: .yellow.opacity(0.35), barH: barH)
                 currencyPill(iconKey: "UI_ICON_GENE", amount: vm.save.bankedGenes, fgHex: "F0ABFC", stroke: .purple.opacity(0.35), barH: barH)
 
@@ -192,6 +193,21 @@ public struct MissionsAndAchievementsSheetView: View {
             RoundedRectangle(cornerRadius: 10)
                 .fill(Color(red: 3/255, green: 11/255, blue: 26/255).opacity(0.88))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.cyan.opacity(0.25), lineWidth: 1))
+        )
+    }
+
+    private func diamondCurrencyPill(amount: Int, barH: CGFloat) -> some View {
+        HStack(spacing: 3) {
+            Text("💎").font(.system(size: max(9, barH * 0.36)))
+            Text(amount.formatted())
+                .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
+                .foregroundColor(Color(hex: "67E8F9")).lineLimit(1)
+        }
+        .padding(.horizontal, 7).frame(height: barH * 0.80)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color(red: 2/255, green: 8/255, blue: 22/255).opacity(0.9))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.cyan.opacity(0.45), lineWidth: 1))
         )
     }
 
@@ -305,7 +321,7 @@ public struct MissionsAndAchievementsSheetView: View {
 
                 progressRow(pct: chestPct, isClaimed: dailyBoard.bonusChestClaimed, isReady: allDone, label: vm.t("missions_prog_short"), readout: "\(completedCount) / \(dailyBoard.slots.count)")
 
-                rewardRowCapsule(coins: dailyBoard.bonusChestCoins, genes: dailyBoard.bonusChestGenes, stroke: .yellow.opacity(0.32))
+                rewardRowCapsule(diamonds: dailyBoard.bonusChestDiamonds, stroke: .yellow.opacity(0.32))
                     .padding(.top, 5)
 
                 cardBottomActionButton(
@@ -393,7 +409,7 @@ public struct MissionsAndAchievementsSheetView: View {
 
                 progressRow(pct: pct, isClaimed: slot.claimed, isReady: isCompleted, label: vm.t("missions_prog_short"), readout: "\(slot.progress.formatted()) / \(slot.target.formatted())")
 
-                rewardRowCapsule(coins: slot.rewardCoins, genes: slot.rewardGenes, stroke: .cyan.opacity(0.28))
+                rewardRowCapsule(diamonds: slot.rewardDiamonds, stroke: .cyan.opacity(0.28))
                     .padding(.top, 5)
 
                 cardBottomActionButton(
@@ -462,22 +478,12 @@ public struct MissionsAndAchievementsSheetView: View {
         }
     }
 
-    private func rewardRowCapsule(coins: Int, genes: Int, stroke: Color) -> some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 3) {
-                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 13)
-                Text("+\(coins.formatted())")
-                    .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                    .foregroundColor(Color(hex: "FDE047"))
-            }
-            if genes > 0 {
-                HStack(spacing: 3) {
-                    UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 13)
-                    Text("+\(genes.formatted())")
-                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                        .foregroundColor(Color(hex: "F0ABFC"))
-                }
-            }
+    private func rewardRowCapsule(diamonds: Int, stroke: Color) -> some View {
+        HStack(spacing: 4) {
+            Text("💎").font(.system(size: 11))
+            Text("+\(diamonds.formatted())")
+                .font(.system(size: 10, weight: .black, design: .monospaced))
+                .foregroundColor(Color(hex: "67E8F9"))
         }
         .frame(maxWidth: .infinity).frame(height: 22)
         .background(
@@ -693,7 +699,7 @@ public struct MissionsAndAchievementsSheetView: View {
                         Text("\(metricVal.formatted()) / \(targetVal.formatted())").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(isReady ? Color(hex: "FDE047") : Color(hex: "E0F2FE"))
                         Spacer()
                         if let tier = activeTierObj {
-                            miniRewardPair(coins: tier.rewardCoins, genes: tier.rewardGenes, iconSize: 10, fontSize: 8)
+                            miniRewardPair(diamonds: tier.rewardDiamonds, iconSize: 10, fontSize: 8.5)
                         }
                     }
                 }
@@ -711,18 +717,10 @@ public struct MissionsAndAchievementsSheetView: View {
         .frame(width: cardW, height: cardH)
     }
 
-    private func miniRewardPair(coins: Int, genes: Int, iconSize: CGFloat = 11, fontSize: CGFloat = 8.5) -> some View {
-        HStack(spacing: 5) {
-            HStack(spacing: 2) {
-                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: iconSize)
-                Text("+\(coins.formatted())").font(.system(size: fontSize, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "FDE047"))
-            }
-            if genes > 0 {
-                HStack(spacing: 2) {
-                    UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSize)
-                    Text("+\(genes.formatted())").font(.system(size: fontSize, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "F0ABFC"))
-                }
-            }
+    private func miniRewardPair(diamonds: Int, iconSize: CGFloat = 11, fontSize: CGFloat = 8.5) -> some View {
+        HStack(spacing: 2) {
+            Text("💎").font(.system(size: iconSize * 0.9))
+            Text("+\(diamonds.formatted())").font(.system(size: fontSize, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "67E8F9"))
         }
     }
 
@@ -793,11 +791,11 @@ public struct MissionsAndAchievementsSheetView: View {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 4) {
                     ForEach(retentionCfg.dailyMissions.generationRewards, id: \.generation) { row in
-                        let isCur = row.generation == dailyBoard.generationIndex
+                            let isCur = row.generation == dailyBoard.generationIndex
                         HStack {
                             Text("G\(row.generation)").font(.system(size: 9.5, weight: .black, design: .monospaced)).foregroundColor(isCur ? Color(hex: "FDE047") : Color.cyan)
                             Spacer()
-                            miniRewardPair(coins: row.bonusChestCoins, genes: row.bonusChestGenes, iconSize: 11, fontSize: 9)
+                            miniRewardPair(diamonds: row.bonusChestDiamonds, iconSize: 11, fontSize: 9.5)
                         }
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(RoundedRectangle(cornerRadius: 6).fill(isCur ? Color(red: 14/255, green: 65/255, blue: 105/255).opacity(0.85) : Color.black.opacity(0.45)).overlay(RoundedRectangle(cornerRadius: 6).stroke(isCur ? Color.yellow.opacity(0.6) : Color.cyan.opacity(0.2), lineWidth: 1)))
@@ -826,6 +824,11 @@ public struct MissionsAndAchievementsSheetView: View {
                         Text(vm.t("missions_detail_bounty_prog")).font(.system(size: 9, weight: .bold)).foregroundColor(Color.cyan.opacity(0.8))
                         Spacer()
                         Text("\(slot.progress.formatted()) / \(slot.target.formatted())").font(.system(size: 10, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "FDE047"))
+                    }
+                    HStack {
+                        Text(vm.t("missions_detail_bounty_reward")).font(.system(size: 9, weight: .bold)).foregroundColor(Color.cyan.opacity(0.8))
+                        Spacer()
+                        miniRewardPair(diamonds: slot.rewardDiamonds, iconSize: 11, fontSize: 10)
                     }
                 }
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
@@ -859,7 +862,7 @@ public struct MissionsAndAchievementsSheetView: View {
                                 Text(formatConciseAchievementObjective(metric: ach.metric, target: tier.target)).font(.system(size: 9, weight: .bold)).foregroundColor(.white).lineLimit(1)
                                 Spacer()
                                 HStack(spacing: 6) {
-                                    miniRewardPair(coins: tier.rewardCoins, genes: tier.rewardGenes, iconSize: 11, fontSize: 8.5)
+                                    miniRewardPair(diamonds: tier.rewardDiamonds, iconSize: 11, fontSize: 9)
                                     if isClaimed {
                                         Text("✓").font(.system(size: 9, weight: .black)).foregroundColor(Color(hex: "6EE7B7"))
                                     } else if canClaimThis {

@@ -27,37 +27,37 @@
           "row": 0,
           "generation": 1,
           "coins": 160,
-          "genes": 14
+          "genes": 15
         },
         {
           "row": 1,
           "generation": 2,
           "coins": 480,
-          "genes": 42
+          "genes": 35
         },
         {
           "row": 2,
           "generation": 3,
           "coins": 1200,
-          "genes": 100
+          "genes": 70
         },
         {
           "row": 3,
           "generation": 4,
           "coins": 3000,
-          "genes": 240
+          "genes": 120
         },
         {
           "row": 4,
           "generation": 5,
           "coins": 7500,
-          "genes": 560
+          "genes": 200
         },
         {
           "row": 5,
           "generation": 6,
           "coins": 16000,
-          "genes": 1150
+          "genes": 320
         }
       ]
     },
@@ -162,7 +162,7 @@
       {
         "id": "gene_bundle_50",
         "diamondCost": 60,
-        "genes": 50,
+        "genes": 120,
         "bonusPct": 0,
         "nameKey": "shop_gene_pack_1_name",
         "descKey": "shop_gene_pack_1_desc"
@@ -170,7 +170,7 @@
       {
         "id": "gene_bundle_165",
         "diamondCost": 180,
-        "genes": 165,
+        "genes": 400,
         "bonusPct": 10,
         "nameKey": "shop_gene_pack_2_name",
         "descKey": "shop_gene_pack_2_desc"
@@ -178,7 +178,7 @@
       {
         "id": "gene_bundle_480",
         "diamondCost": 480,
-        "genes": 480,
+        "genes": 1150,
         "bonusPct": 20,
         "nameKey": "shop_gene_pack_3_name",
         "descKey": "shop_gene_pack_3_desc",
@@ -187,7 +187,7 @@
       {
         "id": "gene_bundle_1080",
         "diamondCost": 980,
-        "genes": 1080,
+        "genes": 2600,
         "bonusPct": 32,
         "nameKey": "shop_gene_pack_4_name",
         "descKey": "shop_gene_pack_4_desc"
@@ -195,7 +195,7 @@
       {
         "id": "gene_bundle_2400",
         "diamondCost": 1980,
-        "genes": 2400,
+        "genes": 5800,
         "bonusPct": 45,
         "nameKey": "shop_gene_pack_5_name",
         "descKey": "shop_gene_pack_5_desc",

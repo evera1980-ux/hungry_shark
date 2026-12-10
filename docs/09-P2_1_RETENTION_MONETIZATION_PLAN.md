@@ -15,7 +15,7 @@
 
 ## 3. 已上线基线（Phase C1~C3 & IAA）
 
-- [x] **Step C1~C3（每日悬赏 + 12 项 5 星生涯成就）**：已落地于 [`shared/configs/retention_missions_achievements_config.json`](../shared/configs/retention_missions_achievements_config.json)、`src/game/retentionSystem.ts`、`src/components/MissionsAndAchievementsModal.tsx` 及 iOS `MissionsAndAchievementsSheetView.swift` / `GameRules.swift` / `GameViewModel.swift`（`SharkMetaSaveData` 保持 `version: 1` 可选字段向后兼容）。
+- [x] **Step C1~C3（每日悬赏 + 12 项 5 星生涯成就）**：已落地于 [`shared/configs/retention_missions_achievements_config.json`](../shared/configs/retention_missions_achievements_config.json)、`src/game/retentionSystem.ts`、`src/components/MissionsAndAchievementsModal.tsx` 及 iOS `MissionsAndAchievementsSheetView.swift` / `GameRules.swift` / `GameViewModel.swift`（`SharkMetaSaveData` 保持 `version: 1` 可选字段向后兼容；产出已调整为纯钻石奖励：G1~G6 每日悬赏+3/3补给箱合计 `20~60 💎/天`，12×5 生涯成就合计 `4,380 💎`，零金币/零基因）。
 - [-] **Step D3 IAA 部分**：`src/game/adManager.ts` 与 `GoogleAdMobManager.swift` 已落地 `ads_and_monetization_config.json` 全量激励/插屏策略（待接入买断去广告与跳过券短路）。
 
 ## 4. 待开发分步清单

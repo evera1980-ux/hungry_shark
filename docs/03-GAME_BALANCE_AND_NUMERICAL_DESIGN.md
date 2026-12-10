@@ -14,7 +14,7 @@
 | [`crown_mastery_config.json`](../shared/configs/crown_mastery_config.json) | 48 阶铜/银/金王冠门槛与定额奖、`end_of_run` 结算、Trial 与双倍广告禁用开关 | `sharkEvolutionConfig.ts`, `GameOverModalOverlay.tsx` | `DomainConfigs.swift`, `GameRules.swift`, `GameViewModel.swift` |
 | [`ads_and_monetization_config.json`](../shared/configs/ads_and_monetization_config.json) | 6 广告位单元 ID/CD/日限、6 代 `SUPPLY_DROP` 阶梯、`GOLD_FRENZY`/`REVIVE`/`TRIAL_SHARK`/`INTERSTITIAL`、新手礼及 `diamondShopConfig`（初始 120 钻、6 档钻石充值含首充双倍、5 档钻石兑基因包） | `adManager.ts`, `sharkEvolutionConfig.ts`, `DiamondAndGeneShopModal.tsx`, `TitleScreenOverlay.tsx` | `DomainConfigs.swift`, `GameRules.swift`, `GoogleAdMobManager.swift`, `GameViewModel.swift` |
 | [`prey_ecology_config.json`](../shared/configs/prey_ecology_config.json) | 234 海洋生物 + `cyber_mine` 属性（体长/深度/航速/金币/基因稀释/群游规模）、`spawnerRules` 及 `atlasMasteryConfig`（`10 / 99 / 199` 三阶门槛、按阶位分段基因基数与群居习性难度系数） | `preyDatabase140.ts`, `config.ts`, `ecosystemSpawner.ts`, `PreyAtlasModal.tsx` | `DomainConfigs.swift`, `GameRules.swift`, `PreySimulation.swift`, `EvolutionAtlasSheetView.swift` |
-| [`retention_missions_achievements_config.json`](../shared/configs/retention_missions_achievements_config.json) | 9 每日悬赏模板、6 代赏金与宝箱、免费/广告刷新上限、12 项 5 星成就里程碑 | `retentionSystem.ts`, `MissionsAndAchievementsModal.tsx` | `DomainConfigs.swift`, `GameRules.swift`, `MissionsAndAchievementsSheetView.swift` |
+| [`retention_missions_achievements_config.json`](../shared/configs/retention_missions_achievements_config.json) | 9 每日悬赏模板、6 代赏金与宝箱纯钻石奖励（G1..G6 每日全清 `20..60 💎`，零金币/零基因）、免费/广告刷新上限、12 项 5 星成就里程碑纯钻石预算（60 档合计 `4,380 💎`） | `retentionSystem.ts`, `MissionsAndAchievementsModal.tsx` | `DomainConfigs.swift`, `GameRules.swift`, `MissionsAndAchievementsSheetView.swift` |
 
 ## 2. 等级 `Lv`、咬合阶位 `T1~T48` 与碰撞克制
 
@@ -40,20 +40,20 @@
 
 ## 4. 进化门禁、双货币结算与经济不变量
 
-- **解锁门禁 (`evaluateSharkUnlock`)**：受 `allowVerticalParentUnlock: false` 约束，严格要求紧邻前序 `index - 1` 达到 `reqParentUpgradeLevel`，并同时满足 `reqMaxInRunLevel`（单调至 `Lv.32`）、`reqMaxDepth`（单调至 `8500m`）与 `unlockCoins / unlockGenes`（配置于 `shark_evolution_config.json` 与 `world_and_progression_config.json`）。
+- **解锁门禁 (`evaluateSharkUnlock`)**：受 `allowVerticalParentUnlock: false` 约束，严格要求紧邻前序 `index - 1` 达到 `reqParentUpgradeLevel`，并同时满足 `reqMaxInRunLevel`（单调至 `Lv.20`，匹配 4~5 分钟单局自然捕食成长上限）、`reqMaxDepth`（单调至 `8500m`）与 `unlockCoins / unlockGenes`（配置于 `shark_evolution_config.json` 与 `world_and_progression_config.json`）。
 - **收益倍率公式 (`computeEvolvedSharkStats`)**：
   - 图鉴与代际采用**加法叠合**：`baseRewardMult = 1 + extraUnlocked * extraSharkRewardBonusPerShark + form.row * rowYieldStep`，再乘以血统与个体特性（均受 `economy_predation_config` / `rules.ts` 上限 **`<= 2.40x`** 约束）。
   - Atlas 王冠加成仅提升分数与 HP（资源加成为 `0%`）。
 - **单源结算与主动技 (`rules.ts`, `stepSimulation.ts`, `sim/types.ts`, `OceanFXSystem.swift`)**：
   - 捕食通过 `buildPredationRewardPlan` 拆出 `COIN` / `DNA_CRYSTAL` 拾取物单次入账（已彻底移除旧版局内 `0/2` 随机小鱼悬赏，由 `retentionSystem.ts` 每日 3 悬赏+宝箱与 12×5 成就承接）；密集吞噬掉落按 `economy_predation_config.json` `pickups.coalesceRadiusWorldPx`（池占用 `>= coalescePoolOccupancyRatio` 时自动扩距聚拢）合并同类型拾取物，并在对象池满时保护 `DNA_CRYSTAL` 免受 `COIN` 覆盖；飘字在 `floatTextMergeWindowSec` 窗口内自动累加合并。
-  - 基因掉落取消普通捕食 `Math.max(1)` 地板，采用分阶概率 + 连空保底；主动技 `getGoldOverdriveAvailability`（狂暴期互斥 `blockWhileFrenzy`，每日限 **1 次**金币激活，次日起/当日耗尽后需观看 `GOLD_FRENZY` 激励广告获取免费资格并持久化于 `SharkMetaSaveData`）与 `getGeneSurgeCost`（支持连升多级、不跳新手引导）按代际+释放次数二次方递增；高难/Trial/王冠规则均读自对应 JSON。
+  - 基因掉落采用**行为与猎物价值分层机制**：普通猎物（`T1..17: 2.5% / 24连空保底`，`T18+: 10% / 8连空保底`）触发时单次掉落封顶 `1 🧬`（低阶）或 `1~2 🧬`（高阶），主要产出 XP 与金币；特殊/技术捕食（`GOLDEN_MUTANT` `1.5x`、`ARMOR_CRUSH` `1.5x`、`ABYSS_BEHEMOTH` `2.2x`、`Boss` 及 `Nemesis` 反杀 `3.0x`）100% 必掉基因，且基数按 `sqrt(geneValue)` 平滑缩放（单次 `2~22 🧬`），使特殊捕食贡献单局 70%+ 基因产出；主动技 `getGoldOverdriveAvailability`（狂暴期互斥 `blockWhileFrenzy`，每日限 **1 次**金币激活，次日起/当日耗尽后需观看 `GOLD_FRENZY` 激励广告获取免费资格并持久化于 `SharkMetaSaveData`）与 `getGeneSurgeCost`（支持连升多级、不跳新手引导）按代际+释放次数二次方递增；高难/Trial/王冠规则均读自对应 JSON。
 - **猎物图鉴三阶段精通与二维金框基因奖励 (`preyDatabase140.ts`, `GameRules.swift`, `prey_ecology_config.json` `atlasMasteryConfig`)**：
   - 三阶段门槛：1 阶 `10` 条（解锁彩图与描述）、2 阶 `99` 条（解锁铂金银框）、3 阶 `199` 条（解锁皇家金框并可领取单物种一次性定额基因奖励，不扣除捕获计数，受 `allowEncyclopediaDiscovery` Trial 隔离保护）。
   - 二维金框基因公式：`GeneReward(prey) = round(BaseByTier(T1..T48) × SchoolingDifficultyMult(schoolingGroupSize, isApex))`：
     - 阶位基数 `BaseByTier`：`T1~T8` (`8~15`)、`T9~T16` (`16~26`)、`T17~T24` (`28~42`)、`T25~T36` (`45~70`)、`T37~T48` (`75~120`) 分段线性插值；
     - 群居习性难度乘数 `SchoolingDifficultyMult`：超大鱼群（`>= 30`）`1.00x`、中型鱼群（`12..29`）`1.20x`、小集群（`2..11`）`1.45x`、独行猎物（`<= 1`）`1.85x`、独行巨兽/霸主（`isBoss` / `巨型海洋生物` / `bodyLengthCm >= 350`）`2.20x`。
 - **钻石充值与基因兑换商城 (`sharkEvolutionConfig.ts`, `GameRules.swift`, `ads_and_monetization_config.json` `diamondShopConfig`)**：
-  - `rechargeDiamonds` 提供 6 档钻石充值（`60 ~ 6480` 钻，每档独立记录 `firstRechargeClaimedIds` 首充双倍 `2x`）；`purchaseGeneBundleWithDiamonds` 提供 5 档钻石兑换基因包（`50 ~ 2400` 基因），严禁包含金币兑换包。
+  - `rechargeDiamonds` 提供 6 档钻石充值（`60 ~ 6480` 钻，每档独立记录 `firstRechargeClaimedIds` 首充双倍 `2x`）；`purchaseGeneBundleWithDiamonds` 提供 5 档钻石兑换基因包（`120 ~ 5800` 基因，`2.0 ~ 2.93 🧬/💎`），严禁包含金币兑换包。
 
 ## 5. 水深换算、真相机变焦、生态与 AI
 
