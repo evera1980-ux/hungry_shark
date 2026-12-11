@@ -1193,6 +1193,7 @@ public struct DiamondAndGeneShopSheetView: View {
     private func geneBundlesDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
         let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
         let cardH = max(118, (deckH - 8) / 2.0)
+        let allCostStrings = geneBundles.map { $0.diamondCost.formatted() }
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(Array(geneBundles.enumerated()), id: \.element.id) { idx, bundle in
@@ -1200,6 +1201,7 @@ public struct DiamondAndGeneShopSheetView: View {
                     let totalGenes = bundle.genes
                     let emblemName = resolveGeneBundleEmblem(idx: idx)
                     let gaugePct = Double(idx + 1) / Double(max(1, geneBundles.count))
+                    let costStr = bundle.diamondCost.formatted()
 
                     ZStack {
                         BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
@@ -1265,17 +1267,18 @@ public struct DiamondAndGeneShopSheetView: View {
                                 .frame(height: 5)
                             }
 
-                            HStack {
+                            HStack(spacing: 4) {
                                 HStack(spacing: 3) {
                                     UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 11)
                                     Text("+\(totalGenes.formatted())")
                                         .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "64F5DC"))
+                                        .lineLimit(1)
                                 }
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
 
-                                Spacer()
+                                Spacer(minLength: 4)
 
                                 Button {
                                     let res = vm.buyGeneBundleWithDiamonds(bundleId: bundle.id)
@@ -1289,13 +1292,36 @@ public struct DiamondAndGeneShopSheetView: View {
                                         ])
                                     }
                                 } label: {
-                                    HStack(spacing: 3) {
-                                        Text("💎").font(.system(size: 9.5))
-                                        Text(vm.t("shop_btn_buy_with_diamonds", ["cost": bundle.diamondCost.formatted()]))
-                                            .font(.system(size: 9.5, weight: .black))
-                                            .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
+                                    ZStack {
+                                        // Invisible template sized to the longest diamond cost across all bundles
+                                        HStack(spacing: 4) {
+                                            Text("💎").font(.system(size: 9.5))
+                                            ZStack {
+                                                ForEach(allCostStrings, id: \.self) { sampleCost in
+                                                    Text(sampleCost)
+                                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                        .lineLimit(1)
+                                                        .fixedSize(horizontal: true, vertical: false)
+                                                }
+                                            }
+                                        }
+                                        .opacity(0)
+                                        .accessibilityHidden(true)
+
+                                        HStack(spacing: 4) {
+                                            Text("💎")
+                                                .font(.system(size: 9.5))
+                                                .fixedSize(horizontal: true, vertical: false)
+                                            Text(costStr)
+                                                .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
+                                                .lineLimit(1)
+                                                .fixedSize(horizontal: true, vertical: false)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                        }
                                     }
-                                    .padding(.horizontal, 9).padding(.vertical, 4)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 24)
                                     .background(
                                         BundledWebpImageView(
                                             assetName: canAfford ? "missions_ui_claim_button_plate" : "missions_ui_bounty_card_plate",
@@ -1304,6 +1330,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     )
                                 }
                                 .buttonStyle(.plain)
+                                .layoutPriority(1)
                             }
                         }
                         .padding(.horizontal, 12).padding(.vertical, 9)
@@ -1318,8 +1345,6 @@ public struct DiamondAndGeneShopSheetView: View {
     private func diamondRechargeDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
         let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
         let cardH = max(118, (deckH - 8) / 2.0)
-        let rechargePrefixText = vm.t("shop_btn_recharge_now", ["price": ""])
-            .trimmingCharacters(in: .whitespacesAndNewlines)
         let allPriceStrings = rechargeTiers.map {
             iapManager.displayPrice(for: $0, fallbackPrice: vm.t($0.priceKey))
         }
@@ -1433,48 +1458,25 @@ public struct DiamondAndGeneShopSheetView: View {
                                 } label: {
                                     ZStack {
                                         // Invisible template sized to the longest price across all 6 tiers
-                                        HStack(spacing: 5) {
-                                            Text(rechargePrefixText)
-                                                .font(.system(size: 9.5, weight: .black))
-                                                .lineLimit(1)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                            ZStack {
-                                                ForEach(allPriceStrings, id: \.self) { samplePrice in
-                                                    Text(samplePrice)
-                                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                                                        .lineLimit(1)
-                                                        .fixedSize(horizontal: true, vertical: false)
-                                                }
+                                        ZStack {
+                                            ForEach(allPriceStrings, id: \.self) { samplePrice in
+                                                Text(samplePrice)
+                                                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                                                    .lineLimit(1)
+                                                    .fixedSize(horizontal: true, vertical: false)
                                             }
                                         }
                                         .opacity(0)
                                         .accessibilityHidden(true)
 
-                                        if isPurchasingThis {
-                                            Text(vm.t("shop_btn_purchasing"))
-                                                .font(.system(size: 9.5, weight: .black))
-                                                .foregroundColor(Color(hex: "241201"))
-                                                .lineLimit(1)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                                .frame(maxWidth: .infinity, alignment: .center)
-                                        } else {
-                                            HStack(spacing: 5) {
-                                                Text(rechargePrefixText)
-                                                    .font(.system(size: 9.5, weight: .black))
-                                                    .foregroundColor(Color(hex: "241201"))
-                                                    .lineLimit(1)
-                                                    .fixedSize(horizontal: true, vertical: false)
-
-                                                Text(livePriceStr)
-                                                    .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                                                    .foregroundColor(Color(hex: "241201"))
-                                                    .lineLimit(1)
-                                                    .fixedSize(horizontal: true, vertical: false)
-                                                    .frame(maxWidth: .infinity, alignment: .center)
-                                            }
-                                        }
+                                        Text(isPurchasingThis ? "..." : livePriceStr)
+                                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                                            .foregroundColor(Color(hex: "241201"))
+                                            .lineLimit(1)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                            .frame(maxWidth: .infinity, alignment: .center)
                                     }
-                                    .padding(.horizontal, 10)
+                                    .padding(.horizontal, 12)
                                     .frame(height: 24)
                                     .background(
                                         BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)

@@ -541,7 +541,7 @@ export const DiamondAndGeneShopModal: React.FC<
                           data-testid={`buy-gene-bundle-btn-${bundle.id}`}
                           disabled={trialLockedInRun}
                           onClick={() => handleBuyGeneBundle(bundle)}
-                          className={`px-2.5 py-1 text-[9.5px] sm:text-[10.5px] font-black tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          className={`px-3 py-1 text-[9.5px] sm:text-[10.5px] font-black tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                             canAfford
                               ? 'text-[#241201]'
                               : 'text-[#b5d4e8] hover:text-[#ffd873]'
@@ -559,15 +559,13 @@ export const DiamondAndGeneShopModal: React.FC<
                         >
                           <span className="text-[10px] leading-none">💎</span>
                           <span
-                            className={
+                            className={`font-mono ${
                               canAfford
                                 ? 'drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]'
                                 : ''
-                            }
+                            }`}
                           >
-                            {t('shop_btn_buy_with_diamonds', {
-                              cost: bundle.diamondCost.toLocaleString(),
-                            })}
+                            {bundle.diamondCost.toLocaleString()}
                           </span>
                         </button>
                       </div>
@@ -581,9 +579,6 @@ export const DiamondAndGeneShopModal: React.FC<
                 className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-2 overflow-y-auto pr-0.5 content-start"
               >
                 {(() => {
-                  const rechargePrefixText = t('shop_btn_recharge_now', {
-                    price: '',
-                  }).trim();
                   const allPriceLabels = rechargeTiers.map((item) =>
                     t(item.priceKey)
                   );
@@ -706,7 +701,7 @@ export const DiamondAndGeneShopModal: React.FC<
                           </div>
                         </div>
 
-                        {/* Bottom Row: Recessed Total Diamond Readout + Uniform-Width Recharge CTA */}
+                        {/* Bottom Row: Recessed Total Diamond Readout + Uniform-Width Price-Only Recharge CTA */}
                         <div
                           className="relative z-10 w-full min-w-0 flex items-center justify-between gap-1.5"
                           onClick={(e) => e.stopPropagation()}
@@ -723,7 +718,7 @@ export const DiamondAndGeneShopModal: React.FC<
                             data-testid={`recharge-diamond-btn-${tier.id}`}
                             disabled={trialLockedInRun}
                             onClick={() => handleRechargeDiamondTier(tier)}
-                            className="inline-grid px-2.5 py-1 text-[9.5px] sm:text-[10.5px] font-black text-[#241201] tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-grid px-3 py-1 text-[9.5px] sm:text-[10.5px] font-black text-[#241201] tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0"
                             style={{
                               backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
                               backgroundSize: '100% 100%',
@@ -735,24 +730,14 @@ export const DiamondAndGeneShopModal: React.FC<
                             {/* Invisible template sized to the longest tier price across all 6 cards */}
                             <span
                               aria-hidden="true"
-                              className="col-start-1 row-start-1 invisible pointer-events-none select-none flex items-center gap-1.5 whitespace-nowrap"
+                              className="col-start-1 row-start-1 invisible pointer-events-none select-none font-mono whitespace-nowrap"
                             >
-                              <span className="text-left shrink-0">
-                                {rechargePrefixText}
-                              </span>
-                              <span className="font-mono">
-                                {longestPriceLabel}
-                              </span>
+                              {longestPriceLabel}
                             </span>
 
-                            {/* Visible content: prefix text left-aligned, price centered in remaining space */}
-                            <span className="col-start-1 row-start-1 w-full flex items-center gap-1.5 whitespace-nowrap drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-                              <span className="text-left shrink-0">
-                                {rechargePrefixText}
-                              </span>
-                              <span className="flex-1 text-center font-mono">
-                                {priceLabel}
-                              </span>
+                            {/* Visible price centered inside uniform button */}
+                            <span className="col-start-1 row-start-1 w-full text-center font-mono whitespace-nowrap drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
+                              {priceLabel}
                             </span>
                           </button>
                         </div>
