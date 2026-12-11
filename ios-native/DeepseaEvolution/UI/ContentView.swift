@@ -369,10 +369,29 @@ public struct ContentView: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            // Top-Right Quick Audio Toggle Pill
+            // Top-Right Quick Game Center & Audio Toggle Pills
             VStack {
-                HStack {
+                HStack(spacing: 8) {
                     Spacer()
+                    Button {
+                        vm.openGameCenterDashboard(state: .default)
+                    } label: {
+                        HStack(spacing: 4) {
+                            UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: 12)
+                            Text(vm.t("game_center_btn_short"))
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundColor(Color(red: 253/255, green: 230/255, blue: 138/255))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule()
+                                .fill(Color(red: 2/255, green: 10/255, blue: 26/255).opacity(0.82))
+                                .overlay(Capsule().stroke(Color.yellow.opacity(0.55), lineWidth: 1))
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     Button {
                         vm.toggleMute()
                     } label: {
@@ -397,9 +416,9 @@ public struct ContentView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, hudTrail)
-                    .padding(.top, max(8.0, hudTop))
                 }
+                .padding(.trailing, hudTrail)
+                .padding(.top, max(8.0, hudTop))
                 Spacer()
             }
 

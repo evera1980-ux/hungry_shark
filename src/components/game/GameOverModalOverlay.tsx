@@ -318,12 +318,12 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
               {/* Row 3: Primary Play Again (No Ad) + Optional Ad Revive in Place */}
               <div className="grid grid-cols-2 grid-rows-[minmax(0,1fr)] gap-[2.2cqw] w-full h-[15.8%] shrink-0 overflow-hidden">
                 <UiSettingButton
-                  settingKey="SETTING_BTN_RESUME"
+                  settingKey="SETTING_BTN_RESTART"
                   dataStart={true}
                   dataTestId="settlement-restart-btn"
                   onClick={() => startNewRun(false)}
                   className="w-full h-full"
-                  labelClassName="text-[2.75cqw]"
+                  labelClassName="text-[2.15cqw]"
                 >
                   {t('btn_restart')}
                 </UiSettingButton>

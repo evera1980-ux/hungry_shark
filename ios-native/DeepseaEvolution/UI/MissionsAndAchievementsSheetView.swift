@@ -170,6 +170,26 @@ public struct MissionsAndAchievementsSheetView: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 6) {
+                Button {
+                    let targetState: GameCenterManager.GKGameCenterViewControllerStateType = (activeTab == "ACHIEVEMENTS") ? .achievements : .leaderboards
+                    vm.openGameCenterDashboard(state: targetState)
+                } label: {
+                    HStack(spacing: 3) {
+                        UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: barH * 0.44)
+                        Text(vm.t(activeTab == "ACHIEVEMENTS" ? "game_center_achievements_btn" : "game_center_leaderboards_btn"))
+                            .font(.system(size: max(8.5, barH * 0.31), weight: .black))
+                            .foregroundColor(Color(hex: "FDE68A"))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 7).frame(height: barH * 0.80)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Color(red: 7/255, green: 22/255, blue: 42/255).opacity(0.95))
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.yellow.opacity(0.55), lineWidth: 1))
+                    )
+                }
+                .buttonStyle(.plain)
+
                 diamondCurrencyPill(amount: vm.save.bankedDiamonds, barH: barH)
                 currencyPill(iconKey: "UI_ICON_COIN", amount: vm.save.bankedCoins, fgHex: "FDE047", stroke: .yellow.opacity(0.35), barH: barH)
                 currencyPill(iconKey: "UI_ICON_GENE", amount: vm.save.bankedGenes, fgHex: "F0ABFC", stroke: .purple.opacity(0.35), barH: barH)
@@ -933,8 +953,10 @@ public struct MissionsAndAchievementsSheetView: View {
 // MARK: - Diamond & Gene Shop Widescreen Sci-Fi Console (1:1 Parity with Web DiamondAndGeneShopModal.tsx & MissionsAndAchievementsModal.tsx)
 public struct DiamondAndGeneShopSheetView: View {
     @ObservedObject var vm: GameViewModel
+    @ObservedObject private var iapManager = StoreKitIAPManager.shared
     @State private var activeTab: String = "GENE_BUNDLES"
     @State private var toastMsg: String? = nil
+    @State private var isRestoring: Bool = false
 
     public init(vm: GameViewModel) {
         self._vm = ObservedObject(wrappedValue: vm)
@@ -1018,6 +1040,9 @@ public struct DiamondAndGeneShopSheetView: View {
         }
         .onAppear {
             activeTab = vm.shopInitialTab
+            Task {
+                await iapManager.loadProductsIfNeeded()
+            }
         }
     }
 
@@ -1059,6 +1084,30 @@ public struct DiamondAndGeneShopSheetView: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 6) {
+                if activeTab == "DIAMOND_RECHARGE" {
+                    Button {
+                        guard !isRestoring else { return }
+                        isRestoring = true
+                        Task {
+                            let res = await vm.restoreStoreKitDiamondPurchases()
+                            toastMsg = vm.t(res.toastKey, res.toastParams)
+                            isRestoring = false
+                        }
+                    } label: {
+                        Text(vm.t("shop_btn_restore_purchases"))
+                            .font(.system(size: max(8.5, barH * 0.30), weight: .black))
+                            .foregroundColor(Color(hex: "BAE6FD"))
+                            .padding(.horizontal, 7).frame(height: barH * 0.80)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(Color(red: 7/255, green: 24/255, blue: 44/255).opacity(0.92))
+                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.cyan.opacity(0.45), lineWidth: 1))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isRestoring)
+                }
+
                 HStack(spacing: 3) {
                     Text("💎").font(.system(size: barH * 0.38))
                     Text(vm.save.bankedDiamonds.formatted())
@@ -1262,7 +1311,11 @@ public struct DiamondAndGeneShopSheetView: View {
                     let totalGranted = tier.diamonds + bonusAmount
                     let emblemName = resolveDiamondTierEmblem(idx: idx)
                     let gaugePct = Double(idx + 1) / Double(max(1, rechargeTiers.count))
-                    let priceLabel = vm.t("shop_btn_recharge_now", ["price": vm.t(tier.priceKey)])
+                    let livePriceStr = iapManager.displayPrice(for: tier, fallbackPrice: vm.t(tier.priceKey))
+                    let isPurchasingThis = (iapManager.isPurchasingTierId == tier.id)
+                    let priceLabel = isPurchasingThis
+                        ? vm.t("shop_btn_purchasing")
+                        : vm.t("shop_btn_recharge_now", ["price": livePriceStr])
 
                     ZStack {
                         BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
@@ -1353,9 +1406,10 @@ public struct DiamondAndGeneShopSheetView: View {
                                 Spacer()
 
                                 Button {
-                                    let res = vm.rechargeDiamondsTier(tierId: tier.id)
-                                    if res.recharged {
-                                        toastMsg = vm.t("shop_toast_recharged", ["diamonds": "\(res.diamondsGranted)"])
+                                    guard iapManager.isPurchasingTierId == nil else { return }
+                                    Task {
+                                        let res = await vm.purchaseDiamondsViaStoreKit(tier: tier)
+                                        toastMsg = vm.t(res.toastKey, res.toastParams)
                                     }
                                 } label: {
                                     Text(priceLabel)
@@ -1367,6 +1421,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                         )
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(iapManager.isPurchasingTierId != nil)
                             }
                         }
                         .padding(.horizontal, 12).padding(.vertical, 9)

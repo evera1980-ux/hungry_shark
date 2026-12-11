@@ -691,9 +691,10 @@ extension ContentView {
                         let quarterW = (innerW - 15) / 4.0
                         HStack(spacing: 5) {
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_RESTART",
+                                variantKey: "SETTING_BTN_TUTORIAL",
                                 label: vm.t("settlement_revive_short"),
                                 sublabel: vm.t("settlement_revive_sub"),
+                                customIconKey: "UI_ICON_VIDEO_AD",
                                 width: quarterW,
                                 height: btnH
                             ) {
@@ -701,12 +702,13 @@ extension ContentView {
                             }
 
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_SOUND",
+                                variantKey: "SETTING_BTN_LANG",
                                 label: vm.settlementDoubled
                                     ? vm.t("settlement_double_claimed")
                                     : vm.t("settlement_double_btn"),
                                 sublabelCoins: vm.runCoinsEarned,
                                 sublabelGenes: vm.runGenesEarned,
+                                customIconKey: "UI_ICON_VIDEO_AD",
                                 width: quarterW,
                                 height: btnH,
                                 disabled: !canDoubleReward
@@ -715,9 +717,10 @@ extension ContentView {
                             }
 
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_TUTORIAL",
+                                variantKey: "SETTING_BTN_LANG",
                                 label: vm.t("settlement_evolve_btn"),
                                 sublabel: "\(vm.save.unlockedSharkIds.count)/48",
+                                customIconKey: "UI_ICON_GENE",
                                 width: quarterW,
                                 height: btnH
                             ) {
@@ -725,7 +728,7 @@ extension ContentView {
                             }
 
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_MAIN_MENU",
+                                variantKey: "SETTING_BTN_RESTART",
                                 label: vm.t("btn_play_again"),
                                 sublabel: vm.t("settlement_play_again_sub"),
                                 width: quarterW,
@@ -738,7 +741,7 @@ extension ContentView {
                         let thirdW = (innerW - 10) / 3.0
                         HStack(spacing: 5) {
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_SOUND",
+                                variantKey: "SETTING_BTN_LANG",
                                 label: !vm.permanentProgressEligibility.allowDoubleSettlementAd
                                     ? vm.t("settlement_double_blocked_trial")
                                     : vm.settlementDoubled
@@ -749,6 +752,7 @@ extension ContentView {
                                     : nil,
                                 sublabelCoins: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runCoinsEarned : nil,
                                 sublabelGenes: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runGenesEarned : nil,
+                                customIconKey: "UI_ICON_VIDEO_AD",
                                 width: thirdW,
                                 height: btnH,
                                 disabled: !canDoubleReward
@@ -757,9 +761,10 @@ extension ContentView {
                             }
 
                             UiSettingButtonView(
-                                variantKey: "SETTING_BTN_TUTORIAL",
+                                variantKey: "SETTING_BTN_LANG",
                                 label: vm.t("settlement_evolve_btn"),
                                 sublabel: "\(vm.save.unlockedSharkIds.count)/48",
+                                customIconKey: "UI_ICON_GENE",
                                 width: thirdW,
                                 height: btnH
                             ) {

@@ -614,6 +614,7 @@ public struct OnboardingStarterGiftConfig: Decodable, Sendable {
 
 public struct DiamondRechargeTierConfig: Decodable, Sendable {
     public let id: String
+    public let appleProductId: String?
     public let diamonds: Int
     public let bonusDiamonds: Int
     public let firstRechargeMultiplier: Int

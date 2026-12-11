@@ -1068,6 +1068,88 @@ final class GameRulesTests: XCTestCase {
             XCTAssertEqual(formalClaim.updatedSave.preyEatenCounts[firstPrey.id], 199, "Claiming Gold Frame gene reward must not deduct capture count")
         }
     }
+
+    @MainActor
+    func testStoreKitIAPProductMappingAndTransactionDeduplication() {
+        let tiers = GameRules.getDiamondRechargeTiers()
+        XCTAssertEqual(tiers.count, 6)
+
+        // 1. All 6 tiers map cleanly to com.deepsea.evolution.diamond_pack_* and back
+        let productIds = StoreKitIAPManager.allConfiguredAppleProductIds(tiers: tiers)
+        XCTAssertEqual(productIds.count, 6)
+        for tier in tiers {
+            let appleId = StoreKitIAPManager.appleProductId(for: tier)
+            XCTAssertTrue(appleId.hasPrefix("com.deepsea.evolution.diamond_pack_"))
+            XCTAssertEqual(StoreKitIAPManager.tierId(forAppleProductId: appleId, tiers: tiers), tier.id)
+        }
+
+        // 2. Transaction deduplication prevents double-crediting the same StoreKit transaction ID
+        let suiteName = "test_iap_dedup_\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let vm = GameViewModel(
+            userDefaults: defaults,
+            saveKey: "test_save_iap",
+            onboardingDoneKey: "test_onboard_iap",
+            preloadAds: false
+        )
+        let startDiamonds = vm.save.bankedDiamonds
+        let firstCredit = vm.creditVerifiedStoreKitDiamondPurchase(tierId: "diamond_pack_60", transactionId: 900_001)
+        XCTAssertTrue(firstCredit.recharged)
+        XCTAssertEqual(firstCredit.diamondsGranted, 120, "First recharge of 60 pack grants 2X (120 diamonds)")
+        XCTAssertTrue(firstCredit.wasFirstRechargeDouble)
+        XCTAssertEqual(vm.save.bankedDiamonds, startDiamonds + 120)
+
+        // Replaying the exact same transactionId must be ignored
+        let duplicateCredit = vm.creditVerifiedStoreKitDiamondPurchase(tierId: "diamond_pack_60", transactionId: 900_001)
+        XCTAssertFalse(duplicateCredit.recharged)
+        XCTAssertEqual(duplicateCredit.diamondsGranted, 0)
+        XCTAssertEqual(vm.save.bankedDiamonds, startDiamonds + 120)
+
+        // Second distinct transaction grants standard repeat amount
+        let secondCredit = vm.creditVerifiedStoreKitDiamondPurchase(tierId: "diamond_pack_300", transactionId: 900_002)
+        XCTAssertTrue(secondCredit.recharged)
+        XCTAssertEqual(secondCredit.diamondsGranted, 600)
+    }
+
+    @MainActor
+    func testGameCenterAchievementAndLeaderboardMapping() {
+        var save = SharkMetaSaveData.createDefault()
+        save.maxDepthReached = 3450.0
+        save.sharkBestScores["shark_00_clown_fry"] = 88_500
+        save.sharkMasteryTiers["shark_00_clown_fry"] = 3
+        save.unlockedSharkIds = ["shark_00_clown_fry", "shark_01_reef_pup"]
+        save.sharkUpgradeLevels["shark_00_clown_fry"] = 10
+        save.sharkUpgradeLevels["shark_01_reef_pup"] = 5
+        // Set up prey mastery counts: PREY-001 at 199 (Stage 3 = 3★), PREY-002 at 99 (Stage 2 = 2★), PREY-003 at 10 (Stage 1 = 1★) -> total 6★
+        save.preyEatenCounts = [
+            "PREY-001": 199,
+            "PREY-002": 99,
+            "PREY-003": 10
+        ]
+
+        let lbScores = GameCenterManager.buildLeaderboardScoresSnapshot(save: save, latestFormalRunScore: 92_000)
+        XCTAssertEqual(lbScores.count, 6)
+        XCTAssertEqual(lbScores[.highScore], 92_000)
+        XCTAssertEqual(lbScores[.maxDepthMeters], 3450)
+        XCTAssertEqual(lbScores[.totalMasteryCrowns], 3)
+        XCTAssertEqual(lbScores[.sharkAtlasLevelScore], 15, "10 + 5 = 15 total shark body upgrade levels across unlocked sharks")
+        XCTAssertEqual(lbScores[.preyAtlasMasteryStars], 6, "3★ (PREY-001) + 2★ (PREY-002) + 1★ (PREY-003) = 6★")
+
+        let achProgress = GameCenterManager.buildAllAchievementsProgressSnapshot(save: save)
+        XCTAssertEqual(achProgress.count, 14, "12 in-game 5-tier career honors + 2 expansion-safe Prey Atlas collection achievements")
+        let crownAchId = GameCenterManager.appleAchievementId(for: "ACH_CROWN_COLLECTOR")
+        XCTAssertEqual(crownAchId, "com.deepsea.evolution.ach.ach_crown_collector")
+        // 3 crowns reaches tier 1 target (3 crowns) -> >= 20% completion
+        XCTAssertGreaterThanOrEqual(achProgress[crownAchId] ?? 0.0, 20.0)
+
+        let discoveredPct = achProgress[GameCenterCollectionAchievementKind.preySpeciesDiscovered234.rawValue] ?? 0.0
+        let goldPct = achProgress[GameCenterCollectionAchievementKind.preyGoldMastery234.rawValue] ?? 0.0
+        // 3 out of 234 discovered at Stage 1 (~1.28%), 1 out of 234 mastered at Stage 3 Gold (~0.43%)
+        XCTAssertEqual(discoveredPct, ((3.0 / 234.0) * 10000.0).rounded() / 100.0, accuracy: 0.01)
+        XCTAssertEqual(goldPct, ((1.0 / 234.0) * 10000.0).rounded() / 100.0, accuracy: 0.01)
+    }
 }
 
 

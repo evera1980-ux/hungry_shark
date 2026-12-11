@@ -307,6 +307,12 @@ public final class GameViewModel: ObservableObject {
         recomputeCurrentSharkStats()
         if preloadAds {
             GoogleAdMobManager.shared.startSDKAndPreload()
+            StoreKitIAPManager.shared.onUnfinishedTransactionVerified = { [weak self] tierId, txId in
+                guard let self = self else { return }
+                _ = self.creditVerifiedStoreKitDiamondPurchase(tierId: tierId, transactionId: txId)
+            }
+            StoreKitIAPManager.shared.bootstrapStoreKitIfNeeded()
+            GameCenterManager.shared.authenticateLocalPlayerIfNeeded(initialSave: self.save)
         }
     }
 
@@ -642,6 +648,11 @@ public final class GameViewModel: ObservableObject {
         )
         lastMasterySettlement = settlement
         persistSave()
+        GameCenterManager.shared.syncAllProgressToGameCenter(
+            save: save,
+            runContext: permanentProgressContext,
+            latestRunScore: score
+        )
         if eligibility.allowRunRecords && GoogleAdMobManager.shared.canShowInterstitial(totalRunsCompleted: save.totalRuns) {
             pendingInterstitialCheck = true
         }
@@ -778,6 +789,10 @@ public final class GameViewModel: ObservableObject {
         }
         flushTelemetryImmediate()
         persistSave()
+        GameCenterManager.shared.syncAllProgressToGameCenter(
+            save: save,
+            runContext: permanentProgressContext
+        )
         HapticFeedbackManager.shared.playNotification(.success, minInterval: 0.06)
         if save.soundEnabled {
             OceanAudioEngine.shared.playEvolution()
@@ -820,6 +835,10 @@ public final class GameViewModel: ObservableObject {
         flushTelemetryImmediate()
         SpriteAtlasManager.shared.prewarmSharkWindow(selectedSharkId: form.id)
         persistSave()
+        GameCenterManager.shared.syncAllProgressToGameCenter(
+            save: save,
+            runContext: permanentProgressContext
+        )
         HapticFeedbackManager.shared.playNotification(.success, minInterval: 0.08)
         if save.soundEnabled {
             OceanAudioEngine.shared.playEvolution()
@@ -1081,6 +1100,10 @@ public final class GameViewModel: ObservableObject {
         if res.claimed {
             save = res.updatedSave
             persistSave()
+            GameCenterManager.shared.syncAllProgressToGameCenter(
+                save: save,
+                runContext: permanentProgressContext
+            )
             playSuccessSound()
         }
     }
@@ -1090,6 +1113,10 @@ public final class GameViewModel: ObservableObject {
         if res.count > 0 {
             save = res.updatedSave
             persistSave()
+            GameCenterManager.shared.syncAllProgressToGameCenter(
+                save: save,
+                runContext: permanentProgressContext
+            )
             playSuccessSound()
         }
     }
@@ -1109,6 +1136,10 @@ public final class GameViewModel: ObservableObject {
             save = res.updatedSave
             persistSave()
             flushTelemetryImmediate()
+            GameCenterManager.shared.syncAllProgressToGameCenter(
+                save: save,
+                runContext: permanentProgressContext
+            )
             playSuccessSound()
         }
     }
@@ -1123,6 +1154,10 @@ public final class GameViewModel: ObservableObject {
             save = res.updatedSave
             persistSave()
             flushTelemetryImmediate()
+            GameCenterManager.shared.syncAllProgressToGameCenter(
+                save: save,
+                runContext: permanentProgressContext
+            )
             playSuccessSound()
         }
     }
@@ -1164,5 +1199,66 @@ public final class GameViewModel: ObservableObject {
             return (true, res.diamondsAdded, res.wasFirstRechargeDouble)
         }
         return (false, 0, false)
+    }
+
+    /// Credits a verified StoreKit 2 diamond transaction once (deduplicated by `transactionId`).
+    @discardableResult
+    public func creditVerifiedStoreKitDiamondPurchase(tierId: String, transactionId: UInt64) -> (recharged: Bool, diamondsGranted: Int, wasFirstRechargeDouble: Bool) {
+        if transactionId > 0 && StoreKitIAPManager.shared.isTransactionCredited(transactionId) {
+            return (false, 0, false)
+        }
+        flushPendingSaveMutations(persistToDisk: false)
+        let res = GameRules.rechargeDiamonds(tierId: tierId, save: save)
+        if res.success {
+            if transactionId > 0 {
+                StoreKitIAPManager.shared.markTransactionCredited(transactionId)
+            }
+            save = res.updatedSave
+            persistSave()
+            flushTelemetryImmediate()
+            playSuccessSound()
+            return (true, res.diamondsAdded, res.wasFirstRechargeDouble)
+        }
+        return (false, 0, false)
+    }
+
+    /// Initiates a StoreKit 2 purchase flow for the given `DiamondRechargeTierConfig` and credits the save once verified.
+    public func purchaseDiamondsViaStoreKit(tier: DiamondRechargeTierConfig) async -> (recharged: Bool, diamondsGranted: Int, toastKey: String, toastParams: [String: String]) {
+        if isActiveTrialInRun {
+            return (false, 0, "shop_toast_purchase_failed", [:])
+        }
+        let outcome = await StoreKitIAPManager.shared.purchaseDiamondTier(tier)
+        switch outcome {
+        case .purchased(let tierId, let txId):
+            let credited = creditVerifiedStoreKitDiamondPurchase(tierId: tierId, transactionId: txId)
+            if credited.recharged {
+                return (true, credited.diamondsGranted, "shop_toast_recharged", ["diamonds": "\(credited.diamondsGranted)"])
+            }
+            return (false, 0, "shop_toast_purchase_failed", [:])
+        case .userCancelled:
+            return (false, 0, "shop_toast_purchase_cancelled", [:])
+        case .pendingApproval:
+            return (false, 0, "shop_toast_purchase_pending", [:])
+        case .productUnavailable(_), .verificationFailed, .failed(_):
+            return (false, 0, "shop_toast_purchase_failed", [:])
+        }
+    }
+
+    /// Syncs with App Store and processes any unfinished consumable diamond transactions.
+    public func restoreStoreKitDiamondPurchases() async -> (recoveredCount: Int, toastKey: String, toastParams: [String: String]) {
+        let count = await StoreKitIAPManager.shared.syncAndRestoreTransactions()
+        if count > 0 {
+            return (count, "shop_toast_restored_ok", ["count": "\(count)"])
+        }
+        return (0, "shop_toast_restored_empty", [:])
+    }
+
+    public func openGameCenterDashboard(state: GameCenterManager.GKGameCenterViewControllerStateType = .default) {
+        playUiTick()
+        GameCenterManager.shared.syncAllProgressToGameCenter(
+            save: save,
+            runContext: PermanentProgressRunContext(isTrial: false, activeInRun: false)
+        )
+        _ = GameCenterManager.shared.presentDashboard(state: state)
     }
 }

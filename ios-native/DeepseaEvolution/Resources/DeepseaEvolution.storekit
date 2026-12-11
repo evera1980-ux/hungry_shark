@@ -1,0 +1,159 @@
+{
+  "identifier" : "D8A4E910",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "1001",
+      "localizations" : [
+        {
+          "description" : "60 Abyssal Diamonds (2X First Recharge Bonus)",
+          "displayName" : "Handful of Diamonds",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "60 深海晶钻（首充享双倍 120 晶钻）",
+          "displayName" : "微光晶钻袋",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_60",
+      "referenceName" : "Diamond Pack 60",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "1002",
+      "localizations" : [
+        {
+          "description" : "300 Abyssal Diamonds + Bonus (2X First Recharge)",
+          "displayName" : "Pouch of Diamonds",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "300 深海晶钻（首充双倍 600 / 复购赠 30）",
+          "displayName" : "战术晶钻匣",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_300",
+      "referenceName" : "Diamond Pack 300",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "1003",
+      "localizations" : [
+        {
+          "description" : "680 Abyssal Diamonds + Bonus (2X First Recharge)",
+          "displayName" : "Crate of Diamonds",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "680 深海晶钻（首充双倍 1360 / 复购赠 90）",
+          "displayName" : "深潜晶钻箱",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_680",
+      "referenceName" : "Diamond Pack 680",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "1004",
+      "localizations" : [
+        {
+          "description" : "1280 Abyssal Diamonds + Bonus (2X First Recharge)",
+          "displayName" : "Vault of Diamonds",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "1280 深海晶钻（首充双倍 2560 / 复购赠 220）",
+          "displayName" : "海沟晶钻库",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_1280",
+      "referenceName" : "Diamond Pack 1280",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "49.99",
+      "familyShareable" : false,
+      "internalID" : "1005",
+      "localizations" : [
+        {
+          "description" : "3280 Abyssal Diamonds + Bonus (2X First Recharge)",
+          "displayName" : "Treasury of Diamonds",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "3280 深海晶钻（首充双倍 6560 / 复购赠 680）",
+          "displayName" : "巨兽晶钻舱",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_3280",
+      "referenceName" : "Diamond Pack 3280",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "99.99",
+      "familyShareable" : false,
+      "internalID" : "1006",
+      "localizations" : [
+        {
+          "description" : "6480 Abyssal Diamonds + Bonus (2X First Recharge)",
+          "displayName" : "Leviathan Diamond Hoard",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "6480 深海晶钻（首充双倍 12960 / 复购赠 1600）",
+          "displayName" : "深渊霸主晶钻母舰",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.deepsea.evolution.diamond_pack_6480",
+      "referenceName" : "Diamond Pack 6480",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "com.deepsea.evolution",
+    "_developerTeamID" : "3N2FUK7M23",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

@@ -105,6 +105,7 @@
     "rechargeTiers": [
       {
         "id": "diamond_pack_60",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_60",
         "diamonds": 60,
         "bonusDiamonds": 0,
         "firstRechargeMultiplier": 2,
@@ -114,6 +115,7 @@
       },
       {
         "id": "diamond_pack_300",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_300",
         "diamonds": 300,
         "bonusDiamonds": 30,
         "firstRechargeMultiplier": 2,
@@ -123,6 +125,7 @@
       },
       {
         "id": "diamond_pack_680",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_680",
         "diamonds": 680,
         "bonusDiamonds": 90,
         "firstRechargeMultiplier": 2,
@@ -132,6 +135,7 @@
       },
       {
         "id": "diamond_pack_1280",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_1280",
         "diamonds": 1280,
         "bonusDiamonds": 220,
         "firstRechargeMultiplier": 2,
@@ -141,6 +145,7 @@
       },
       {
         "id": "diamond_pack_3280",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_3280",
         "diamonds": 3280,
         "bonusDiamonds": 680,
         "firstRechargeMultiplier": 2,
@@ -150,6 +155,7 @@
       },
       {
         "id": "diamond_pack_6480",
+        "appleProductId": "com.deepsea.evolution.diamond_pack_6480",
         "diamonds": 6480,
         "bonusDiamonds": 1600,
         "firstRechargeMultiplier": 2,

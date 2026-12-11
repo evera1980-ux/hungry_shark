@@ -557,6 +557,7 @@ public struct UiSettingButtonView: View {
     public var sublabelCoins: Int? = nil
     public var sublabelGenes: Int? = nil
     public var badgeText: String? = nil
+    public var customIconKey: String? = nil
     public var customIconText: String? = nil
     public var width: CGFloat = 148
     public var height: CGFloat = 46
@@ -587,7 +588,13 @@ public struct UiSettingButtonView: View {
 
                 // Left Icon Slot (left: 14%, width: 17%)
                 Group {
-                    if let custom = customIconText {
+                    if let cKey = customIconKey, let customImg = atlasManager.uiIconImage(for: cKey) {
+                        Image(uiImage: customImg)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: height * 0.52, height: height * 0.52)
+                    } else if let custom = customIconText {
                         Text(custom)
                             .font(.system(size: height * 0.38))
                     } else if let iconImg = atlasManager.uiSettingIconImage(for: variantKey) {
