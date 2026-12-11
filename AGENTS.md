@@ -17,6 +17,7 @@
 | [`docs/07-REVIEW_AND_ACTION_PLAN.md`](./docs/07-REVIEW_AND_ACTION_PLAN.md) | Web 工程 Review 状态与完成结果 |
 | [`docs/08-IOS_SWIFT_REVIEW_AND_ACTION_PLAN.md`](./docs/08-IOS_SWIFT_REVIEW_AND_ACTION_PLAN.md) | iOS 原生 Swift 工程基线、完成项与待办清单 |
 | [`docs/09-P2_1_RETENTION_MONETIZATION_PLAN.md`](./docs/09-P2_1_RETENTION_MONETIZATION_PLAN.md) | P2-1 留存/商业化待开发分步计划（Phase A/B/C 剩余/D） |
+| [`docs/10-APP_STORE_CONNECT_SUBMISSION_GUIDE.md`](./docs/10-APP_STORE_CONNECT_SUBMISSION_GUIDE.md) | App Store Connect 上架全流程填表手册（中英双语文案/选项/IAP/Game Center/隐私直拷版） |
 | [`docs/ECONOMY_BALANCE_IMPLEMENTATION_REPORT.md`](./docs/ECONOMY_BALANCE_IMPLEMENTATION_REPORT.md) | 配置表驱动经济体系与 `[ECON-AUDIT]` 落地摘要 |
 
 ## 2. 代码 ⇄ 文档同步映射

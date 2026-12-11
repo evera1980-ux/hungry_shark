@@ -162,6 +162,7 @@ targets:
         OTHER_LDFLAGS: "-ObjC"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: DeepseaEvolution/Info.plist
+        CODE_SIGN_ENTITLEMENTS: DeepseaEvolution/DeepseaEvolution.entitlements
         DEVELOPMENT_TEAM: 3N2FUK7M23
         CODE_SIGN_STYLE: Automatic
         COMPRESS_PNG_FILES: NO
@@ -170,6 +171,10 @@ targets:
         INFOPLIST_KEY_GADApplicationIdentifier: "${GOOGLE_ADS_CONFIG.admobAppId}"
         INFOPLIST_KEY_GADIsAdManagerApp: YES
         INFOPLIST_KEY_NSUserTrackingUsageDescription: "Allow tracking to deliver personalized rewarded video ads."
+    scheme:
+      testTargets:
+        - DeepseaEvolutionTests
+      storeKitConfiguration: DeepseaEvolution/Resources/DeepseaEvolution.storekit
   DeepseaEvolutionTests:
     type: bundle.unit-test
     platform: iOS
@@ -386,6 +391,8 @@ ${testFileRefs}
 		A20000112B00000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A20000132B00000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		A20000142B00000000000001 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A20000152B00000000000001 /* DeepseaEvolution.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeepseaEvolution.entitlements; sourceTree = "<group>"; };
+		A20000162B00000000000001 /* DeepseaEvolution.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Resources/DeepseaEvolution.storekit"; sourceTree = "<group>"; };
 ${assetFileRefs}
 /* End PBXFileReference section */
 
@@ -425,6 +432,8 @@ ${swiftGroupChildren}
 				A20000072B00000000000001 /* Assets */,
 				A40000042B00000000000001 /* BundledAssets */,
 				A20000112B00000000000001 /* PrivacyInfo.xcprivacy */,
+				A20000152B00000000000001 /* DeepseaEvolution.entitlements */,
+				A20000162B00000000000001 /* DeepseaEvolution.storekit */,
 				A20000122B00000000000001 /* InfoPlist.strings */,
 				A20000082B00000000000001 /* Info.plist */,
 			);
@@ -646,6 +655,7 @@ ${testSourcePhaseEntries}
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "DeepseaEvolution/DeepseaEvolution.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 1;
@@ -676,6 +686,7 @@ ${testSourcePhaseEntries}
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "DeepseaEvolution/DeepseaEvolution.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 1;
@@ -989,6 +1000,105 @@ function main(): void {
   writeFileIfChanged(
     path.join(xcworkspaceDir, 'contents.xcworkspacedata'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<Workspace\n   version = "1.0">\n   <FileRef\n      location = "self:">\n   </FileRef>\n</Workspace>\n`
+  );
+
+  // Generate shared Xcode scheme pre-bound to DeepseaEvolution.storekit so StoreKit 2 payment sheets pop up immediately
+  const sharedSchemesDir = path.join(xcodeprojDir, 'xcshareddata', 'xcschemes');
+  ensureDir(sharedSchemesDir);
+  writeFileIfChanged(
+    path.join(sharedSchemesDir, 'DeepseaEvolution.xcscheme'),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<Scheme
+   LastUpgradeVersion = "1500"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A50000012B00000000000001"
+               BuildableName = "DeepseaEvolution.app"
+               BlueprintName = "DeepseaEvolution"
+               ReferencedContainer = "container:DeepseaEvolution.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES">
+      <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "T50000012B00000000000001"
+               BuildableName = "DeepseaEvolutionTests.xctest"
+               BlueprintName = "DeepseaEvolutionTests"
+               ReferencedContainer = "container:DeepseaEvolution.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "A50000012B00000000000001"
+            BuildableName = "DeepseaEvolution.app"
+            BlueprintName = "DeepseaEvolution"
+            ReferencedContainer = "container:DeepseaEvolution.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../DeepseaEvolution/Resources/DeepseaEvolution.storekit">
+      </StoreKitConfigurationFileReference>
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "A50000012B00000000000001"
+            BuildableName = "DeepseaEvolution.app"
+            BlueprintName = "DeepseaEvolution"
+            ReferencedContainer = "container:DeepseaEvolution.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>
+`
   );
 
   // 1. Export cross-platform Shared JSON Data Contract (`shared/game_data.json` & `shared/configs/*.json` -> iOS Resources/Assets/)

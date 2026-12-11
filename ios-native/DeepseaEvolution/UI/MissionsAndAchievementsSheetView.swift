@@ -1033,6 +1033,21 @@ public struct DiamondAndGeneShopSheetView: View {
                     }
                     .frame(width: innerW, height: innerH)
                     .position(x: targetW * 0.50, y: targetH * 0.532)
+
+                    if let msg = toastMsg, innerW < 580 {
+                        Text(msg)
+                            .font(.system(size: max(9, targetH * 0.025), weight: .black))
+                            .foregroundColor(Color(hex: "FDE047"))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule()
+                                    .fill(Color(red: 4/255, green: 14/255, blue: 32/255).opacity(0.94))
+                                    .overlay(Capsule().stroke(Color(hex: "FDE047").opacity(0.6), lineWidth: 1))
+                            )
+                            .position(x: targetW * 0.50, y: targetH * 0.125)
+                            .allowsHitTesting(false)
+                    }
                 }
                 .frame(width: targetW, height: targetH)
             }
@@ -1303,6 +1318,11 @@ public struct DiamondAndGeneShopSheetView: View {
     private func diamondRechargeDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
         let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
         let cardH = max(118, (deckH - 8) / 2.0)
+        let rechargePrefixText = vm.t("shop_btn_recharge_now", ["price": ""])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let allPriceStrings = rechargeTiers.map {
+            iapManager.displayPrice(for: $0, fallbackPrice: vm.t($0.priceKey))
+        }
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(Array(rechargeTiers.enumerated()), id: \.element.id) { idx, tier in
@@ -1313,9 +1333,6 @@ public struct DiamondAndGeneShopSheetView: View {
                     let gaugePct = Double(idx + 1) / Double(max(1, rechargeTiers.count))
                     let livePriceStr = iapManager.displayPrice(for: tier, fallbackPrice: vm.t(tier.priceKey))
                     let isPurchasingThis = (iapManager.isPurchasingTierId == tier.id)
-                    let priceLabel = isPurchasingThis
-                        ? vm.t("shop_btn_purchasing")
-                        : vm.t("shop_btn_recharge_now", ["price": livePriceStr])
 
                     ZStack {
                         BundledWebpImageView(assetName: "missions_ui_bounty_card_plate", contentMode: .fill)
@@ -1393,17 +1410,19 @@ public struct DiamondAndGeneShopSheetView: View {
                                 .frame(height: 5)
                             }
 
-                            HStack {
+                            HStack(spacing: 4) {
                                 HStack(spacing: 3) {
                                     Text("💎").font(.system(size: 9.5))
                                     Text("+\(totalGranted.formatted())")
                                         .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "67E8F9"))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
                                 }
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
 
-                                Spacer()
+                                Spacer(minLength: 4)
 
                                 Button {
                                     guard iapManager.isPurchasingTierId == nil else { return }
@@ -1412,15 +1431,57 @@ public struct DiamondAndGeneShopSheetView: View {
                                         toastMsg = vm.t(res.toastKey, res.toastParams)
                                     }
                                 } label: {
-                                    Text(priceLabel)
-                                        .font(.system(size: 9.5, weight: .black))
-                                        .foregroundColor(Color(hex: "241201"))
-                                        .padding(.horizontal, 10).padding(.vertical, 4)
-                                        .background(
-                                            BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
-                                        )
+                                    ZStack {
+                                        // Invisible template sized to the longest price across all 6 tiers
+                                        HStack(spacing: 5) {
+                                            Text(rechargePrefixText)
+                                                .font(.system(size: 9.5, weight: .black))
+                                                .lineLimit(1)
+                                                .fixedSize(horizontal: true, vertical: false)
+                                            ZStack {
+                                                ForEach(allPriceStrings, id: \.self) { samplePrice in
+                                                    Text(samplePrice)
+                                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                        .lineLimit(1)
+                                                        .fixedSize(horizontal: true, vertical: false)
+                                                }
+                                            }
+                                        }
+                                        .opacity(0)
+                                        .accessibilityHidden(true)
+
+                                        if isPurchasingThis {
+                                            Text(vm.t("shop_btn_purchasing"))
+                                                .font(.system(size: 9.5, weight: .black))
+                                                .foregroundColor(Color(hex: "241201"))
+                                                .lineLimit(1)
+                                                .fixedSize(horizontal: true, vertical: false)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                        } else {
+                                            HStack(spacing: 5) {
+                                                Text(rechargePrefixText)
+                                                    .font(.system(size: 9.5, weight: .black))
+                                                    .foregroundColor(Color(hex: "241201"))
+                                                    .lineLimit(1)
+                                                    .fixedSize(horizontal: true, vertical: false)
+
+                                                Text(livePriceStr)
+                                                    .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                                    .foregroundColor(Color(hex: "241201"))
+                                                    .lineLimit(1)
+                                                    .fixedSize(horizontal: true, vertical: false)
+                                                    .frame(maxWidth: .infinity, alignment: .center)
+                                            }
+                                        }
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 24)
+                                    .background(
+                                        BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                    )
                                 }
                                 .buttonStyle(.plain)
+                                .layoutPriority(1)
                                 .disabled(iapManager.isPurchasingTierId != nil)
                             }
                         }

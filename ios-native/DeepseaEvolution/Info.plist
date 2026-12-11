@@ -53,6 +53,8 @@
     </array>
     <key>GADApplicationIdentifier</key>
     <string>ca-app-pub-9273669553362347~9016886171</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>NSUserTrackingUsageDescription</key>
     <string>Allow tracking to deliver personalized rewarded video ads.</string>
     <key>SKAdNetworkItems</key>

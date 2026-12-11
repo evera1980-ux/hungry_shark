@@ -211,14 +211,7 @@ public final class StoreKitIAPManager: ObservableObject {
         }
         #endif
 
-        #if DEBUG
-        // In local DEBUG / Simulator runs when App Store Connect products are not yet registered on the device,
-        // synthesize a unique debug transaction ID so developer testing of the 6 recharge tiers works seamlessly.
-        let syntheticTxId = UInt64(Date().timeIntervalSince1970 * 1000) &+ UInt64.random(in: 1...9999)
-        return .purchased(tierId: tier.id, transactionId: syntheticTxId)
-        #else
         return .productUnavailable(productId: productId)
-        #endif
     }
 
     public func syncAndRestoreTransactions() async -> Int {
