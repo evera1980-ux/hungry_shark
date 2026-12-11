@@ -84,7 +84,7 @@ public final class GameCenterManager: NSObject, ObservableObject {
     /// Computes the continuous `0.0 ... 100.0` completion percentage for a 5-tier career achievement based on `SharkMetaSaveData`.
     /// Each of the 5 tiers contributes `20%` when reached, with smooth linear interpolation between tier thresholds.
     public nonisolated static func computeAchievementPercentComplete(
-        achievement: AchievementItemConfig,
+        achievement: AchievementConfig,
         save: SharkMetaSaveData
     ) -> Double {
         let tiers = achievement.tiers.sorted { $0.tier < $1.tier }
@@ -206,7 +206,7 @@ public final class GameCenterManager: NSObject, ObservableObject {
         latestRunScore: Int = 0
     ) {
         let eligibility = GameRules.getPermanentProgressEligibility(runContext)
-        guard eligibility.isEligibleForPermanentProgress else {
+        guard eligibility.eligible else {
             // Rule 7: Never submit Trial run data to Game Center
             return
         }
