@@ -1193,7 +1193,8 @@ public struct DiamondAndGeneShopSheetView: View {
     private func geneBundlesDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
         let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
         let cardH = max(118, (deckH - 8) / 2.0)
-        let allCostStrings = geneBundles.map { $0.diamondCost.formatted() }
+        let exchangeBtnW: CGFloat = 68
+        let exchangeBtnH: CGFloat = 24
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(Array(geneBundles.enumerated()), id: \.element.id) { idx, bundle in
@@ -1292,36 +1293,19 @@ public struct DiamondAndGeneShopSheetView: View {
                                         ])
                                     }
                                 } label: {
-                                    ZStack {
-                                        // Invisible template sized to the longest diamond cost across all bundles
-                                        HStack(spacing: 4) {
-                                            Text("💎").font(.system(size: 9.5))
-                                            ZStack {
-                                                ForEach(allCostStrings, id: \.self) { sampleCost in
-                                                    Text(sampleCost)
-                                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                                                        .lineLimit(1)
-                                                        .fixedSize(horizontal: true, vertical: false)
-                                                }
-                                            }
-                                        }
-                                        .opacity(0)
-                                        .accessibilityHidden(true)
-
-                                        HStack(spacing: 4) {
-                                            Text("💎")
-                                                .font(.system(size: 9.5))
-                                                .fixedSize(horizontal: true, vertical: false)
-                                            Text(costStr)
-                                                .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                                                .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
-                                                .lineLimit(1)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                                .frame(maxWidth: .infinity, alignment: .center)
-                                        }
+                                    HStack(spacing: 3) {
+                                        Text("💎")
+                                            .font(.system(size: 9.5))
+                                            .fixedSize(horizontal: true, vertical: false)
+                                        Text(costStr)
+                                            .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                            .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.85)
+                                            .frame(maxWidth: .infinity, alignment: .center)
                                     }
-                                    .padding(.horizontal, 10)
-                                    .frame(height: 24)
+                                    .padding(.horizontal, 9)
+                                    .frame(width: exchangeBtnW, height: exchangeBtnH)
                                     .background(
                                         BundledWebpImageView(
                                             assetName: canAfford ? "missions_ui_claim_button_plate" : "missions_ui_bounty_card_plate",
@@ -1330,7 +1314,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     )
                                 }
                                 .buttonStyle(.plain)
-                                .layoutPriority(1)
+                                .fixedSize(horizontal: true, vertical: true)
                             }
                         }
                         .padding(.horizontal, 12).padding(.vertical, 9)
@@ -1345,9 +1329,8 @@ public struct DiamondAndGeneShopSheetView: View {
     private func diamondRechargeDeck(innerW: CGFloat, deckH: CGFloat) -> some View {
         let cols = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
         let cardH = max(118, (deckH - 8) / 2.0)
-        let allPriceStrings = rechargeTiers.map {
-            iapManager.displayPrice(for: $0, fallbackPrice: vm.t($0.priceKey))
-        }
+        let rechargeBtnW: CGFloat = 68
+        let rechargeBtnH: CGFloat = 24
         return ScrollView(.vertical, showsIndicators: true) {
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(Array(rechargeTiers.enumerated()), id: \.element.id) { idx, tier in
@@ -1456,34 +1439,19 @@ public struct DiamondAndGeneShopSheetView: View {
                                         toastMsg = vm.t(res.toastKey, res.toastParams)
                                     }
                                 } label: {
-                                    ZStack {
-                                        // Invisible template sized to the longest price across all 6 tiers
-                                        ZStack {
-                                            ForEach(allPriceStrings, id: \.self) { samplePrice in
-                                                Text(samplePrice)
-                                                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                                                    .lineLimit(1)
-                                                    .fixedSize(horizontal: true, vertical: false)
-                                            }
-                                        }
-                                        .opacity(0)
-                                        .accessibilityHidden(true)
-
-                                        Text(isPurchasingThis ? "..." : livePriceStr)
-                                            .font(.system(size: 10, weight: .black, design: .monospaced))
-                                            .foregroundColor(Color(hex: "241201"))
-                                            .lineLimit(1)
-                                            .fixedSize(horizontal: true, vertical: false)
-                                            .frame(maxWidth: .infinity, alignment: .center)
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 24)
-                                    .background(
-                                        BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
-                                    )
+                                    Text(isPurchasingThis ? "..." : livePriceStr)
+                                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                                        .foregroundColor(Color(hex: "241201"))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                        .padding(.horizontal, 8)
+                                        .frame(width: rechargeBtnW, height: rechargeBtnH, alignment: .center)
+                                        .background(
+                                            BundledWebpImageView(assetName: "missions_ui_claim_button_plate", contentMode: .fill)
+                                        )
                                 }
                                 .buttonStyle(.plain)
-                                .layoutPriority(1)
+                                .fixedSize(horizontal: true, vertical: true)
                                 .disabled(iapManager.isPurchasingTierId != nil)
                             }
                         }

@@ -541,7 +541,7 @@ export const DiamondAndGeneShopModal: React.FC<
                           data-testid={`buy-gene-bundle-btn-${bundle.id}`}
                           disabled={trialLockedInRun}
                           onClick={() => handleBuyGeneBundle(bundle)}
-                          className={`px-3 py-1 text-[9.5px] sm:text-[10.5px] font-black tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          className={`w-[68px] h-[24px] px-2.5 text-[9.5px] sm:text-[10.5px] font-black tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                             canAfford
                               ? 'text-[#241201]'
                               : 'text-[#b5d4e8] hover:text-[#ffd873]'
@@ -557,9 +557,11 @@ export const DiamondAndGeneShopModal: React.FC<
                               : 'none',
                           }}
                         >
-                          <span className="text-[10px] leading-none">💎</span>
+                          <span className="text-[10px] leading-none shrink-0">
+                            💎
+                          </span>
                           <span
-                            className={`font-mono ${
+                            className={`flex-1 text-center font-mono ${
                               canAfford
                                 ? 'drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]'
                                 : ''
@@ -578,173 +580,153 @@ export const DiamondAndGeneShopModal: React.FC<
                 data-testid="shop-diamond-recharge-grid"
                 className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-2 overflow-y-auto pr-0.5 content-start"
               >
-                {(() => {
-                  const allPriceLabels = rechargeTiers.map((item) =>
-                    t(item.priceKey)
+                {rechargeTiers.map((tier, idx) => {
+                  const firstDouble = isFirstRechargeAvailable(
+                    metaSave,
+                    tier.id
                   );
-                  const longestPriceLabel = allPriceLabels.reduce(
-                    (longest, cur) =>
-                      cur.length > longest.length ? cur : longest,
-                    allPriceLabels[0] ?? '¥648'
+                  const priceLabel = t(tier.priceKey);
+                  const title = t(tier.nameKey);
+                  const emblemUrl =
+                    DIAMOND_TIER_EMBLEM_LIST[
+                      idx % DIAMOND_TIER_EMBLEM_LIST.length
+                    ];
+                  const bonusAmount = firstDouble
+                    ? tier.diamonds
+                    : tier.bonusDiamonds;
+                  const totalGranted = tier.diamonds + bonusAmount;
+                  const tierGaugePct = Math.min(
+                    100,
+                    Math.round(((idx + 1) / rechargeTiers.length) * 100)
                   );
 
-                  return rechargeTiers.map((tier, idx) => {
-                    const firstDouble = isFirstRechargeAvailable(
-                      metaSave,
-                      tier.id
-                    );
-                    const priceLabel = t(tier.priceKey);
-                    const title = t(tier.nameKey);
-                    const emblemUrl =
-                      DIAMOND_TIER_EMBLEM_LIST[
-                        idx % DIAMOND_TIER_EMBLEM_LIST.length
-                      ];
-                    const bonusAmount = firstDouble
-                      ? tier.diamonds
-                      : tier.bonusDiamonds;
-                    const totalGranted = tier.diamonds + bonusAmount;
-                    const tierGaugePct = Math.min(
-                      100,
-                      Math.round(((idx + 1) / rechargeTiers.length) * 100)
-                    );
-
-                    return (
-                      <div
-                        key={tier.id}
-                        data-testid={`shop-recharge-tier-${tier.id}`}
-                        onClick={() => handleRechargeDiamondTier(tier)}
-                        className="relative min-w-0 flex flex-col justify-between px-[9%] py-[7.5%] min-h-[132px] sm:min-h-[138px] overflow-hidden cursor-pointer group"
-                        style={{
-                          backgroundImage: `url('${BOUNTY_PLATE_URL}')`,
-                          backgroundSize: '100% 100%',
-                          backgroundRepeat: 'no-repeat',
-                        }}
-                      >
-                        {/* Top Row: 3D Nano Banana Emblem + Tier Title + First-Time 2X / Bonus Badge */}
-                        <div className="relative z-10 w-full min-w-0 flex items-start gap-2">
-                          <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
-                            <img
-                              src={emblemUrl}
-                              alt={title}
-                              className="w-full h-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)]"
-                              draggable={false}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="w-full min-w-0 flex items-center justify-between gap-1.5">
-                              <h4 className="min-w-0 flex-1 overflow-hidden text-[10.5px] sm:text-xs font-black text-[#eaf8ff] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight">
-                                <AutoMarqueeSpan align="start">
-                                  {title}
-                                </AutoMarqueeSpan>
-                              </h4>
-                              {firstDouble ? (
-                                <span
-                                  className="shrink-0 px-2 py-0.5 text-[8px] sm:text-[9px] font-black text-[#241201] whitespace-nowrap"
-                                  style={{
-                                    backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
-                                    backgroundSize: '100% 100%',
-                                    backgroundRepeat: 'no-repeat',
-                                  }}
-                                >
-                                  {t('shop_badge_first_2x')}
-                                </span>
-                              ) : (
-                                tier.badgeKey && (
-                                  <span className="shrink-0 px-1.5 py-0.5 rounded-xs bg-[#071524]/90 text-[8.5px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
-                                    {t(tier.badgeKey)}
-                                  </span>
-                                )
-                              )}
-                            </div>
-                            <div className="min-w-0 overflow-hidden text-[9px] sm:text-[10px] font-extrabold text-[#a7d4ed] mt-0.5">
+                  return (
+                    <div
+                      key={tier.id}
+                      data-testid={`shop-recharge-tier-${tier.id}`}
+                      onClick={() => handleRechargeDiamondTier(tier)}
+                      className="relative min-w-0 flex flex-col justify-between px-[9%] py-[7.5%] min-h-[132px] sm:min-h-[138px] overflow-hidden cursor-pointer group"
+                      style={{
+                        backgroundImage: `url('${BOUNTY_PLATE_URL}')`,
+                        backgroundSize: '100% 100%',
+                        backgroundRepeat: 'no-repeat',
+                      }}
+                    >
+                      {/* Top Row: 3D Nano Banana Emblem + Tier Title + First-Time 2X / Bonus Badge */}
+                      <div className="relative z-10 w-full min-w-0 flex items-start gap-2">
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+                          <img
+                            src={emblemUrl}
+                            alt={title}
+                            className="w-full h-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)]"
+                            draggable={false}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="w-full min-w-0 flex items-center justify-between gap-1.5">
+                            <h4 className="min-w-0 flex-1 overflow-hidden text-[10.5px] sm:text-xs font-black text-[#eaf8ff] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight">
                               <AutoMarqueeSpan align="start">
-                                {firstDouble
-                                  ? t('shop_bonus_diamonds_tag', {
-                                      bonus: tier.diamonds.toLocaleString(),
-                                    })
-                                  : tier.bonusDiamonds > 0
-                                  ? t('shop_normal_bonus_diamonds_tag', {
-                                      bonus: tier.bonusDiamonds.toLocaleString(),
-                                    })
-                                  : `${tier.diamonds.toLocaleString()} 💎`}
+                                {title}
                               </AutoMarqueeSpan>
-                            </div>
+                            </h4>
+                            {firstDouble ? (
+                              <span
+                                className="shrink-0 px-2 py-0.5 text-[8px] sm:text-[9px] font-black text-[#241201] whitespace-nowrap"
+                                style={{
+                                  backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
+                                  backgroundSize: '100% 100%',
+                                  backgroundRepeat: 'no-repeat',
+                                }}
+                              >
+                                {t('shop_badge_first_2x')}
+                              </span>
+                            ) : (
+                              tier.badgeKey && (
+                                <span className="shrink-0 px-1.5 py-0.5 rounded-xs bg-[#071524]/90 text-[8.5px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
+                                  {t(tier.badgeKey)}
+                                </span>
+                              )
+                            )}
                           </div>
-                        </div>
-
-                        {/* Middle Row: Base + Bonus Diamond Breakdown & Value Bar */}
-                        <div className="relative z-10 w-full min-w-0 my-0.5">
-                          <div className="flex items-center justify-between text-[9px] font-mono font-black text-[#7da3bc] mb-0.5 leading-none">
-                            <span className="text-[#67e8f9] whitespace-nowrap">
-                              💎 {tier.diamonds.toLocaleString()}
-                              {bonusAmount > 0
-                                ? ` + ${bonusAmount.toLocaleString()}`
-                                : ''}
-                            </span>
-                            <span
-                              className={
-                                firstDouble ? 'text-[#fbd371]' : 'text-[#5eead4]'
-                              }
-                            >
-                              = {totalGranted.toLocaleString()} 💎
-                            </span>
+                          <div className="min-w-0 overflow-hidden text-[9px] sm:text-[10px] font-extrabold text-[#a7d4ed] mt-0.5">
+                            <AutoMarqueeSpan align="start">
+                              {firstDouble
+                                ? t('shop_bonus_diamonds_tag', {
+                                    bonus: tier.diamonds.toLocaleString(),
+                                  })
+                                : tier.bonusDiamonds > 0
+                                ? t('shop_normal_bonus_diamonds_tag', {
+                                    bonus: tier.bonusDiamonds.toLocaleString(),
+                                  })
+                                : `${tier.diamonds.toLocaleString()} 💎`}
+                            </AutoMarqueeSpan>
                           </div>
-                          <div className="w-full h-1.5 rounded-xs bg-[#050d16] overflow-hidden p-[1px]">
-                            <div
-                              className={`h-full rounded-xs transition-all duration-300 ${
-                                firstDouble
-                                  ? 'bg-gradient-to-r from-[#f59e0b] via-[#fde047] to-[#fef08a]'
-                                  : 'bg-gradient-to-r from-[#0284c7] to-[#38bdf8]'
-                              }`}
-                              style={{ width: `${tierGaugePct}%` }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Bottom Row: Recessed Total Diamond Readout + Uniform-Width Price-Only Recharge CTA */}
-                        <div
-                          className="relative z-10 w-full min-w-0 flex items-center justify-between gap-1.5"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#06111d]/90 shrink-0">
-                            <span className="text-[10px] leading-none">💎</span>
-                            <span className="text-[10px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
-                              +{totalGranted.toLocaleString()}
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            data-testid={`recharge-diamond-btn-${tier.id}`}
-                            disabled={trialLockedInRun}
-                            onClick={() => handleRechargeDiamondTier(tier)}
-                            className="inline-grid px-3 py-1 text-[9.5px] sm:text-[10.5px] font-black text-[#241201] tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0"
-                            style={{
-                              backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
-                              backgroundSize: '100% 100%',
-                              backgroundRepeat: 'no-repeat',
-                              filter:
-                                'drop-shadow(0 0 6px rgba(245, 185, 45, 0.55))',
-                            }}
-                          >
-                            {/* Invisible template sized to the longest tier price across all 6 cards */}
-                            <span
-                              aria-hidden="true"
-                              className="col-start-1 row-start-1 invisible pointer-events-none select-none font-mono whitespace-nowrap"
-                            >
-                              {longestPriceLabel}
-                            </span>
-
-                            {/* Visible price centered inside uniform button */}
-                            <span className="col-start-1 row-start-1 w-full text-center font-mono whitespace-nowrap drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
-                              {priceLabel}
-                            </span>
-                          </button>
                         </div>
                       </div>
-                    );
-                  });
-                })()}
+
+                      {/* Middle Row: Base + Bonus Diamond Breakdown & Value Bar */}
+                      <div className="relative z-10 w-full min-w-0 my-0.5">
+                        <div className="flex items-center justify-between text-[9px] font-mono font-black text-[#7da3bc] mb-0.5 leading-none">
+                          <span className="text-[#67e8f9] whitespace-nowrap">
+                            💎 {tier.diamonds.toLocaleString()}
+                            {bonusAmount > 0
+                              ? ` + ${bonusAmount.toLocaleString()}`
+                              : ''}
+                          </span>
+                          <span
+                            className={
+                              firstDouble ? 'text-[#fbd371]' : 'text-[#5eead4]'
+                            }
+                          >
+                            = {totalGranted.toLocaleString()} 💎
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-xs bg-[#050d16] overflow-hidden p-[1px]">
+                          <div
+                            className={`h-full rounded-xs transition-all duration-300 ${
+                              firstDouble
+                                ? 'bg-gradient-to-r from-[#f59e0b] via-[#fde047] to-[#fef08a]'
+                                : 'bg-gradient-to-r from-[#0284c7] to-[#38bdf8]'
+                            }`}
+                            style={{ width: `${tierGaugePct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Bottom Row: Recessed Total Diamond Readout + Uniform-Width Price-Only Recharge CTA */}
+                      <div
+                        className="relative z-10 w-full min-w-0 flex items-center justify-between gap-1.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#06111d]/90 shrink-0">
+                          <span className="text-[10px] leading-none">💎</span>
+                          <span className="text-[10px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
+                            +{totalGranted.toLocaleString()}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          data-testid={`recharge-diamond-btn-${tier.id}`}
+                          disabled={trialLockedInRun}
+                          onClick={() => handleRechargeDiamondTier(tier)}
+                          className="w-[68px] h-[24px] px-2 flex items-center justify-center text-[9.5px] sm:text-[10.5px] font-black text-[#241201] tracking-wide active:scale-95 transition-transform cursor-pointer whitespace-nowrap shrink-0"
+                          style={{
+                            backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
+                            backgroundSize: '100% 100%',
+                            backgroundRepeat: 'no-repeat',
+                            filter:
+                              'drop-shadow(0 0 6px rgba(245, 185, 45, 0.55))',
+                          }}
+                        >
+                          <span className="w-full text-center font-mono whitespace-nowrap drop-shadow-[0_1px_0_rgba(255,240,185,0.75)]">
+                            {priceLabel}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
