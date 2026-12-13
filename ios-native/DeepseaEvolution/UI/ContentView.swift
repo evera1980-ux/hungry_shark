@@ -350,11 +350,9 @@ public struct ContentView: View {
         let targetTitleW = min(720.0, min(fullW * 0.72, maxTitleH * titleAspect))
         let targetTitleH = targetTitleW / titleAspect
         let usableBtnSpan = max(300.0, fullW - hudLead - hudTrail - 16.0)
-        // Web-parity 2-button dock sizing (Start & Free Trial only; Evolution, Prey Atlas & Missions moved to In-Game HUD)
-        let btnW = GoogleAdMobManager.isAdsFeatureEnabled
-            ? min(176.0, max(142.0, (usableBtnSpan - 14.0) / 2.0))
-            : min(210.0, max(168.0, usableBtnSpan * 0.46))
-        let btnH = (max(44.0, min(55.0, btnW / 2.98))).rounded()
+        // Preserve native banner aspect ratio (UiBannerButtonView also enforces strict native-aspect fit)
+        let btnW = min(176.0, max(142.0, (usableBtnSpan - 14.0) / 2.0))
+        let btnH = (max(48.0, min(60.0, btnW / 2.93))).rounded()
         let titleTopPad = fullW < 540 ? max(36.0, hudTop + 26.0) : max(2.0, hudTop - 4.0)
 
         return ZStack {
@@ -454,7 +452,7 @@ public struct ContentView: View {
 
                 // Bottom 2 Primary Action Buttons (Start & Free Trial — 1:1 with Web TitleScreenOverlay.tsx)
                 HStack(spacing: 12) {
-                    // 1. Primary Green Start Button
+                    // 1. Primary Green Start Button (artwork already includes left emblem; no white ▶ triangle overlay)
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GREEN",
                         title: vm.t("btn_start"),
@@ -462,9 +460,7 @@ public struct ContentView: View {
                         width: btnW,
                         height: btnH,
                         leftContent: {
-                            Text("▶")
-                                .font(.system(size: btnH * 0.34, weight: .black))
-                                .foregroundColor(.white)
+                            EmptyView()
                         },
                         action: {
                             vm.startNewRun()

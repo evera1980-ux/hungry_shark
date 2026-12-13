@@ -243,31 +243,41 @@ public struct UiBannerButtonView<LeftContent: View>: View {
 
     public var body: some View {
         let _ = atlasManager.atlasRevision
-        let iconDiameter = height * 0.54
+        let bgImg = atlasManager.uiBannerImage(for: bannerKey)
+        let nativeAspect: CGFloat = {
+            if let img = bgImg, img.size.height > 0, img.size.width > 0 {
+                return img.size.width / img.size.height
+            }
+            return 410.0 / 140.0
+        }()
+        // Preserve exact native artwork aspect ratio inside (width, height) — never stretch or squash
+        let renderW = min(width, height * nativeAspect)
+        let renderH = renderW / nativeAspect
+        let iconDiameter = renderH * 0.54
         let isGreen = bannerKey == "UI_BAR_BTN_GREEN"
         Button(action: action) {
             ZStack {
                 // Opaque-alpha hit-catch base ensures taps register cleanly over SpriteView
                 Color.black.opacity(0.001)
 
-                if let bgImg = atlasManager.uiBannerImage(for: bannerKey) {
+                if let bgImg = bgImg {
                     Image(uiImage: bgImg)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: width, height: height)
-                        .clipped()
+                        .scaledToFit()
+                        .frame(width: renderW, height: renderH)
                         .allowsHitTesting(false)
                 } else {
-                    RoundedRectangle(cornerRadius: height * 0.36)
+                    RoundedRectangle(cornerRadius: renderH * 0.36)
                         .fill(Color(red: 8/255, green: 32/255, blue: 62/255))
-                        .frame(width: width, height: height)
-                        .overlay(RoundedRectangle(cornerRadius: height * 0.36).stroke(Color.cyan, lineWidth: 2))
+                        .frame(width: renderW, height: renderH)
+                        .overlay(RoundedRectangle(cornerRadius: renderH * 0.36).stroke(Color.cyan, lineWidth: 2))
                         .allowsHitTesting(false)
                 }
 
                 HStack(spacing: 0) {
                     Color.clear
-                        .frame(width: width * 0.085, height: height)
+                        .frame(width: renderW * 0.085, height: renderH)
 
                     leftContent()
                         .frame(width: iconDiameter, height: iconDiameter)
@@ -276,7 +286,7 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                     VStack(alignment: .leading, spacing: 1) {
                         AutoMarqueeBannerText(
                             text: title,
-                            fontSize: max(10.5, min(14.5, height * 0.25)),
+                            fontSize: max(10.5, min(14.5, renderH * 0.25)),
                             fontWeight: .black,
                             color: .white,
                             shadowRadius: 2
@@ -284,7 +294,7 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                         if let sub = subtitle {
                             AutoMarqueeBannerText(
                                 text: sub,
-                                fontSize: max(7.5, min(10.0, height * 0.165)),
+                                fontSize: max(7.5, min(10.0, renderH * 0.165)),
                                 fontWeight: .heavy,
                                 color: .white.opacity(0.92),
                                 shadowRadius: 1.5
@@ -292,14 +302,14 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, width * 0.055)
-                    .padding(.trailing, isGreen ? width * 0.12 : width * 0.06)
+                    .padding(.leading, renderW * 0.055)
+                    .padding(.trailing, isGreen ? renderW * 0.12 : renderW * 0.06)
                     .clipped()
                 }
-                .frame(width: width, height: height)
+                .frame(width: renderW, height: renderH)
                 .allowsHitTesting(false)
             }
-            .frame(width: width, height: height)
+            .frame(width: renderW, height: renderH)
             .contentShape(Rectangle())
             .overlay(alignment: .topTrailing) {
                 if let c = badgeCoins, let g = badgeGenes {
@@ -567,22 +577,33 @@ public struct UiSettingButtonView: View {
 
     public var body: some View {
         let _ = atlasManager.atlasRevision
+        let bg = atlasManager.uiSettingImage(for: variantKey)
+        let nativeAspect: CGFloat = {
+            if let img = bg, img.size.height > 0, img.size.width > 0 {
+                return img.size.width / img.size.height
+            }
+            return 148.0 / 46.0
+        }()
+        // Preserve exact native artwork aspect ratio inside (width, height) — never stretch or squash
+        let renderW = min(width, height * nativeAspect)
+        let renderH = renderW / nativeAspect
+
         Button {
             if !disabled { action() }
         } label: {
             ZStack {
                 Color.black.opacity(0.001)
-                if let bg = atlasManager.uiSettingImage(for: variantKey) {
+                if let bg = bg {
                     Image(uiImage: bg)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: width, height: height)
-                        .clipped()
+                        .scaledToFit()
+                        .frame(width: renderW, height: renderH)
                         .allowsHitTesting(false)
                 } else {
                     RoundedRectangle(cornerRadius: 10)
                         .fill(Color(red: 12/255, green: 34/255, blue: 68/255))
-                        .frame(width: width, height: height)
+                        .frame(width: renderW, height: renderH)
                         .allowsHitTesting(false)
                 }
 
@@ -593,25 +614,25 @@ public struct UiSettingButtonView: View {
                             .resizable()
                             .interpolation(.high)
                             .scaledToFit()
-                            .frame(width: height * 0.52, height: height * 0.52)
+                            .frame(width: renderH * 0.52, height: renderH * 0.52)
                     } else if let custom = customIconText {
                         Text(custom)
-                            .font(.system(size: height * 0.38))
+                            .font(.system(size: renderH * 0.38))
                     } else if let iconImg = atlasManager.uiSettingIconImage(for: variantKey) {
                         Image(uiImage: iconImg)
                             .resizable()
                             .interpolation(.high)
                             .scaledToFit()
-                            .frame(width: height * 0.52, height: height * 0.52)
+                            .frame(width: renderH * 0.52, height: renderH * 0.52)
                     }
                 }
-                .position(x: width * 0.225, y: height * 0.50)
+                .position(x: renderW * 0.225, y: renderH * 0.50)
                 .allowsHitTesting(false)
 
                 // Right Text Slot (left: 33%, right: 10%)
                 VStack(spacing: 0) {
                     Text(label)
-                        .font(.system(size: max(10, height * 0.25), weight: .black))
+                        .font(.system(size: max(10, renderH * 0.25), weight: .black))
                         .foregroundColor(.white)
                         .shadow(color: .black, radius: 2, x: 0, y: 1)
                         .lineLimit(1)
@@ -619,29 +640,29 @@ public struct UiSettingButtonView: View {
                     if let c = sublabelCoins, let g = sublabelGenes {
                         HStack(spacing: 4) {
                             HStack(spacing: 1) {
-                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, height * 0.20))
+                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, renderH * 0.20))
                                 Text("+\(c)")
                                     .foregroundColor(Color(hex: "FDE047"))
                             }
                             HStack(spacing: 1) {
-                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, height * 0.20))
+                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, renderH * 0.20))
                                 Text("+\(g)")
                                     .foregroundColor(Color(hex: "5BF0D5"))
                             }
                         }
-                        .font(.system(size: max(7.5, height * 0.17), weight: .bold, design: .monospaced))
+                        .font(.system(size: max(7.5, renderH * 0.17), weight: .bold, design: .monospaced))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     } else if let sub = sublabel {
                         Text(sub)
-                            .font(.system(size: max(7.5, height * 0.17), weight: .bold))
+                            .font(.system(size: max(7.5, renderH * 0.17), weight: .bold))
                             .foregroundColor(Color.cyan.opacity(0.92))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                 }
-                .frame(width: width * 0.56)
-                .position(x: width * 0.61, y: height * 0.50)
+                .frame(width: renderW * 0.56)
+                .position(x: renderW * 0.61, y: renderH * 0.50)
                 .allowsHitTesting(false)
 
                 if let badge = badgeText {
@@ -655,11 +676,11 @@ public struct UiSettingButtonView: View {
                                 .fill(Color.black.opacity(0.9))
                                 .overlay(Capsule().stroke(Color.cyan.opacity(0.55), lineWidth: 1))
                         )
-                        .position(x: width * 0.84, y: 3)
+                        .position(x: renderW * 0.84, y: 3)
                         .allowsHitTesting(false)
                 }
             }
-            .frame(width: width, height: height)
+            .frame(width: renderW, height: renderH)
             .contentShape(Rectangle())
             .opacity(disabled ? 0.45 : 1.0)
         }

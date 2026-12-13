@@ -273,7 +273,7 @@ export const UiBannerButton: React.FC<UiBannerButtonProps> = ({
           alt=""
           referrerPolicy="no-referrer"
           draggable={false}
-          className="absolute inset-0 w-full h-full object-fill select-none pointer-events-none drop-shadow-[0_8px_20px_rgba(2,6,23,0.72)]"
+          className="absolute inset-0 w-full h-full object-contain select-none pointer-events-none drop-shadow-[0_8px_20px_rgba(2,6,23,0.72)]"
         />
       )}
       {badgeText && (
