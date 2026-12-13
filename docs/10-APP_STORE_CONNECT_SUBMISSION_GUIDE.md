@@ -108,44 +108,21 @@
 
 ---
 
-## 第四步：App 隐私 (App Privacy) — 与 `PrivacyInfo.xcprivacy` 严格一致
+## 第四步：App 隐私 (App Privacy) — 与 `PrivacyInfo.xcprivacy` 严格一致（v1.0 无广告极速过审版）
 
-> **重要提醒**：工程已接入 Google Mobile Ads (`AdMob`) 激励视频与 `ATTrackingManager` (`NSUserTrackingUsageDescription`)，并在 `PrivacyInfo.xcprivacy` 声明了 `DeviceID` 与 `AdvertisingData`。此处填写必须与 `PrivacyInfo.xcprivacy` 一致，否则会被机审或人工审核打回。
+> **当前状态（v1.0.0）**：为确保首版快速通过审核，工程已全面屏蔽广告功能（`GoogleAdMobManager.isAdsFeatureEnabled = false`、`scripts/build-ios-native.ts` 中 `IOS_ADS_ENABLED = false`），已移除 `GoogleMobileAds` 依赖、`ATTrackingManager` 追踪弹窗、`Info.plist` 广告配置及 `PrivacyInfo.xcprivacy` 追踪声明。
+> 后续 v2.0 恢复广告时，将上述两处开关改回 `true`、执行 `npm run sync:ios` 并同步更新 App 隐私问卷与隐私政策即可。
 
 ### 4.1 隐私政策网址 (Privacy Policy URL)
 
-- 填入你的隐私政策网页链接（例如 GitHub Pages / 官网静态页 `https://你的域名/privacy.html`）。
+- 填入你部署好的 `public/privacy.html` 网页链接（例如 `https://你的域名.pages.dev/privacy.html` 或 Vercel 链接）。
 
 ### 4.2 数据收集问卷 (Data Collection)
 
 1. 点击 **开始 (Get Started)**：
    - **您或您的第三方合作伙伴是否从此 App 收集数据？**
-   - 选择：**`是，我们会从此 App 收集数据 (Yes, we collect data from this app)`** -> 点击下一步。
-
-2. **勾选收集的数据类型（仅勾选以下 2 项，其余全部不勾）**：
-   - 在 **「标识符 (Identifiers)」** 下：勾选 **`设备 ID (Device ID)`**
-   - 在 **「使用数据 (Usage Data)」** 下：勾选 **`广告数据 (Advertising Data)`**
-   - 点击 **保存 (Save)**。
-
-3. **分别点开刚刚勾选的 2 个卡片，按以下选项勾选**：
-
-#### 卡片 A：设备 ID (Device ID)
-
-| 问题 | 应勾选选项 |
-| :--- | :--- |
-| **1. 此数据用于什么目的？(How is this data used?)** | 勾选 **`第三方广告 (Third-Party Advertising)`** |
-| **2. 从此 App 收集的设备 ID 是否与用户身份关联？(Is Device ID linked to the user's identity?)** | 选择 **`否，从此 App 收集的设备 ID 未与用户身份关联 (No, Device ID collected from this app is not linked to the user's identity)`** |
-| **3. 您或您的第三方合作伙伴是否将设备 ID 用于追踪目的？(Do you or your third-party partners use Device ID for tracking purposes?)** | 选择 **`是，我们将设备 ID 用于追踪目的 (Yes, we use Device ID for tracking purposes)`** |
-
-#### 卡片 B：广告数据 (Advertising Data)
-
-| 问题 | 应勾选选项 |
-| :--- | :--- |
-| **1. 此数据用于什么目的？(How is this data used?)** | 勾选 **`第三方广告 (Third-Party Advertising)`** 和 **`分析 (Analytics)`** |
-| **2. 从此 App 收集的广告数据是否与用户身份关联？(Is Advertising Data linked to the user's identity?)** | 选择 **`否，从此 App 收集的广告数据未与用户身份关联 (No, Advertising Data collected from this app is not linked to the user's identity)`** |
-| **3. 您或您的第三方合作伙伴是否将广告数据用于追踪目的？(Do you or your third-party partners use Advertising Data for tracking purposes?)** | 选择 **`是，我们将广告数据用于追踪目的 (Yes, we use Advertising Data for tracking purposes)`** |
-
-4. 完成后点击右上角 **发布 (Publish)**。
+   - 直接选择：**`否，我们不从此 App 收集数据 (No, we do not collect data from this app)`** -> 点击 **保存 (Save)**。
+2. 点击右上角 **发布 (Publish)**（App Store 商店页将显示最干净的 **“不收集数据 / Data Not Collected”** 标签）。
 
 ---
 
@@ -450,8 +427,4 @@ Plunge into a living five-layer ocean ecosystem and embark on an apex predator j
 ### 8.2 广告标识符 (Advertising Identifier / IDFA)
 
 （若系统询问 IDFA 用途）：
-- **此 App 是否使用广告标识符 (IDFA)？** -> 选择 **`是 (Yes)`**
-- **勾选用途**：
-  - [x] **`在此 App 中投放广告 (Serve advertisements within the app)`**
-- **确认遵守隐私规范**：
-  - [x] 勾选确认遵守 Apple 的广告跟踪透明度 (`AppTrackingTransparency`) 规范。
+- **此 App 是否使用广告标识符 (IDFA)？** -> 选择 **`否 (No)`**（v1.0.0 已完全移除广告 SDK 与 IDFA 访问；第二版上线广告时再改为 `Yes`）。

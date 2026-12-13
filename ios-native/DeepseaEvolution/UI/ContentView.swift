@@ -351,7 +351,9 @@ public struct ContentView: View {
         let targetTitleH = targetTitleW / titleAspect
         let usableBtnSpan = max(300.0, fullW - hudLead - hudTrail - 16.0)
         // Web-parity 2-button dock sizing (Start & Free Trial only; Evolution, Prey Atlas & Missions moved to In-Game HUD)
-        let btnW = min(176.0, max(142.0, (usableBtnSpan - 14.0) / 2.0))
+        let btnW = GoogleAdMobManager.isAdsFeatureEnabled
+            ? min(176.0, max(142.0, (usableBtnSpan - 14.0) / 2.0))
+            : min(210.0, max(168.0, usableBtnSpan * 0.46))
         let btnH = (max(44.0, min(55.0, btnW / 2.98))).rounded()
         let titleTopPad = fullW < 540 ? max(36.0, hudTop + 26.0) : max(2.0, hudTop - 4.0)
 
@@ -469,24 +471,26 @@ public struct ContentView: View {
                         }
                     )
 
-                    // 2. Gold Apex Trial Button
-                    UiBannerButtonView(
-                        bannerKey: "UI_BAR_BTN_GOLD",
-                        title: showcaseName,
-                        subtitle: vm.t("title_trial_sub"),
-                        badgeText: vm.t(
-                            "title_trial_level_badge",
-                            ["bite": "\(showcase.baseBiteTier)", "lv": "\(vm.trialConfig.trialInRunLevel)"]
-                        ),
-                        width: btnW,
-                        height: btnH,
-                        leftContent: {
-                            SharkPreviewView(form: showcase, width: btnH * 0.54, height: btnH * 0.38)
-                        },
-                        action: {
-                            vm.showRewardedAd(kind: .TRIAL_SHARK)
-                        }
-                    )
+                    // 2. Gold Apex Trial Button (Rewarded Ad — hidden in v1.0 when ads are disabled)
+                    if GoogleAdMobManager.isAdsFeatureEnabled {
+                        UiBannerButtonView(
+                            bannerKey: "UI_BAR_BTN_GOLD",
+                            title: showcaseName,
+                            subtitle: vm.t("title_trial_sub"),
+                            badgeText: vm.t(
+                                "title_trial_level_badge",
+                                ["bite": "\(showcase.baseBiteTier)", "lv": "\(vm.trialConfig.trialInRunLevel)"]
+                            ),
+                            width: btnW,
+                            height: btnH,
+                            leftContent: {
+                                SharkPreviewView(form: showcase, width: btnH * 0.54, height: btnH * 0.38)
+                            },
+                            action: {
+                                vm.showRewardedAd(kind: .TRIAL_SHARK)
+                            }
+                        )
+                    }
                 }
                 .padding(.leading, hudLead)
                 .padding(.trailing, hudTrail)

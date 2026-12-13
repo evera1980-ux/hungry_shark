@@ -13,15 +13,11 @@ let package = Package(
             targets: ["DeepseaEvolutionCore"]
         )
     ],
-    dependencies: [
-        .package(url: "https://github.com/googleads/swift-package-manager-google-mobile-ads.git", from: "11.2.0")
-    ],
+    dependencies: [],
     targets: [
         .target(
             name: "DeepseaEvolutionCore",
-            dependencies: [
-                .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads", condition: .when(platforms: [.iOS]))
-            ],
+            dependencies: [],
             path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",

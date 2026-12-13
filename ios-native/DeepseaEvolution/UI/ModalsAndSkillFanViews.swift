@@ -204,8 +204,8 @@ extension ContentView {
             FixedEvolutionHudButton(vm: vm)
                 .offset(x: evoOffsetX, y: evoOffsetY)
 
-            // Optional Emergency Supply Drop when short on all resources
-            if !canGold && !canGene && !canUpgrade && !evoReady {
+            // Optional Emergency Supply Drop when short on all resources (Rewarded Ad — hidden when ads disabled)
+            if GoogleAdMobManager.isAdsFeatureEnabled && !canGold && !canGene && !canUpgrade && !evoReady {
                 let drop = vm.currentSupplyDropReward
                 skillFanSatelliteButton(
                     iconKey: "UI_ICON_GIFT",
@@ -686,8 +686,32 @@ extension ContentView {
                     }
                     .frame(width: innerW)
 
-                    // 3. Action Buttons Row (Inline Optional Revive + 2X Reward + Evolution Atlas + Play Again)
-                    if vm.reviveOffered {
+                    // 3. Action Buttons Row (v1.0 ads disabled: balanced 2-button Evolution Atlas + Play Again row)
+                    if !GoogleAdMobManager.isAdsFeatureEnabled {
+                        let halfW = (innerW - 8) / 2.0
+                        HStack(spacing: 8) {
+                            UiSettingButtonView(
+                                variantKey: "SETTING_BTN_LANG",
+                                label: vm.t("settlement_evolve_btn"),
+                                sublabel: "\(vm.save.unlockedSharkIds.count)/48",
+                                customIconKey: "UI_ICON_GENE",
+                                width: halfW,
+                                height: btnH
+                            ) {
+                                vm.showEvolutionAtlas = true
+                            }
+
+                            UiSettingButtonView(
+                                variantKey: "SETTING_BTN_RESTART",
+                                label: vm.t("btn_play_again"),
+                                sublabel: vm.t("settlement_play_again_sub"),
+                                width: halfW,
+                                height: btnH
+                            ) {
+                                vm.startNewRun()
+                            }
+                        }
+                    } else if vm.reviveOffered {
                         let quarterW = (innerW - 15) / 4.0
                         HStack(spacing: 5) {
                             UiSettingButtonView(

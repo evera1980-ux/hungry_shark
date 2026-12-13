@@ -29,6 +29,12 @@ const IOS_ROOT = path.join(ROOT_DIR, 'ios-native');
 const APP_DIR = path.join(IOS_ROOT, 'DeepseaEvolution');
 const TESTS_DIR = path.join(IOS_ROOT, 'DeepseaEvolutionTests');
 
+/**
+ * v1.0 App Store submission switch: disable GoogleMobileAds SDK linkage & ATT build keys.
+ * Flip to `true` in v2.0 (alongside `GoogleAdMobManager.isAdsFeatureEnabled = true`) and re-run `npm run sync:ios`.
+ */
+const IOS_ADS_ENABLED = false;
+
 const CANONICAL_SWIFT_FILES = [
   'DeepseaEvolutionApp.swift',
   'Generated/GameConfigGenerated.swift',
@@ -127,11 +133,15 @@ options:
   bundleIdPrefix: com.deepsea
   deploymentTarget:
     iOS: "16.0"
-  xcodeVersion: "15.0"
+  xcodeVersion: "15.0"${
+    IOS_ADS_ENABLED
+      ? `
 packages:
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
-    from: 11.2.0
+    from: 11.2.0`
+      : ''
+  }
 targets:
   DeepseaEvolution:
     type: application
@@ -146,10 +156,14 @@ targets:
           - "Resources/Assets/*.json"
       - path: DeepseaEvolution/Resources/Assets
         type: folder
-        buildPhase: resources
+        buildPhase: resources${
+          IOS_ADS_ENABLED
+            ? `
     dependencies:
       - package: GoogleMobileAds
-        product: GoogleMobileAds
+        product: GoogleMobileAds`
+            : ''
+        }
     info:
       path: DeepseaEvolution/Info.plist
     settings:
@@ -167,10 +181,13 @@ targets:
         CODE_SIGN_STYLE: Automatic
         COMPRESS_PNG_FILES: NO
         STRIP_PNG_TEXT: NO
-        INFOPLIST_KEY_CFBundleDisplayName: "Deepsea:evolution"
+        INFOPLIST_KEY_CFBundleDisplayName: "Deepsea:evolution"${
+          IOS_ADS_ENABLED
+            ? `
         INFOPLIST_KEY_GADApplicationIdentifier: "${GOOGLE_ADS_CONFIG.admobAppId}"
-        INFOPLIST_KEY_GADIsAdManagerApp: YES
-        INFOPLIST_KEY_NSUserTrackingUsageDescription: "Allow tracking to deliver personalized rewarded video ads."
+        INFOPLIST_KEY_NSUserTrackingUsageDescription: "Your data will be used to deliver personalized ads to you."`
+            : ''
+        }
     scheme:
       testTargets:
         - DeepseaEvolutionTests
@@ -207,15 +224,23 @@ let package = Package(
             targets: ["DeepseaEvolutionCore"]
         )
     ],
-    dependencies: [
+    dependencies: [${
+      IOS_ADS_ENABLED
+        ? `
         .package(url: "https://github.com/googleads/swift-package-manager-google-mobile-ads.git", from: "11.2.0")
-    ],
+    `
+        : ''
+    }],
     targets: [
         .target(
             name: "DeepseaEvolutionCore",
-            dependencies: [
+            dependencies: [${
+              IOS_ADS_ENABLED
+                ? `
                 .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads", condition: .when(platforms: [.iOS]))
-            ],
+            `
+                : ''
+            }],
             path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",
@@ -362,8 +387,12 @@ function generatePbxproj(swiftFiles: string[], assetFiles: string[], testSwiftFi
 /* Begin PBXBuildFile section */
 ${swiftBuildFiles}
 		A10000072B00000000000001 /* Assets in Resources */ = {isa = PBXBuildFile; fileRef = A20000072B00000000000001 /* Assets */; };
-		A10000082B00000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000102B00000000000001 /* Assets.xcassets */; };
-		A10000092B00000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A99000022B00000000000001 /* GoogleMobileAds */; };
+		A10000082B00000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000102B00000000000001 /* Assets.xcassets */; };${
+      IOS_ADS_ENABLED
+        ? `
+		A10000092B00000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A99000022B00000000000001 /* GoogleMobileAds */; };`
+        : ''
+    }
 		A100000A2B00000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000112B00000000000001 /* PrivacyInfo.xcprivacy */; };
 		A100000B2B00000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A20000122B00000000000001 /* InfoPlist.strings */; };
 ${testBuildFiles}
@@ -400,8 +429,12 @@ ${assetFileRefs}
 		A30000012B00000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = (
-				A10000092B00000000000001 /* GoogleMobileAds in Frameworks */,
+			files = (${
+        IOS_ADS_ENABLED
+          ? `
+				A10000092B00000000000001 /* GoogleMobileAds in Frameworks */,`
+          : ''
+      }
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -480,10 +513,14 @@ ${assetGroupChildren}
 			);
 			dependencies = (
 			);
-			name = DeepseaEvolution;
+			name = DeepseaEvolution;${
+        IOS_ADS_ENABLED
+          ? `
 			packageProductDependencies = (
 				A99000022B00000000000001 /* GoogleMobileAds */,
-			);
+			);`
+          : ''
+      }
 			productName = DeepseaEvolution;
 			productReference = A00000012B00000000000001 /* DeepseaEvolution.app */;
 			productType = "com.apple.product-type.application";
@@ -531,10 +568,14 @@ ${assetGroupChildren}
 				"zh-Hans",
 				Base,
 			);
-			mainGroup = A40000012B00000000000001;
+			mainGroup = A40000012B00000000000001;${
+        IOS_ADS_ENABLED
+          ? `
 			packageReferences = (
 				A99000012B00000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
-			);
+			);`
+          : ''
+      }
 			productRefGroup = A40000032B00000000000001 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -662,10 +703,13 @@ ${testSourcePhaseEntries}
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "DeepseaEvolution/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";
+				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";${
+          IOS_ADS_ENABLED
+            ? `
 				INFOPLIST_KEY_GADApplicationIdentifier = "${GOOGLE_ADS_CONFIG.admobAppId}";
-				INFOPLIST_KEY_GADIsAdManagerApp = YES;
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to deliver personalized rewarded video ads.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Your data will be used to deliver personalized ads to you.";`
+            : ''
+        }
 				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -693,10 +737,13 @@ ${testSourcePhaseEntries}
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "DeepseaEvolution/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";
+				INFOPLIST_KEY_CFBundleDisplayName = "Deepsea:evolution";${
+          IOS_ADS_ENABLED
+            ? `
 				INFOPLIST_KEY_GADApplicationIdentifier = "${GOOGLE_ADS_CONFIG.admobAppId}";
-				INFOPLIST_KEY_GADIsAdManagerApp = YES;
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to deliver personalized rewarded video ads.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Your data will be used to deliver personalized ads to you.";`
+            : ''
+        }
 				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -791,7 +838,9 @@ ${testSourcePhaseEntries}
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-/* End XCConfigurationList section */
+/* End XCConfigurationList section */${
+      IOS_ADS_ENABLED
+        ? `
 
 /* Begin XCRemoteSwiftPackageReference section */
 		A99000012B00000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
@@ -810,7 +859,9 @@ ${testSourcePhaseEntries}
 			package = A99000012B00000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
 		};
-/* End XCSwiftPackageProductDependency section */
+/* End XCSwiftPackageProductDependency section */`
+        : ''
+    }
 	};
 	rootObject = A70000012B00000000000001 /* Project object */;
 }

@@ -306,7 +306,9 @@ public final class GameViewModel: ObservableObject {
         OceanAudioEngine.shared.setMuted(!self.save.soundEnabled)
         recomputeCurrentSharkStats()
         if preloadAds {
-            GoogleAdMobManager.shared.startSDKAndPreload()
+            if GoogleAdMobManager.isAdsFeatureEnabled {
+                GoogleAdMobManager.shared.startSDKAndPreload()
+            }
             StoreKitIAPManager.shared.onUnfinishedTransactionVerified = { [weak self] tierId, txId in
                 guard let self = self else { return }
                 _ = self.creditVerifiedStoreKitDiamondPurchase(tierId: tierId, transactionId: txId)
@@ -653,7 +655,7 @@ public final class GameViewModel: ObservableObject {
             runContext: permanentProgressContext,
             latestRunScore: score
         )
-        if eligibility.allowRunRecords && GoogleAdMobManager.shared.canShowInterstitial(totalRunsCompleted: save.totalRuns) {
+        if GoogleAdMobManager.isAdsFeatureEnabled && eligibility.allowRunRecords && GoogleAdMobManager.shared.canShowInterstitial(totalRunsCompleted: save.totalRuns) {
             pendingInterstitialCheck = true
         }
     }
@@ -687,12 +689,28 @@ public final class GameViewModel: ObservableObject {
 
     // MARK: - In-Run Skills & Upgrades
     public var goldOverdriveAvailability: GameRules.GoldOverdriveAvailability {
-        GameRules.getGoldOverdriveAvailability(
+        let raw = GameRules.getGoldOverdriveAvailability(
             save: save,
             useCount: goldOverdriveUseCount,
             generationRow: activeSharkForm.row,
             isFrenzyActive: frenzyActive
         )
+        if !GoogleAdMobManager.isAdsFeatureEnabled && raw.mode == .AD_REQUIRED {
+            let skillCfg = DomainConfigs.economyPredation.activeSkills.goldOverdrive
+            let blockedByFrenzy = skillCfg.blockWhileFrenzy && frenzyActive
+            return GameRules.GoldOverdriveAvailability(
+                mode: .COIN,
+                coinLimitPerDay: raw.coinLimitPerDay,
+                coinUsedToday: raw.coinUsedToday,
+                remainingCoinUsesToday: raw.remainingCoinUsesToday,
+                adQualified: false,
+                requiresAd: false,
+                coinCost: raw.coinCost,
+                canAffordCoin: raw.canAffordCoin,
+                canTriggerNow: !blockedByFrenzy && raw.canAffordCoin
+            )
+        }
+        return raw
     }
 
     public func triggerGoldFrenzy() {
@@ -701,6 +719,7 @@ public final class GameViewModel: ObservableObject {
         guard !frenzyActive || !skillCfg.blockWhileFrenzy else { return }
         let avail = goldOverdriveAvailability
         if avail.mode == .AD_REQUIRED {
+            guard GoogleAdMobManager.isAdsFeatureEnabled else { return }
             showRewardedAd(kind: .GOLD_FRENZY)
             return
         }
@@ -917,6 +936,7 @@ public final class GameViewModel: ObservableObject {
 
     // MARK: - Google AdMob Rewarded Video (iOS Native Zero-Simulation)
     public func showRewardedAd(kind: SimRewardedAdKind) {
+        guard GoogleAdMobManager.isAdsFeatureEnabled else { return }
         if kind == .DOUBLE_SETTLEMENT {
             guard permanentProgressEligibility.allowDoubleSettlementAd,
                   !settlementDoubled,
@@ -1057,6 +1077,7 @@ public final class GameViewModel: ObservableObject {
 
     public func refreshDailyMission(slotIndex: Int, useRewardedAd: Bool) {
         if useRewardedAd {
+            guard GoogleAdMobManager.isAdsFeatureEnabled else { return }
             GoogleAdMobManager.shared.showRewardedAd(
                 kind: .SUPPLY_DROP,
                 onReward: { [weak self] in

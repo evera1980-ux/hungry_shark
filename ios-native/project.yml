@@ -4,10 +4,6 @@ options:
   deploymentTarget:
     iOS: "16.0"
   xcodeVersion: "15.0"
-packages:
-  GoogleMobileAds:
-    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
-    from: 11.2.0
 targets:
   DeepseaEvolution:
     type: application
@@ -23,9 +19,6 @@ targets:
       - path: DeepseaEvolution/Resources/Assets
         type: folder
         buildPhase: resources
-    dependencies:
-      - package: GoogleMobileAds
-        product: GoogleMobileAds
     info:
       path: DeepseaEvolution/Info.plist
     settings:
@@ -44,9 +37,6 @@ targets:
         COMPRESS_PNG_FILES: NO
         STRIP_PNG_TEXT: NO
         INFOPLIST_KEY_CFBundleDisplayName: "Deepsea:evolution"
-        INFOPLIST_KEY_GADApplicationIdentifier: "ca-app-pub-9273669553362347~9016886171"
-        INFOPLIST_KEY_GADIsAdManagerApp: YES
-        INFOPLIST_KEY_NSUserTrackingUsageDescription: "Allow tracking to deliver personalized rewarded video ads."
     scheme:
       testTargets:
         - DeepseaEvolutionTests

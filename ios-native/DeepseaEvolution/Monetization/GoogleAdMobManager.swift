@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-#if canImport(AppTrackingTransparency)
+#if canImport(AppTrackingTransparency) && canImport(GoogleMobileAds)
 import AppTrackingTransparency
 #endif
 #if canImport(GoogleMobileAds)
@@ -41,6 +41,10 @@ public enum SimRewardedAdKind: String, Sendable {
 /// - Enforces per-placement cooldowns & daily caps; NEVER grants rewards unless SDK confirms completion.
 @MainActor
 public final class GoogleAdMobManager: NSObject, ObservableObject {
+    /// Master feature switch for v1.0 App Store submission (ads disabled).
+    /// Flip to `true` in v2.0 after re-linking GoogleMobileAds SDK and restoring ATT/Privacy manifest declarations.
+    public static let isAdsFeatureEnabled: Bool = false
+
     public static let shared = GoogleAdMobManager()
     public var appId: String { DomainConfigs.adsAndMonetization.providers.admobAppId }
     public var rewardedAdUnitId: String { DomainConfigs.adsAndMonetization.providers.admobRewardedAdUnitId }
@@ -246,6 +250,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
     // MARK: - ATT-First SDK Initialization (Apple Guideline 5.1.2 Compliant)
 
     public func startSDKAndPreload() {
+        guard Self.isAdsFeatureEnabled else { return }
         GADInfoPlistRuntimePatch.installIfNeeded()
         #if canImport(GoogleMobileAds)
         guard hasValidPlistAdMobConfig else { return }
@@ -258,7 +263,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
 
         Task { @MainActor [weak self] in
             guard let self = self else { return }
-            #if canImport(AppTrackingTransparency)
+            #if canImport(AppTrackingTransparency) && canImport(GoogleMobileAds)
             if #available(iOS 14, *) {
                 // Wait briefly until the UIWindowScene is active so iOS presents the ATT dialog reliably.
                 var attempts = 0
@@ -297,6 +302,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
     #endif
 
     public func preloadRewardedAd() {
+        guard Self.isAdsFeatureEnabled else { return }
         #if canImport(GoogleMobileAds)
         guard hasValidPlistAdMobConfig, sdkStarted else { return }
         guard !isLoadingAd, rewardedAd == nil else { return }
@@ -401,6 +407,11 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
         onUnavailable: @escaping () -> Void,
         onCooldown: ((Int) -> Void)? = nil
     ) {
+        guard Self.isAdsFeatureEnabled else {
+            onUnavailable()
+            return
+        }
+
         // Concurrency mutex lock: never allow overlapping requests to overwrite pending callbacks or double-grant
         guard !isInFlight else {
             onUnavailable()
@@ -432,6 +443,7 @@ public final class GoogleAdMobManager: NSObject, ObservableObject {
             activeAdDidEarnReward = false
             activeAdDidDismiss = false
             activeAdRewardCallback = onReward
+            pendingUnavailableAction = onUnavailable
             ad.fullScreenContentDelegate = self
             ad.present(fromRootViewController: rootVC) { [weak self] in
                 self?.handleAdRewardEarned()

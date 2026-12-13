@@ -369,7 +369,9 @@ public struct MissionsAndAchievementsSheetView: View {
         let isReady = isCompleted && !slot.claimed
         let pct = min(1.0, Double(slot.progress) / Double(max(1, slot.target)))
         let freeLeft = max(0, retentionCfg.dailyMissions.freeRefreshesPerDay - dailyBoard.freeRefreshCountUsed)
-        let adLeft = max(0, retentionCfg.dailyMissions.adRefreshesPerDay - dailyBoard.adRefreshCountUsed)
+        let adLeft = GoogleAdMobManager.isAdsFeatureEnabled
+            ? max(0, retentionCfg.dailyMissions.adRefreshesPerDay - dailyBoard.adRefreshCountUsed)
+            : 0
         let canRefresh = !slot.claimed && !isCompleted && (freeLeft > 0 || adLeft > 0)
 
         return ZStack {
