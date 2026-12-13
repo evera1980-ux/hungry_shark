@@ -961,36 +961,9 @@ extension SpriteAtlasManager {
 
             outImages[key] = UIImage(cgImage: tightCG)
 
-            // Also generate SETTING_MODAL_FRAME_CLEAN with top medallion pause bars smoothed out (exact Web bounds)
-            if key == "SETTING_MODAL_FRAME" && bw > 40 && bh > 40 {
-                let mx0 = minX + max(2, Int((Double(bw) * 0.402).rounded()))
-                let mx1 = minX + min(bw - 4, Int((Double(bw) * 0.508).rounded()))
-                let my0 = minY + max(2, Int((Double(bh) * 0.018).rounded()))
-                let my1 = minY + min(bh - 2, Int((Double(bh) * 0.132).rounded()))
-                let safeMx1 = min(w - 1, mx1)
-                let safeMy1 = min(h - 1, my1)
-
-                if safeMx1 > mx0 && safeMy1 > my0 {
-                    for y in my0...safeMy1 {
-                        let lp = (y * w + max(minX, mx0 - 1)) * 4
-                        let rp = (y * w + min(w - 1, safeMx1 + 1)) * 4
-                        let lr = Double(rgba[lp]), lg = Double(rgba[lp + 1]), lb = Double(rgba[lp + 2]), la = Double(rgba[lp + 3])
-                        let rr = Double(rgba[rp]), rg = Double(rgba[rp + 1]), rb = Double(rgba[rp + 2]), ra = Double(rgba[rp + 3])
-                        let span = Double(max(1, safeMx1 - mx0))
-                        for x in mx0...safeMx1 {
-                            let t = Double(x - mx0) / span
-                            let dp = (y * w + x) * 4
-                            rgba[dp] = UInt8((lr * (1.0 - t) + rr * t).rounded())
-                            rgba[dp + 1] = UInt8((lg * (1.0 - t) + rg * t).rounded())
-                            rgba[dp + 2] = UInt8((lb * (1.0 - t) + rb * t).rounded())
-                            rgba[dp + 3] = UInt8((la * (1.0 - t) + ra * t).rounded())
-                        }
-                    }
-                    if let cleanFullCG = ctx.makeImage(),
-                       let cleanTightCG = cleanFullCG.cropping(to: CGRect(x: minX, y: minY, width: bw, height: bh)) {
-                        outImages["SETTING_MODAL_FRAME_CLEAN"] = UIImage(cgImage: cleanTightCG)
-                    }
-                }
+            // setting_83a7a273.webp already has a spotless blank top trapezoidal header plate.
+            if key == "SETTING_MODAL_FRAME" {
+                outImages["SETTING_MODAL_FRAME_CLEAN"] = UIImage(cgImage: tightCG)
             }
         }
         return (outImages, outIcons)

@@ -2036,49 +2036,10 @@ export class SpriteSheetManager {
         }
       }
 
-      // For SETTING_MODAL_FRAME, also generate a clean header plate variant where the baked-in
-      // off-center medallion circle and inner || pause bars inside the top trapezoidal header plate
-      // (x: 41.2%..50.0%, y: 2.8%..12.8%) are smoothly interpolated with the plate's own dark-teal interior,
-      // allowing dynamic icon + title badges to be cleanly centered inside the top header plate!
+      // setting_83a7a273.webp already has a completely blank, seamless top trapezoidal header plate,
+      // so uiSettingCleanModalFrame directly aliases frameCanvas without runtime pixel smearing.
       if (key === 'SETTING_MODAL_FRAME' && bw > 40 && bh > 40) {
-        const cleanCanvas = document.createElement('canvas');
-        cleanCanvas.width = bw;
-        cleanCanvas.height = bh;
-        const cCtx = cleanCanvas.getContext('2d', { willReadFrequently: true });
-        if (cCtx) {
-          cCtx.drawImage(frameCanvas, 0, 0);
-          const cImg = cCtx.getImageData(0, 0, bw, bh);
-          const cData = cImg.data;
-          const ix0 = Math.max(2, Math.round(bw * 0.402));
-          const ix1 = Math.min(bw - 4, Math.round(bw * 0.508));
-          const iy0 = Math.max(2, Math.round(bh * 0.018));
-          const iy1 = Math.min(bh - 2, Math.round(bh * 0.132));
-          const spanX = Math.max(1, ix1 - ix0);
-
-          for (let py = iy0; py <= iy1; py++) {
-            const leftIdx = (py * bw + (ix0 - 1)) * 4;
-            const rightIdx = (py * bw + (ix1 + 1)) * 4;
-            const lR = cData[leftIdx];
-            const lG = cData[leftIdx + 1];
-            const lB = cData[leftIdx + 2];
-            const lA = cData[leftIdx + 3];
-            const rR = cData[rightIdx];
-            const rG = cData[rightIdx + 1];
-            const rB = cData[rightIdx + 2];
-            const rA = cData[rightIdx + 3];
-
-            for (let px = ix0; px <= ix1; px++) {
-              const t = (px - ix0) / spanX;
-              const dstIdx = (py * bw + px) * 4;
-              cData[dstIdx] = Math.round(lR * (1 - t) + rR * t);
-              cData[dstIdx + 1] = Math.round(lG * (1 - t) + rG * t);
-              cData[dstIdx + 2] = Math.round(lB * (1 - t) + rB * t);
-              cData[dstIdx + 3] = Math.round(lA * (1 - t) + rA * t);
-            }
-          }
-          cCtx.putImageData(cImg, 0, 0);
-          this.uiSettingCleanModalFrame = cleanCanvas;
-        }
+        this.uiSettingCleanModalFrame = frameCanvas;
       }
 
       this.frames[key] = frameCanvas;
