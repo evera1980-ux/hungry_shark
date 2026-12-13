@@ -456,7 +456,6 @@ public struct ContentView: View {
                     UiBannerButtonView(
                         bannerKey: "UI_BAR_BTN_GREEN",
                         title: vm.t("btn_start"),
-                        subtitle: vm.t("title_start_sub"),
                         width: btnW,
                         height: btnH,
                         leftContent: {
@@ -472,7 +471,6 @@ public struct ContentView: View {
                         UiBannerButtonView(
                             bannerKey: "UI_BAR_BTN_GOLD",
                             title: showcaseName,
-                            subtitle: vm.t("title_trial_sub"),
                             badgeText: vm.t(
                                 "title_trial_level_badge",
                                 ["bite": "\(showcase.baseBiteTier)", "lv": "\(vm.trialConfig.trialInRunLevel)"]

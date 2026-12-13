@@ -283,13 +283,14 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                         .frame(width: iconDiameter, height: iconDiameter)
                         .clipShape(Circle())
 
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: subtitle == nil ? .center : .leading, spacing: 1) {
                         AutoMarqueeBannerText(
                             text: title,
                             fontSize: max(10.5, min(14.5, renderH * 0.25)),
                             fontWeight: .black,
                             color: .white,
-                            shadowRadius: 2
+                            shadowRadius: 2,
+                            alignment: subtitle == nil ? .center : .leading
                         )
                         if let sub = subtitle {
                             AutoMarqueeBannerText(
@@ -301,7 +302,7 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                             )
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: subtitle == nil ? .center : .leading)
                     .padding(.leading, renderW * 0.055)
                     .padding(.trailing, isGreen ? renderW * 0.12 : renderW * 0.06)
                     .clipped()

@@ -473,7 +473,6 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_LANG",
                             label: vm.t("pause_lang_label"),
-                            sublabel: vm.t("pause_lang_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -485,7 +484,6 @@ extension ContentView {
                             label: vm.save.soundEnabled
                                 ? vm.t("pause_btn_sound_on")
                                 : vm.t("pause_btn_sound_off"),
-                            sublabel: vm.t("pause_sound_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -495,7 +493,6 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_TUTORIAL",
                             label: vm.t("pause_btn_replay_tutorial"),
-                            sublabel: vm.t("pause_tutorial_sub"),
                             width: thirdW,
                             height: btnH
                         ) {
@@ -509,7 +506,6 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_RESTART",
                             label: vm.t("btn_resume"),
-                            sublabel: vm.t("pause_resume_sub"),
                             width: halfW,
                             height: btnH * 1.08
                         ) {
@@ -519,7 +515,6 @@ extension ContentView {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_MAIN_MENU",
                             label: vm.t("btn_quit"),
-                            sublabel: vm.t("pause_quit_sub"),
                             width: halfW,
                             height: btnH * 1.08
                         ) {
@@ -693,7 +688,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_LANG",
                                 label: vm.t("settlement_evolve_btn"),
-                                sublabel: "\(vm.save.unlockedSharkIds.count)/48",
                                 customIconKey: "UI_ICON_GENE",
                                 width: halfW,
                                 height: btnH
@@ -704,7 +698,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
                                 label: vm.t("btn_play_again"),
-                                sublabel: vm.t("settlement_play_again_sub"),
                                 width: halfW,
                                 height: btnH
                             ) {
@@ -717,7 +710,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_TUTORIAL",
                                 label: vm.t("settlement_revive_short"),
-                                sublabel: vm.t("settlement_revive_sub"),
                                 customIconKey: "UI_ICON_VIDEO_AD",
                                 width: quarterW,
                                 height: btnH
@@ -730,8 +722,6 @@ extension ContentView {
                                 label: vm.settlementDoubled
                                     ? vm.t("settlement_double_claimed")
                                     : vm.t("settlement_double_btn"),
-                                sublabelCoins: vm.runCoinsEarned,
-                                sublabelGenes: vm.runGenesEarned,
                                 customIconKey: "UI_ICON_VIDEO_AD",
                                 width: quarterW,
                                 height: btnH,
@@ -743,7 +733,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_LANG",
                                 label: vm.t("settlement_evolve_btn"),
-                                sublabel: "\(vm.save.unlockedSharkIds.count)/48",
                                 customIconKey: "UI_ICON_GENE",
                                 width: quarterW,
                                 height: btnH
@@ -754,7 +743,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
                                 label: vm.t("btn_play_again"),
-                                sublabel: vm.t("settlement_play_again_sub"),
                                 width: quarterW,
                                 height: btnH
                             ) {
@@ -771,11 +759,6 @@ extension ContentView {
                                     : vm.settlementDoubled
                                     ? vm.t("settlement_double_claimed")
                                     : vm.t("settlement_double_btn"),
-                                sublabel: !vm.permanentProgressEligibility.allowDoubleSettlementAd
-                                    ? vm.t("settlement_harvest_banked")
-                                    : nil,
-                                sublabelCoins: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runCoinsEarned : nil,
-                                sublabelGenes: vm.permanentProgressEligibility.allowDoubleSettlementAd ? vm.runGenesEarned : nil,
                                 customIconKey: "UI_ICON_VIDEO_AD",
                                 width: thirdW,
                                 height: btnH,
@@ -787,7 +770,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_LANG",
                                 label: vm.t("settlement_evolve_btn"),
-                                sublabel: "\(vm.save.unlockedSharkIds.count)/48",
                                 customIconKey: "UI_ICON_GENE",
                                 width: thirdW,
                                 height: btnH
@@ -798,7 +780,6 @@ extension ContentView {
                             UiSettingButtonView(
                                 variantKey: "SETTING_BTN_RESTART",
                                 label: vm.t("btn_play_again"),
-                                sublabel: vm.t("settlement_play_again_sub"),
                                 width: thirdW,
                                 height: btnH
                             ) {
