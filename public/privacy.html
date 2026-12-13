@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Deepsea: Evolution</title>
+  <meta name="description" content="Privacy Policy for Deepsea: Evolution (iOS &amp; Web). Learn how local game progress, Google AdMob advertising, Apple StoreKit purchases, and Apple Game Center work." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="Privacy Policy — Deepsea: Evolution" />
+  <meta property="og:description" content="Official Privacy Policy for Deepsea: Evolution." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --abyss-950: #051224;
+      --abyss-900: #091d38;
+      --abyss-800: #0f2f57;
+      --cyan-400: #38bdf8;
+      --cyan-500: #0ea5e9;
+      --cyan-50: #f0f9ff;
+      --slate-950: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+      --white: #ffffff;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--slate-700);
+      background-color: var(--slate-50);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #0369a1;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: #075985;
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--cyan-500);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(155deg, var(--abyss-950) 0%, var(--abyss-900) 58%, var(--abyss-800) 100%);
+      color: var(--white);
+      padding: 56px 24px 68px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+    }
+
+    .hero-inner {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .app-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-400);
+      margin-bottom: 14px;
+    }
+
+    .app-kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan-400);
+      flex-shrink: 0;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--white);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 24px;
+      max-width: 660px;
+      font-size: 16.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      font-size: 13.5px;
+      color: #94a3b8;
+      padding-top: 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .meta-bar strong {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    /* Main Container */
+    .page-wrap {
+      max-width: 860px;
+      margin: -28px auto 64px;
+      padding: 0 20px;
+    }
+
+    .policy-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 40px 44px;
+    }
+
+    /* Quick Nav */
+    .toc {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 36px;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--slate-500);
+    }
+
+    .toc-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 20px;
+    }
+
+    .toc-list a {
+      font-size: 14.5px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--slate-800);
+      display: inline-block;
+      padding: 2px 0;
+    }
+
+    .toc-list a:hover {
+      color: #0369a1;
+      text-decoration: underline;
+    }
+
+    /* Sections */
+    section {
+      scroll-margin-top: 24px;
+    }
+
+    section + section {
+      margin-top: 38px;
+      padding-top: 34px;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--slate-950);
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--slate-800);
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Callout */
+    .callout {
+      background: var(--cyan-50);
+      border-left: 4px solid var(--cyan-500);
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      margin: 18px 0;
+      font-size: 15px;
+      color: var(--slate-800);
+    }
+
+    .callout strong {
+      color: var(--slate-950);
+    }
+
+    /* Data Summary Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      margin: 18px 0 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+      font-size: 14.5px;
+      text-align: left;
+    }
+
+    thead th {
+      background: var(--slate-100);
+      color: var(--slate-800);
+      font-weight: 600;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: top;
+      color: var(--slate-700);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 6px;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .tag-no {
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid #a7f3d0;
+    }
+
+    .tag-optin {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border: 1px solid #fde68a;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--slate-100);
+      color: var(--slate-800);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Contact Box */
+    .contact-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-top: 16px;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px 24px;
+      margin-top: 12px;
+    }
+
+    .contact-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate-500);
+      margin-bottom: 2px;
+    }
+
+    .contact-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--slate-950);
+      word-break: break-word;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 860px;
+      margin: 0 auto 48px;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--slate-500);
+    }
+
+    .back-top {
+      color: var(--slate-600);
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .back-top:hover {
+      color: var(--slate-950);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 720px) {
+      .hero {
+        padding: 40px 18px 54px;
+      }
+
+      .page-wrap {
+        padding: 0 14px;
+        margin-top: -22px;
+        margin-bottom: 44px;
+      }
+
+      .policy-card {
+        padding: 26px 20px;
+        border-radius: 14px;
+      }
+
+      .toc {
+        padding: 16px 18px;
+      }
+
+      .toc-list {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      h2 {
+        font-size: 19px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: #000000;
+        border-bottom: 2px solid #000000;
+        padding: 0 0 16px;
+      }
+
+      .hero h1, .hero-subtitle, .meta-bar, .meta-bar strong, .app-kicker {
+        color: #000000;
+      }
+
+      .page-wrap {
+        margin: 16px 0;
+        padding: 0;
+      }
+
+      .policy-card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .toc, .back-top {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="app-kicker">
+        <span class="app-kicker-dot" aria-hidden="true"></span>
+        Deepsea: Evolution
+      </div>
+      <h1>Privacy Policy</h1>
+      <p class="hero-subtitle">
+        This Privacy Policy explains how <strong>Deepsea: Evolution</strong> handles information on iOS and Web. We designed the game so you can play immediately without creating an account or sharing personal contact details.
+      </p>
+      <div class="meta-bar">
+        <span><strong>Effective Date:</strong> April 1, 2026</span>
+        <span><strong>Last Updated:</strong> April 1, 2026</span>
+        <span><strong>Bundle ID:</strong> com.deepsea.evolution</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <article class="policy-card">
+      <nav class="toc" aria-label="Privacy Policy sections">
+        <h2 class="toc-title">Contents</h2>
+        <ol class="toc-list">
+          <li><a href="#summary">1. Privacy at a Glance</a></li>
+          <li><a href="#no-account">2. Information We Do Not Collect</a></li>
+          <li><a href="#local-storage">3. Local On-Device Storage</a></li>
+          <li><a href="#advertising">4. Advertising &amp; App Tracking (ATT)</a></li>
+          <li><a href="#iap">5. In-App Purchases (Apple StoreKit)</a></li>
+          <li><a href="#game-center">6. Apple Game Center (Optional)</a></li>
+          <li><a href="#children">7. Children&rsquo;s Privacy</a></li>
+          <li><a href="#rights">8. Your Privacy Rights (GDPR &amp; CCPA)</a></li>
+          <li><a href="#retention">9. Data Retention &amp; Security</a></li>
+          <li><a href="#contact">10. Policy Updates &amp; Contact Us</a></li>
+        </ol>
+      </nav>
+
+      <section id="summary">
+        <h2>1. Privacy at a Glance</h2>
+        <p>
+          <strong>Deepsea: Evolution</strong> (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or the &ldquo;App&rdquo;) is a single-player ocean survival and evolution game published for iOS (iPhone and iPad) and Web. Your gameplay progress stays locally on your device, and no account sign-up is required to play.
+        </p>
+        <p>
+          In accordance with Apple App Store Privacy requirements and our iOS Privacy Manifest (<code>PrivacyInfo.xcprivacy</code>), the table below summarizes all data categories handled by the App and its integrated third-party SDKs:
+        </p>
+        <div class="table-wrap" role="region" aria-label="App Privacy Summary Table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>Data Category</th>
+                <th>Collected By</th>
+                <th>Linked to Identity</th>
+                <th>Purpose</th>
+                <th>Used for Tracking</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Device ID (IDFA)</strong></td>
+                <td>Google Mobile Ads (AdMob)</td>
+                <td><span class="tag tag-no">Not Linked</span></td>
+                <td>Third-Party Advertising</td>
+                <td><span class="tag tag-optin">Opt-In via iOS ATT</span></td>
+              </tr>
+              <tr>
+                <td><strong>Advertising Data</strong></td>
+                <td>Google Mobile Ads (AdMob)</td>
+                <td><span class="tag tag-no">Not Linked</span></td>
+                <td>Third-Party Advertising &amp; Ad Performance Analytics</td>
+                <td><span class="tag tag-optin">Opt-In via iOS ATT</span></td>
+              </tr>
+              <tr>
+                <td><strong>Game Progress &amp; Settings</strong></td>
+                <td>Stored locally on your device only</td>
+                <td><span class="tag tag-no">Not Collected</span></td>
+                <td>Core Gameplay &amp; Save State</td>
+                <td><span class="tag tag-no">No</span></td>
+              </tr>
+              <tr>
+                <td><strong>Personal Info</strong> (Name, Email, Location, Contacts)</td>
+                <td>None</td>
+                <td><span class="tag tag-no">Not Collected</span></td>
+                <td>Not applicable</td>
+                <td><span class="tag tag-no">No</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="no-account">
+        <h2>2. Information We Do Not Collect</h2>
+        <p>
+          We do not operate custom user account servers and we do not ask you to register or log in to play Deepsea: Evolution. We do <strong>not</strong> directly collect, store, or transmit:
+        </p>
+        <ul>
+          <li>Your real name, email address (unless you voluntarily email us for support), phone number, or mailing address.</li>
+          <li>Precise GPS location or background location data.</li>
+          <li>Photos, camera feeds, microphone audio, contacts, calendars, or health/fitness records.</li>
+          <li>Payment card numbers, bank details, or Apple ID credentials.</li>
+        </ul>
+      </section>
+
+      <section id="local-storage">
+        <h2>3. Local On-Device Storage</h2>
+        <p>
+          All gameplay data—including your unlocked shark tiers, prey ecology atlas, high scores, in-game currencies (Gold, Abyssal Diamonds, and Gene Shards), daily missions, achievements, and audio or language preferences—is stored exclusively on your device using standard platform storage (<code>UserDefaults</code> on iOS and <code>localStorage</code> on Web).
+        </p>
+        <p>
+          On iOS, the App and its system frameworks access required-reason system APIs strictly for on-device functionality and performance stability:
+        </p>
+        <ul>
+          <li><strong>UserDefaults</strong> — saves your local game progress, settings, and preferences.</li>
+          <li><strong>File Timestamps &amp; Available Disk Space</strong> — used by local storage and SDK caching mechanisms to ensure safe data writes.</li>
+          <li><strong>System Boot Time</strong> — used solely to measure elapsed frame/game timers accurately.</li>
+        </ul>
+        <p>
+          We never use these APIs for device fingerprinting.
+        </p>
+      </section>
+
+      <section id="advertising">
+        <h2>4. Third-Party Advertising &amp; App Tracking Transparency (ATT)</h2>
+        <p>
+          Deepsea: Evolution is free to download and uses <strong>Google Mobile Ads (AdMob)</strong> to serve optional rewarded video ads (such as optional revives or bonus rewards) and periodic interstitial ads.
+        </p>
+
+        <h3>Data Processed by Google Mobile Ads</h3>
+        <p>
+          To deliver ads, measure ad performance, cap ad frequency, and detect invalid traffic or fraud, Google Mobile Ads may collect non-personally-identifying technical signals including <strong>Device ID (IDFA, only when permitted by you)</strong>, <strong>Advertising Data</strong> (such as ad impressions and clicks), coarse IP-derived region, and device diagnostics. Tracking requests communicate with Google&rsquo;s ad domains declared in our iOS Privacy Manifest: <code>googleads.g.doubleclick.net</code> and <code>pagead2.googlesyndication.com</code>.
+        </p>
+
+        <h3>Your Control via iOS App Tracking Transparency (ATT)</h3>
+        <div class="callout">
+          <strong>Your choice never locks gameplay.</strong> On iOS, the App presents Apple&rsquo;s App Tracking Transparency prompt asking whether you allow tracking for personalized ads. If you tap <strong>&ldquo;Ask App Not to Track,&rdquo;</strong> Deepsea: Evolution will not access your IDFA, you can still play 100% of the game, and you will only see contextual / non-personalized ads.
+        </div>
+        <p>You may change or revoke your tracking preference at any time on your iOS device:</p>
+        <ul>
+          <li>Open <strong>Settings &rarr; Privacy &amp; Security &rarr; Tracking</strong> and toggle off <strong>Deepsea: Evolution</strong> (or disable <em>Allow Apps to Request to Track</em> globally).</li>
+          <li>Open <strong>Settings &rarr; Privacy &amp; Security &rarr; Apple Advertising</strong> to manage Personalized Ads preferences.</li>
+        </ul>
+        <p>
+          For more details on how Google handles advertising data, please review:
+        </p>
+        <ul>
+          <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
+          <li><a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google Advertising Technologies</a></li>
+          <li><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google Uses Information from Partner Apps</a></li>
+        </ul>
+      </section>
+
+      <section id="iap">
+        <h2>5. In-App Purchases (Apple StoreKit)</h2>
+        <p>
+          Deepsea: Evolution offers optional consumable In-App Purchases (Abyssal Diamond packs) via Apple&rsquo;s <strong>StoreKit</strong> framework. All payment processing, authentication, billing, tax collection, and receipt verification are handled securely by Apple through your App Store account.
+        </p>
+        <ul>
+          <li>We never see or store your credit card details, billing address, or Apple ID password.</li>
+          <li>To ensure reliable delivery and prevent duplicate grants of consumable items, the App stores verified StoreKit transaction identifiers locally on your device.</li>
+          <li>All refund requests and billing inquiries are handled directly by Apple via <a href="https://reportaproblem.apple.com" target="_blank" rel="noopener noreferrer">reportaproblem.apple.com</a>.</li>
+        </ul>
+      </section>
+
+      <section id="game-center">
+        <h2>6. Apple Game Center (Optional)</h2>
+        <p>
+          On iOS, Deepsea: Evolution integrates optional <strong>Apple Game Center</strong> leaderboards and achievements. Signing into Game Center is completely optional—you can play and enjoy the full game as a guest without ever signing in.
+        </p>
+        <p>
+          If you choose to sign into Game Center, your nickname, leaderboard scores, and unlocked achievements are transmitted directly between your device and Apple&rsquo;s Game Center servers, governed solely by <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">Apple&rsquo;s Privacy Policy</a>. We do not copy or store your Game Center profile on external servers.
+        </p>
+      </section>
+
+      <section id="children">
+        <h2>7. Children&rsquo;s Privacy</h2>
+        <p>
+          Deepsea: Evolution is rated <strong>9+</strong> on the App Store and is not directed to children under the age of 13 (or the applicable minimum age of digital consent in your country, such as 13&ndash;16 in the EEA/UK). We do not knowingly collect personal information from children.
+        </p>
+        <p>
+          If you are a parent or legal guardian and believe that your child has provided personal information to us (for example, via a support email), please contact us at <a href="mailto:evera1980@gmail.com">evera1980@gmail.com</a> and we will promptly delete it.
+        </p>
+      </section>
+
+      <section id="rights">
+        <h2>8. Your Privacy Rights (GDPR, UK GDPR &amp; California CCPA/CPRA)</h2>
+        <p>
+          Depending on where you live—including the European Economic Area (EEA), the United Kingdom, Switzerland, California, and other U.S. states—you have specific rights regarding your privacy:
+        </p>
+        <ul>
+          <li><strong>Right to Opt Out of Personalized Ads / Cross-App Tracking:</strong> You can deny or revoke tracking permission at any time through iOS <strong>Settings &rarr; Privacy &amp; Security &rarr; Tracking</strong>. Because we do not collect personal information for monetary sale, opting out of tracking via iOS ATT also serves as your opt-out of cross-context behavioral advertising sharing under the California Consumer Privacy Act (CCPA/CPRA).</li>
+          <li><strong>Right to Deletion:</strong> Because all game saves reside strictly on your device, you can permanently delete all local game data at any time by uninstalling Deepsea: Evolution from your device (or clearing browser site data on Web). If you have sent us a support email, you may email us to request immediate deletion of that correspondence.</li>
+          <li><strong>Right to Access, Correction &amp; Non-Discrimination:</strong> We will never discriminate against you for exercising your privacy rights. You may contact us anytime with questions or privacy requests.</li>
+        </ul>
+      </section>
+
+      <section id="retention">
+        <h2>9. Data Retention &amp; Security</h2>
+        <p>
+          We do not maintain backend user databases. Local gameplay saves remain on your device only for as long as the App is installed. If you contact us via email for technical support, we retain your message only as long as necessary to resolve your inquiry, after which it is deleted.
+        </p>
+        <p>
+          Data handled independently by third-party services (Google Mobile Ads, Apple StoreKit, and Apple Game Center) is retained and protected according to Google&rsquo;s and Apple&rsquo;s respective security standards and privacy policies.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2>10. Changes to This Policy &amp; Contact Us</h2>
+        <p>
+          We may update this Privacy Policy from time to time to reflect app updates, SDK changes, or legal requirements. Any changes will be posted on this page with an updated <strong>Last Updated</strong> date.
+        </p>
+        <p>
+          If you have any questions, concerns, or privacy requests regarding Deepsea: Evolution, please reach out to us:
+        </p>
+        <div class="contact-box">
+          <strong>Developer Privacy Contact</strong>
+          <div class="contact-grid">
+            <div>
+              <span class="contact-label">Application</span>
+              <span class="contact-value">Deepsea: Evolution</span>
+            </div>
+            <div>
+              <span class="contact-label">Bundle Identifier</span>
+              <span class="contact-value">com.deepsea.evolution</span>
+            </div>
+            <div>
+              <span class="contact-label">Email</span>
+              <span class="contact-value"><a href="mailto:evera1980@gmail.com">evera1980@gmail.com</a></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <span>&copy; 2026 Deepsea: Evolution. All rights reserved.</span>
+    <a class="back-top" href="#top">Back to top &uarr;</a>
+  </footer>
+</body>
+</html>

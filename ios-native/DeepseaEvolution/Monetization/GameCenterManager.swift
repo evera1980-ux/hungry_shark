@@ -48,6 +48,12 @@ public final class GameCenterManager: NSObject, ObservableObject {
     @Published public private(set) var isAuthenticating: Bool = false
 
     private var hasStartedAuthentication: Bool = false
+    /// Cached GameKit sign-in sheet returned when the device is not signed into Game Center.
+    /// Kept silent on app launch so players can enjoy 100% of the game without logging in,
+    /// and presented on-demand only if the player taps the Game Center button.
+    private var pendingAuthViewController: UIViewController? = nil
+    /// Whether the user explicitly tapped the Game Center button and wants the sign-in sheet if unauthenticated.
+    private var shouldPresentAuthSheetOnReady: Bool = false
     /// Caches highest reported achievement percentage (`0...100`) per Game Center achievement ID in the current session to avoid redundant network submissions.
     private var lastReportedPercentByAchievementId: [String: Double] = [:]
 
@@ -158,8 +164,20 @@ public final class GameCenterManager: NSObject, ObservableObject {
 
     // MARK: - Authentication & GKAccessPoint
 
-    public func authenticateLocalPlayerIfNeeded(initialSave: SharkMetaSaveData? = nil) {
+    public func authenticateLocalPlayerIfNeeded(
+        initialSave: SharkMetaSaveData? = nil,
+        presentSignInIfNeeded: Bool = false
+    ) {
         #if canImport(GameKit)
+        if presentSignInIfNeeded {
+            shouldPresentAuthSheetOnReady = true
+            if let cachedVC = pendingAuthViewController {
+                pendingAuthViewController = nil
+                shouldPresentAuthSheetOnReady = false
+                presentViewControllerOnTop(cachedVC)
+                return
+            }
+        }
         guard !hasStartedAuthentication else { return }
         hasStartedAuthentication = true
         isAuthenticating = true
@@ -171,9 +189,20 @@ public final class GameCenterManager: NSObject, ObservableObject {
                 self.isAuthenticating = false
 
                 if let vc = viewController {
-                    self.presentViewControllerOnTop(vc)
+                    // Never force a login sheet on app launch: cache it silently so guest/offline players
+                    // can play the entire game without signing in, and only present it if the player taps Game Center.
+                    if self.shouldPresentAuthSheetOnReady {
+                        self.shouldPresentAuthSheetOnReady = false
+                        self.pendingAuthViewController = nil
+                        self.presentViewControllerOnTop(vc)
+                    } else {
+                        self.pendingAuthViewController = vc
+                    }
                     return
                 }
+
+                self.pendingAuthViewController = nil
+                self.shouldPresentAuthSheetOnReady = false
 
                 if let error = error {
                     #if DEBUG
@@ -268,8 +297,14 @@ public final class GameCenterManager: NSObject, ObservableObject {
     public func presentDashboard(state: GKGameCenterViewControllerStateType = .default) -> Bool {
         #if canImport(GameKit)
         guard GKLocalPlayer.local.isAuthenticated else {
-            hasStartedAuthentication = false
-            authenticateLocalPlayerIfNeeded()
+            if let cachedVC = pendingAuthViewController {
+                pendingAuthViewController = nil
+                shouldPresentAuthSheetOnReady = false
+                presentViewControllerOnTop(cachedVC)
+            } else {
+                hasStartedAuthentication = false
+                authenticateLocalPlayerIfNeeded(presentSignInIfNeeded: true)
+            }
             return false
         }
         let gcVC: GKGameCenterViewController
@@ -300,14 +335,8 @@ public final class GameCenterManager: NSObject, ObservableObject {
     }
 
     private func presentViewControllerOnTop(_ viewController: UIViewController) {
-        guard let rootVC = Self.topMostViewController() else { return }
-        if rootVC.presentedViewController != nil {
-            rootVC.dismiss(animated: false) {
-                rootVC.present(viewController, animated: true)
-            }
-        } else {
-            rootVC.present(viewController, animated: true)
-        }
+        guard let topVC = Self.topMostViewController(), topVC.presentedViewController == nil else { return }
+        topVC.present(viewController, animated: true)
     }
 
     private static func topMostViewController() -> UIViewController? {
