@@ -560,7 +560,7 @@ public struct UiAvatarDataBarView: View {
     }
 }
 
-/// Sci-Fi Octagonal Button from `setting_83a7a273.png` (with extracted icon & scanline-patched interior)
+/// Sci-Fi Octagonal Button from `setting_83a7a273.png` (1:1 parity with Web `UiSettingButton` + unstretched end-caps)
 public struct UiSettingButtonView: View {
     public let variantKey: String
     public let label: String
@@ -572,22 +572,41 @@ public struct UiSettingButtonView: View {
     public var customIconText: String? = nil
     public var width: CGFloat = 148
     public var height: CGFloat = 46
+    public var fontSizeOverride: CGFloat? = nil
+    public var iconSizeOverride: CGFloat? = nil
     public var disabled: Bool = false
     public let action: () -> Void
     @ObservedObject private var atlasManager = SpriteAtlasManager.shared
 
+    private var isResume: Bool { variantKey == "SETTING_BTN_RESUME" }
+    private var isEvolve: Bool { variantKey == "SETTING_BTN_EVOLVE" }
+    private var isTutorial: Bool { variantKey == "SETTING_BTN_TUTORIAL" }
+
     public var body: some View {
         let _ = atlasManager.atlasRevision
         let bg = atlasManager.uiSettingImage(for: variantKey)
+
+        // For baked-icon buttons (RESUME is 5-sliced to ~8.90:1; EVOLVE is native ~2.30:1),
+        // strictly preserve native aspect ratio via scaledToFit so play triangle / DNA helix / bezels never distort.
+        // For extracted-icon buttons (LANG, SOUND, TUTORIAL, RESTART, MAIN_MENU), use 3-slice horizontal capInsets
+        // so both left & right 45° chamfered octagonal bezels stay 1:1 unstretched while filling exact grid column width!
+        let usesFixedAspect = isResume || isEvolve
         let nativeAspect: CGFloat = {
             if let img = bg, img.size.height > 0, img.size.width > 0 {
                 return img.size.width / img.size.height
             }
-            return 148.0 / 46.0
+            return isResume ? 8.90 : (isEvolve ? 2.30 : (148.0 / 46.0))
         }()
-        // Preserve exact native artwork aspect ratio inside (width, height) — never stretch or squash
-        let renderW = min(width, height * nativeAspect)
-        let renderH = renderW / nativeAspect
+        let renderW = usesFixedAspect ? min(width, height * nativeAspect) : width
+        let renderH = usesFixedAspect ? (renderW / nativeAspect) : height
+
+        let resolvedFontSize: CGFloat = {
+            if let override = fontSizeOverride { return override }
+            if isResume { return max(12, renderH * 0.34) }
+            if isEvolve { return max(9.5, renderH * 0.29) }
+            return max(9.5, renderH * 0.30)
+        }()
+        let resolvedIconSize: CGFloat = iconSizeOverride ?? max(11, renderH * 0.44)
 
         Button {
             if !disabled { action() }
@@ -595,12 +614,36 @@ public struct UiSettingButtonView: View {
             ZStack {
                 Color.black.opacity(0.001)
                 if let bg = bg {
-                    Image(uiImage: bg)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .frame(width: renderW, height: renderH)
-                        .allowsHitTesting(false)
+                    if usesFixedAspect {
+                        Image(uiImage: bg)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: renderW, height: renderH)
+                            .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.72), radius: 5, x: 0, y: 2)
+                            .allowsHitTesting(false)
+                    } else if let cg = bg.cgImage, cg.height > 0, cg.width > 0 {
+                        let displayScale = CGFloat(cg.height) / max(1.0, renderH)
+                        let nativeWAtTargetH = CGFloat(cg.width) / displayScale
+                        let capPt = min(renderH * 0.44, min(renderW, nativeWAtTargetH) * 0.42)
+                        let scaledBg = UIImage(cgImage: cg, scale: displayScale, orientation: .up)
+                        Image(uiImage: scaledBg)
+                            .resizable(
+                                capInsets: EdgeInsets(top: 0, leading: capPt, bottom: 0, trailing: capPt),
+                                resizingMode: .stretch
+                            )
+                            .interpolation(.high)
+                            .frame(width: renderW, height: renderH)
+                            .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.72), radius: 5, x: 0, y: 2)
+                            .allowsHitTesting(false)
+                    } else {
+                        Image(uiImage: bg)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: renderW, height: renderH)
+                            .allowsHitTesting(false)
+                    }
                 } else {
                     RoundedRectangle(cornerRadius: 10)
                         .fill(Color(red: 12/255, green: 34/255, blue: 68/255))
@@ -608,63 +651,103 @@ public struct UiSettingButtonView: View {
                         .allowsHitTesting(false)
                 }
 
-                // Left Icon Slot (left: 14%, width: 17%)
-                Group {
-                    if let cKey = customIconKey, let customImg = atlasManager.uiIconImage(for: cKey) {
-                        Image(uiImage: customImg)
-                            .resizable()
-                            .interpolation(.high)
-                            .scaledToFit()
-                            .frame(width: renderH * 0.52, height: renderH * 0.52)
-                    } else if let custom = customIconText {
-                        Text(custom)
-                            .font(.system(size: renderH * 0.38))
-                    } else if let iconImg = atlasManager.uiSettingIconImage(for: variantKey) {
-                        Image(uiImage: iconImg)
-                            .resizable()
-                            .interpolation(.high)
-                            .scaledToFit()
-                            .frame(width: renderH * 0.52, height: renderH * 0.52)
+                // Foreground Content (1:1 alignment with Web UiSettingButton in UiAtlasIcon.tsx)
+                if isResume {
+                    // SETTING_BTN_RESUME: baked dark play triangle sits at ~36%..42.2%; text starts at left: 43.4%
+                    HStack(spacing: 0) {
+                        Text(label)
+                            .font(.system(size: resolvedFontSize, weight: .heavy))
+                            .tracking(0.5)
+                            .foregroundColor(Color(red: 3/255, green: 34/255, blue: 21/255))
+                            .shadow(color: Color(red: 167/255, green: 243/255, blue: 208/255).opacity(0.88), radius: 1.5, x: 0, y: 1)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                        Spacer(minLength: 0)
                     }
-                }
-                .position(x: renderW * 0.225, y: renderH * 0.50)
-                .allowsHitTesting(false)
-
-                // Right Text Slot (left: 33%, right: 10%)
-                VStack(spacing: 0) {
+                    .padding(.leading, renderW * 0.434)
+                    .padding(.trailing, renderW * 0.06)
+                    .frame(width: renderW, height: renderH)
+                    .allowsHitTesting(false)
+                } else if isEvolve {
+                    // SETTING_BTN_EVOLVE: baked DNA double-helix sits at left ~34%; text centered in right 64%
                     Text(label)
-                        .font(.system(size: max(10, renderH * 0.25), weight: .black))
-                        .foregroundColor(.white)
-                        .shadow(color: .black, radius: 2, x: 0, y: 1)
+                        .font(.system(size: resolvedFontSize, weight: .heavy))
+                        .tracking(0.3)
+                        .foregroundColor(Color(red: 4/255, green: 27/255, blue: 41/255))
+                        .shadow(color: Color(red: 186/255, green: 230/255, blue: 253/255).opacity(0.85), radius: 1, x: 0, y: 1)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if let c = sublabelCoins, let g = sublabelGenes {
-                        HStack(spacing: 4) {
-                            HStack(spacing: 1) {
-                                UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, renderH * 0.20))
-                                Text("+\(c)")
-                                    .foregroundColor(Color(hex: "FDE047"))
-                            }
-                            HStack(spacing: 1) {
-                                UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, renderH * 0.20))
-                                Text("+\(g)")
-                                    .foregroundColor(Color(hex: "5BF0D5"))
+                        .minimumScaleFactor(0.68)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.leading, renderW * 0.36)
+                        .padding(.trailing, renderW * 0.06)
+                        .frame(width: renderW, height: renderH)
+                        .allowsHitTesting(false)
+                } else {
+                    // SETTING_BTN_LANG / SOUND / TUTORIAL / RESTART / MAIN_MENU:
+                    // Extracted icon + label centered TOGETHER as a single horizontal unit (1:1 with Web!)
+                    HStack(alignment: .center, spacing: max(4, resolvedIconSize * 0.36)) {
+                        if let cKey = customIconKey, let customImg = atlasManager.uiIconImage(for: cKey) {
+                            Image(uiImage: customImg)
+                                .resizable()
+                                .interpolation(.high)
+                                .scaledToFit()
+                                .frame(width: resolvedIconSize, height: resolvedIconSize)
+                                .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.75), radius: 2, x: 0, y: 1)
+                        } else if let custom = customIconText {
+                            Text(custom)
+                                .font(.system(size: resolvedIconSize * 0.85))
+                        } else if let iconImg = atlasManager.uiSettingIconImage(for: variantKey) {
+                            Image(uiImage: iconImg)
+                                .resizable()
+                                .interpolation(.high)
+                                .scaledToFit()
+                                .frame(width: resolvedIconSize, height: resolvedIconSize)
+                                .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.75), radius: 2, x: 0, y: 1)
+                        }
+
+                        VStack(spacing: 0) {
+                            Text(label)
+                                .font(.system(size: resolvedFontSize, weight: .heavy))
+                                .tracking(0.35)
+                                .foregroundColor(
+                                    isTutorial
+                                        ? Color(red: 253/255, green: 230/255, blue: 138/255)
+                                        : .white
+                                )
+                                .shadow(color: Color.black.opacity(0.95), radius: 1.5, x: 0, y: 1)
+                                .shadow(color: Color.black.opacity(0.85), radius: 0.6, x: 0, y: 0)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.68)
+
+                            if let c = sublabelCoins, let g = sublabelGenes {
+                                HStack(spacing: 4) {
+                                    HStack(spacing: 1) {
+                                        UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, renderH * 0.20))
+                                        Text("+\(c)")
+                                            .foregroundColor(Color(hex: "FDE047"))
+                                    }
+                                    HStack(spacing: 1) {
+                                        UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, renderH * 0.20))
+                                        Text("+\(g)")
+                                            .foregroundColor(Color(hex: "5BF0D5"))
+                                    }
+                                }
+                                .font(.system(size: max(7.5, renderH * 0.17), weight: .bold, design: .monospaced))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            } else if let sub = sublabel {
+                                Text(sub)
+                                    .font(.system(size: max(7.5, renderH * 0.17), weight: .bold))
+                                    .foregroundColor(Color.cyan.opacity(0.92))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
                             }
                         }
-                        .font(.system(size: max(7.5, renderH * 0.17), weight: .bold, design: .monospaced))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    } else if let sub = sublabel {
-                        Text(sub)
-                            .font(.system(size: max(7.5, renderH * 0.17), weight: .bold))
-                            .foregroundColor(Color.cyan.opacity(0.92))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
                     }
+                    .padding(.horizontal, renderW * 0.04)
+                    .frame(width: renderW, height: renderH, alignment: .center)
+                    .allowsHitTesting(false)
                 }
-                .frame(width: renderW * 0.56)
-                .position(x: renderW * 0.61, y: renderH * 0.50)
-                .allowsHitTesting(false)
 
                 if let badge = badgeText {
                     Text(badge)
@@ -690,7 +773,7 @@ public struct UiSettingButtonView: View {
     }
 }
 
-/// 3-Slice Widened Horizontal Shark Summary Banner Card (`SETTING_SHARK_CARD` from `setting_83a7a273.png`)
+/// 5-Slice Widened Horizontal Shark Summary Banner Card (`SETTING_SHARK_CARD` from `setting_83a7a273.png`)
 public struct UiSettingSharkCardView<RightContent: View>: View {
     public let form: SharkFormConfig
     public var width: CGFloat = 390
@@ -717,23 +800,123 @@ public struct UiSettingSharkCardView<RightContent: View>: View {
                 Image(uiImage: cardImg)
                     .resizable()
                     .interpolation(.high)
+                    .scaledToFit()
                     .frame(width: width, height: height)
+                    .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.78), radius: 8, x: 0, y: 3)
             } else {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(Color(red: 7/255, green: 24/255, blue: 52/255))
                     .frame(width: width, height: height)
             }
 
-            // Left Wide Recessed Rectangular Avatar Window (left: 2.7%..26.0%, center x: 14.35%, width: 23.3%)
-            SharkPreviewView(form: form, width: width * 0.195, height: height * 0.56)
-                .frame(width: width * 0.218, height: height * 0.64)
-                .clipShape(RoundedRectangle(cornerRadius: 7))
-                .position(x: width * 0.1435, y: height * 0.50)
+            // Left Recessed Rectangular Avatar Window (Web-exact: left: 2.3%, width: 18.8%, top/bottom: 15%)
+            SharkPreviewView(form: form, width: width * 0.172, height: height * 0.62)
+                .frame(width: width * 0.188, height: height * 0.70)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .position(x: width * 0.117, y: height * 0.50)
 
-            // Right Content Slot (left: 28.5%, right: 5.5%, center x: 61.5%, width: 66.0%)
+            // Right Content Slot (left: 23.2%, right: 2.6% -> width: 74.2%, center x: 60.3%)
             rightContent()
-                .frame(width: width * 0.66, height: height * 0.78)
-                .position(x: width * 0.615, y: height * 0.50)
+                .frame(width: width * 0.742, height: height * 0.80)
+                .position(x: width * 0.603, y: height * 0.50)
+        }
+        .frame(width: width, height: height)
+    }
+}
+
+/// Web-exact Pause Shark Summary Card (`UiSettingSharkCard` in `src/components/UiAtlasIcon.tsx`)
+/// Left recessed rectangular avatar slot (`left: 2.3%, width: 18.8%`), center neon-purple shark name & subtitle (`left: 23.2%, right: 23.4%`),
+/// and right-aligned `SETTING_BTN_EVOLVE` action slot (`right: 2.6%, width: 19.0%, top/bottom: 18.5%`).
+public struct UiSettingPauseSharkCardView<ActionButton: View>: View {
+    public let form: SharkFormConfig
+    public let sharkName: String
+    public let subtitle: String
+    public let width: CGFloat
+    public let height: CGFloat
+    public let frameWidth: CGFloat
+    public let onCardTap: () -> Void
+    public let actionButton: (_ slotW: CGFloat, _ slotH: CGFloat) -> ActionButton
+    @ObservedObject private var atlasManager = SpriteAtlasManager.shared
+
+    public init(
+        form: SharkFormConfig,
+        sharkName: String,
+        subtitle: String,
+        width: CGFloat,
+        height: CGFloat,
+        frameWidth: CGFloat,
+        onCardTap: @escaping () -> Void,
+        @ViewBuilder actionButton: @escaping (_ slotW: CGFloat, _ slotH: CGFloat) -> ActionButton
+    ) {
+        self.form = form
+        self.sharkName = sharkName
+        self.subtitle = subtitle
+        self.width = width
+        self.height = height
+        self.frameWidth = frameWidth
+        self.onCardTap = onCardTap
+        self.actionButton = actionButton
+    }
+
+    public var body: some View {
+        let _ = atlasManager.atlasRevision
+        let actionSlotW = width * 0.190
+        let actionSlotH = height * 0.630
+
+        ZStack {
+            // Card Background + Full-Card Tap Target
+            Button(action: onCardTap) {
+                ZStack {
+                    if let cardImg = atlasManager.uiSettingImage(for: "SETTING_SHARK_CARD") {
+                        Image(uiImage: cardImg)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: width, height: height)
+                            .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.78), radius: 8, x: 0, y: 3)
+                    } else {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(red: 7/255, green: 24/255, blue: 52/255))
+                            .frame(width: width, height: height)
+                    }
+
+                    // Left Recessed Rectangular Avatar Slot (left: 2.3%, width: 18.8%, top: 15%, bottom: 15%)
+                    SharkPreviewView(form: form, width: width * 0.172, height: height * 0.62)
+                        .frame(width: width * 0.188, height: height * 0.70)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .position(x: width * 0.117, y: height * 0.50)
+
+                    // Center Shark Name (purple-magenta neon glow) + Body Level / Bite Tier Subtitle
+                    // Web-exact: left: 23.2%, right: 23.4% -> width: 53.4%, center x: 49.9%
+                    VStack(alignment: .leading, spacing: max(1.0, frameWidth * 0.002)) {
+                        Text(sharkName)
+                            .font(.system(size: frameWidth * 0.0295, weight: .heavy))
+                            .foregroundColor(Color(red: 250/255, green: 245/255, blue: 255/255))
+                            .shadow(color: Color(red: 217/255, green: 70/255, blue: 239/255).opacity(0.92), radius: 5, x: 0, y: 0)
+                            .shadow(color: Color(red: 168/255, green: 85/255, blue: 247/255).opacity(0.68), radius: 9, x: 0, y: 0)
+                            .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+
+                        Text(subtitle)
+                            .font(.system(size: frameWidth * 0.0195, weight: .bold))
+                            .foregroundColor(Color(red: 226/255, green: 232/255, blue: 240/255))
+                            .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                    }
+                    .frame(width: width * 0.534, height: height * 0.80, alignment: .leading)
+                    .position(x: width * 0.499, y: height * 0.50)
+                }
+                .frame(width: width, height: height)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            // Right Action Slot (SETTING_BTN_EVOLVE): right: 2.6%, width: 19.0%, top/bottom: 18.5% -> center x: 87.9%
+            actionButton(actionSlotW, actionSlotH)
+                .frame(width: actionSlotW, height: actionSlotH, alignment: .trailing)
+                .position(x: width * 0.879, y: height * 0.50)
         }
         .frame(width: width, height: height)
     }
@@ -744,6 +927,7 @@ public struct UiSettingModalFrameView<Content: View>: View {
     public let title: String
     public var subtitle: String? = nil
     public var hideMedallion: Bool = false
+    public var useWebExactInsets: Bool = false
     public var frameWidth: CGFloat = 500
     public var frameHeight: CGFloat = 335
     public let onClose: (() -> Void)?
@@ -754,6 +938,7 @@ public struct UiSettingModalFrameView<Content: View>: View {
         title: String,
         subtitle: String? = nil,
         hideMedallion: Bool = false,
+        useWebExactInsets: Bool = false,
         frameWidth: CGFloat = 500,
         frameHeight: CGFloat = 335,
         onClose: (() -> Void)? = nil,
@@ -762,6 +947,7 @@ public struct UiSettingModalFrameView<Content: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.hideMedallion = hideMedallion
+        self.useWebExactInsets = useWebExactInsets
         self.frameWidth = frameWidth
         self.frameHeight = frameHeight
         self.onClose = onClose
@@ -772,57 +958,130 @@ public struct UiSettingModalFrameView<Content: View>: View {
         let _ = atlasManager.atlasRevision
         let key = "SETTING_MODAL_FRAME_CLEAN"
         ZStack {
-            // Inner frosted dark ocean backdrop
-            RoundedRectangle(cornerRadius: 20)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(red: 4/255, green: 20/255, blue: 46/255).opacity(0.95), Color(red: 2/255, green: 8/255, blue: 24/255).opacity(0.98)],
-                        startPoint: .top,
-                        endPoint: .bottom
+            if useWebExactInsets {
+                // Layer 0: Web-exact Deep-Sea Dark Navy Interior Backdrop (left/right: 3%, top: 6%, bottom: 4%)
+                RoundedRectangle(cornerRadius: frameWidth * 0.026)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 16/255, green: 28/255, blue: 53/255).opacity(0.97),
+                                Color(red: 11/255, green: 21/255, blue: 40/255).opacity(0.98),
+                                Color(red: 7/255, green: 14/255, blue: 29/255).opacity(0.98)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
-                )
-                .frame(width: frameWidth * 0.80, height: frameHeight * 0.72)
-                .position(x: frameWidth * 0.50, y: frameHeight * 0.545)
+                    .shadow(color: Color.black.opacity(0.90), radius: 24, x: 0, y: 12)
+                    .shadow(color: Color(red: 34/255, green: 211/255, blue: 238/255).opacity(0.20), radius: 16, x: 0, y: 0)
+                    .frame(width: frameWidth * 0.94, height: frameHeight * 0.90)
+                    .position(x: frameWidth * 0.50, y: frameHeight * 0.51)
+            } else {
+                // Legacy frosted dark ocean backdrop (GameOver settlement modal)
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(red: 4/255, green: 20/255, blue: 46/255).opacity(0.95), Color(red: 2/255, green: 8/255, blue: 24/255).opacity(0.98)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: frameWidth * 0.80, height: frameHeight * 0.72)
+                    .position(x: frameWidth * 0.50, y: frameHeight * 0.545)
+            }
 
-            // Sliced Sci-Fi Metallic Frame Overlay
+            // Layer 1: Sliced Sci-Fi Neon Metallic Frame + Top Trapezoidal Header Plate
             if let frameImg = atlasManager.uiSettingImage(for: key)
                 ?? atlasManager.uiSettingImage(for: "SETTING_MODAL_FRAME") {
                 Image(uiImage: frameImg)
                     .resizable()
                     .interpolation(.high)
                     .frame(width: frameWidth, height: frameHeight)
+                    .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.92), radius: 18, x: 0, y: 8)
                     .allowsHitTesting(false)
             }
 
-            // Top Header Title Slot (Pause icon + title centered together)
-            VStack(spacing: 1) {
-                HStack(alignment: .center, spacing: 6) {
+            // Layer 2A/2B: Centered Header Icon + Title Text inside Top Trapezoidal Plate
+            if useWebExactInsets {
+                HStack(alignment: .center, spacing: frameWidth * 0.0115) {
                     if !hideMedallion {
+                        let badgeDia = frameWidth * 0.044
                         ZStack {
                             Circle()
-                                .fill(Color.cyan.opacity(0.22))
-                                .overlay(Circle().stroke(Color.cyan.opacity(0.75), lineWidth: 1.2))
-                            HStack(spacing: 2.5) {
-                                Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
-                                Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(red: 34/255, green: 211/255, blue: 238/255).opacity(0.25),
+                                            Color(red: 12/255, green: 74/255, blue: 110/255).opacity(0.80)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .overlay(
+                                    Circle().stroke(
+                                        Color(red: 103/255, green: 232/255, blue: 249/255).opacity(0.65),
+                                        lineWidth: 1.0
+                                    )
+                                )
+                                .shadow(color: Color(red: 34/255, green: 211/255, blue: 238/255).opacity(0.55), radius: 6, x: 0, y: 0)
+
+                            HStack(spacing: frameWidth * 0.0048) {
+                                Capsule()
+                                    .fill(Color(red: 207/255, green: 250/255, blue: 254/255))
+                                    .frame(width: frameWidth * 0.0055, height: frameWidth * 0.0185)
+                                    .shadow(color: Color(red: 103/255, green: 232/255, blue: 249/255).opacity(0.95), radius: 3)
+                                Capsule()
+                                    .fill(Color(red: 207/255, green: 250/255, blue: 254/255))
+                                    .frame(width: frameWidth * 0.0055, height: frameWidth * 0.0185)
+                                    .shadow(color: Color(red: 103/255, green: 232/255, blue: 249/255).opacity(0.95), radius: 3)
                             }
                         }
-                        .frame(width: max(16, frameHeight * 0.056), height: max(16, frameHeight * 0.056))
+                        .frame(width: badgeDia, height: badgeDia)
                     }
-                    Text(title)
-                        .font(.system(size: max(13, frameHeight * 0.048), weight: .black))
-                        .foregroundColor(.white)
-                        .shadow(color: .black, radius: 3, x: 0, y: 1)
-                }
-                if let sub = subtitle {
-                    Text(sub)
-                        .font(.system(size: max(8.5, frameHeight * 0.028), weight: .bold))
-                        .foregroundColor(.cyan.opacity(0.88))
-                }
-            }
-            .position(x: frameWidth * 0.50, y: frameHeight * 0.082)
 
-            // Top-Right Red X Close Hotspot (right: 3.4%, top: 4.8%, width: 8.6%, height: 13.0%)
+                    Text(title)
+                        .font(.system(size: frameWidth * 0.0405, weight: .heavy))
+                        .tracking(frameWidth * 0.004)
+                        .foregroundColor(Color(red: 236/255, green: 254/255, blue: 255/255))
+                        .shadow(color: Color(red: 56/255, green: 189/255, blue: 248/255).opacity(0.85), radius: 6, x: 0, y: 0)
+                        .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1.5)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(width: frameWidth * 0.48, height: frameHeight * 0.114)
+                .position(x: frameWidth * 0.50, y: frameHeight * 0.079)
+                .allowsHitTesting(false)
+            } else {
+                VStack(spacing: 1) {
+                    HStack(alignment: .center, spacing: 6) {
+                        if !hideMedallion {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.cyan.opacity(0.22))
+                                    .overlay(Circle().stroke(Color.cyan.opacity(0.75), lineWidth: 1.2))
+                                HStack(spacing: 2.5) {
+                                    Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
+                                    Capsule().fill(Color.white).frame(width: 2.2, height: 8.5)
+                                }
+                            }
+                            .frame(width: max(16, frameHeight * 0.056), height: max(16, frameHeight * 0.056))
+                        }
+                        Text(title)
+                            .font(.system(size: max(13, frameHeight * 0.048), weight: .black))
+                            .foregroundColor(.white)
+                            .shadow(color: .black, radius: 3, x: 0, y: 1)
+                    }
+                    if let sub = subtitle {
+                        Text(sub)
+                            .font(.system(size: max(8.5, frameHeight * 0.028), weight: .bold))
+                            .foregroundColor(.cyan.opacity(0.88))
+                    }
+                }
+                .position(x: frameWidth * 0.50, y: frameHeight * 0.082)
+            }
+
+            // Optional Top-Right Close Hotspot (only when onClose is provided)
             if let closeAction = onClose {
                 Button(action: closeAction) {
                     Color.white.opacity(0.001)
@@ -831,10 +1090,17 @@ public struct UiSettingModalFrameView<Content: View>: View {
                 .position(x: frameWidth * 0.923, y: frameHeight * 0.113)
             }
 
-            // Inner Window Content Slot (left: 11.5%, right: 11.5%, top: 20.5%, bottom: 11.5%)
-            content()
-                .frame(width: frameWidth * 0.77, height: frameHeight * 0.68)
-                .position(x: frameWidth * 0.50, y: frameHeight * 0.545)
+            // Layer 2C: Inner Window Content Slot
+            if useWebExactInsets {
+                // Web-exact Pause insets: left/right: 4.6% (width 90.8%), top: 15.2%, bottom: 3.4% (height 81.4%, center y: 55.9%)
+                content()
+                    .frame(width: frameWidth * 0.908, height: frameHeight * 0.814)
+                    .position(x: frameWidth * 0.50, y: frameHeight * 0.559)
+            } else {
+                content()
+                    .frame(width: frameWidth * 0.77, height: frameHeight * 0.68)
+                    .position(x: frameWidth * 0.50, y: frameHeight * 0.545)
+            }
         }
         .frame(width: frameWidth, height: frameHeight)
     }

@@ -357,124 +357,86 @@ extension ContentView {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Pause Modal Overlay (100% replication of PauseModal in src/App.tsx using setting_83a7a273.png)
+    // MARK: - Pause Modal Overlay (100% 1:1 Parity with Web src/components/game/PauseModalOverlay.tsx)
     func pauseModalOverlay(geo: GeometryProxy) -> some View {
-        let modalW = min(510.0, geo.size.width * 0.92)
-        let modalH = min(345.0, max(285.0, geo.size.height * 0.88))
-        let innerW = modalW * 0.77
+        let frameAspect: CGFloat = 980.0 / 688.0
+        let modalW = min(460.0, min(geo.size.width * 0.92, geo.size.height * 0.90 * frameAspect))
+        let modalH = modalW / frameAspect
+        let innerW = modalW * 0.908
+        let innerH = modalH * 0.814
+        let colGap = modalW * 0.022
+        let halfW = (innerW - colGap) / 2.0
+        let iconSz = modalW * 0.031
         let form = vm.activeSharkForm
 
         return ZStack {
-            Color.black.opacity(0.68)
+            // Web-exact backdrop: bg-slate-950/80
+            Color(red: 2/255, green: 6/255, blue: 23/255)
+                .opacity(0.80)
                 .ignoresSafeArea()
-                .onTapGesture { vm.resumeGame() }
 
             UiSettingModalFrameView(
                 title: vm.t("pause_modal_title"),
                 subtitle: nil,
                 hideMedallion: false,
+                useWebExactInsets: true,
                 frameWidth: modalW,
                 frameHeight: modalH,
-                onClose: { vm.resumeGame() }
+                onClose: nil
             ) {
-                VStack(spacing: 8) {
-                    // 1. Active Shark Summary Card (SETTING_SHARK_CARD)
-                    UiSettingSharkCardView(form: form, width: innerW, height: modalH * 0.25) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 5) {
-                                    Text(vm.t("shark_name_\(form.id)"))
-                                        .font(.system(size: 13, weight: .black))
-                                        .foregroundColor(.white)
-                                    Text("Lv.\(vm.activeUpgradeLevel)/10")
-                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
-                                        .foregroundColor(.cyan)
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1)
-                                        .background(Capsule().fill(Color.black.opacity(0.6)))
-                                }
-                                HStack(spacing: 4) {
-                                    Text("T\(vm.biteTier) · ❤️\(Int(vm.hp))/\(Int(vm.maxHp)) ·")
-                                    HStack(spacing: 2) {
-                                        UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                                        Text("\(vm.save.bankedCoins)")
-                                    }
-                                    Text("·")
-                                    HStack(spacing: 2) {
-                                        UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                                        Text("\(vm.save.bankedGenes)")
-                                    }
-                                }
-                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                .foregroundColor(.white.opacity(0.85))
-                            }
-                            Spacer()
-                            HStack(spacing: 5) {
-                                Button {
-                                    vm.playUiTick()
-                                    vm.showMissionsSheet = true
-                                } label: {
-                                    HStack(spacing: 3) {
-                                        Text(vm.t("pause_btn_missions"))
-                                            .font(.system(size: 9.5, weight: .black))
-                                            .foregroundColor(.white)
-                                        if vm.unclaimedRetentionCount > 0 {
-                                            Text("\(vm.unclaimedRetentionCount)")
-                                                .font(.system(size: 8, weight: .black, design: .monospaced))
-                                                .foregroundColor(.white)
-                                                .padding(.horizontal, 4)
-                                                .padding(.vertical, 1)
-                                                .background(Capsule().fill(Color.red))
-                                        }
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 5)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .fill(Color.orange.opacity(0.35))
-                                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.yellow.opacity(0.75), lineWidth: 1))
-                                    )
-                                }
-                                .buttonStyle(.plain)
-
-                                Button {
-                                    vm.playUiTick()
-                                    vm.showEvolutionAtlas = true
-                                } label: {
-                                    Text(vm.t("hud_fan_evolve_atlas"))
-                                        .font(.system(size: 9.5, weight: .black))
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .fill(Color.cyan.opacity(0.35))
-                                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cyan, lineWidth: 1))
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
+                VStack(spacing: 0) {
+                    // Row 1 (23.5%): Shark Summary Card + Right Evolve Button
+                    UiSettingPauseSharkCardView(
+                        form: form,
+                        sharkName: vm.t("shark_name_\(form.id)"),
+                        subtitle: vm.t("pause_shark_subtitle", [
+                            "lv": "\(vm.activeUpgradeLevel)",
+                            "bite": "\(vm.biteTier)"
+                        ]),
+                        width: innerW,
+                        height: innerH * 0.235,
+                        frameWidth: modalW,
+                        onCardTap: {
+                            vm.playUiTick()
+                            vm.showEvolutionAtlas = true
+                        }
+                    ) { slotW, slotH in
+                        UiSettingButtonView(
+                            variantKey: "SETTING_BTN_EVOLVE",
+                            label: vm.t("pause_btn_evolve"),
+                            width: slotW,
+                            height: slotH,
+                            fontSizeOverride: modalW * 0.0225
+                        ) {
+                            vm.playUiTick()
+                            vm.showEvolutionAtlas = true
                         }
                     }
 
-                    // 2. 4-Column Stat Pills
-                    HStack(spacing: 6) {
-                        pauseStatPill(label: vm.t("hud_score"), val: "\(vm.score)", color: .yellow)
-                        pauseStatPill(label: vm.t("pause_best_lv"), val: "Lv.\(vm.save.bestInRunLevel)", color: .cyan)
-                        pauseStatPill(label: vm.t("pause_max_depth_short"), val: "\(Int(vm.save.maxDepthReached))m", color: .purple)
-                        pauseStatPill(label: vm.t("pause_atlas_short"), val: "\(vm.save.unlockedSharkIds.count)/48", color: .mint)
-                    }
-                    .frame(width: innerW)
+                    Spacer(minLength: 0)
 
-                    // 3. 3-Column Utility Toggle Row (Language, Sound, Tutorial)
-                    let thirdW = (innerW - 12) / 3.0
-                    let btnH = max(36.0, modalH * 0.125)
-                    HStack(spacing: 6) {
+                    // Row 2 (17.5%): Wide Green Resume Hunting Button
+                    UiSettingButtonView(
+                        variantKey: "SETTING_BTN_RESUME",
+                        label: vm.t("btn_resume"),
+                        width: innerW,
+                        height: innerH * 0.175,
+                        fontSizeOverride: modalW * 0.0335
+                    ) {
+                        vm.resumeGame()
+                    }
+
+                    Spacer(minLength: 0)
+
+                    // Row 3 (13.8%): 2-Column Language Toggle + Audio Toggle
+                    HStack(spacing: colGap) {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_LANG",
-                            label: vm.t("pause_lang_label"),
-                            width: thirdW,
-                            height: btnH
+                            label: vm.t("pause_btn_lang_switch"),
+                            width: halfW,
+                            height: innerH * 0.138,
+                            fontSizeOverride: modalW * 0.0225,
+                            iconSizeOverride: iconSz
                         ) {
                             vm.toggleLanguage()
                         }
@@ -484,44 +446,76 @@ extension ContentView {
                             label: vm.save.soundEnabled
                                 ? vm.t("pause_btn_sound_on")
                                 : vm.t("pause_btn_sound_off"),
-                            width: thirdW,
-                            height: btnH
+                            width: halfW,
+                            height: innerH * 0.138,
+                            fontSizeOverride: modalW * 0.023,
+                            iconSizeOverride: iconSz
                         ) {
                             vm.toggleMute()
+                        }
+                    }
+                    .frame(width: innerW, height: innerH * 0.138)
+
+                    Spacer(minLength: 0)
+
+                    // Row 4 (13.8%): 2-Column Missions/Achievements + Replay Onboarding Tutorial
+                    HStack(spacing: colGap) {
+                        UiSettingButtonView(
+                            variantKey: "SETTING_BTN_TUTORIAL",
+                            label: vm.unclaimedRetentionCount > 0
+                                ? vm.t("pause_btn_missions_ready", ["count": "\(vm.unclaimedRetentionCount)"])
+                                : vm.t("pause_btn_missions"),
+                            width: halfW,
+                            height: innerH * 0.138,
+                            fontSizeOverride: modalW * 0.0225,
+                            iconSizeOverride: iconSz
+                        ) {
+                            vm.playUiTick()
+                            vm.showMissionsSheet = true
                         }
 
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_TUTORIAL",
                             label: vm.t("pause_btn_replay_tutorial"),
-                            width: thirdW,
-                            height: btnH
+                            width: halfW,
+                            height: innerH * 0.138,
+                            fontSizeOverride: modalW * 0.022,
+                            iconSizeOverride: iconSz
                         ) {
                             vm.restartOnboardingTutorial()
                         }
                     }
+                    .frame(width: innerW, height: innerH * 0.138)
 
-                    // 4. 2-Column Primary Action Row (Resume Hunting & Main Menu)
-                    let halfW = (innerW - 8) / 2.0
-                    HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+
+                    // Row 5 (13.2%): 2-Column Restart Run + Return to Main Menu
+                    HStack(spacing: colGap) {
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_RESTART",
-                            label: vm.t("btn_resume"),
+                            label: vm.t("pause_btn_restart"),
                             width: halfW,
-                            height: btnH * 1.08
+                            height: innerH * 0.132,
+                            fontSizeOverride: modalW * 0.0225,
+                            iconSizeOverride: iconSz
                         ) {
-                            vm.resumeGame()
+                            vm.startNewRun()
                         }
 
                         UiSettingButtonView(
                             variantKey: "SETTING_BTN_MAIN_MENU",
-                            label: vm.t("btn_quit"),
+                            label: vm.t("pause_btn_main_menu"),
                             width: halfW,
-                            height: btnH * 1.08
+                            height: innerH * 0.132,
+                            fontSizeOverride: modalW * 0.0225,
+                            iconSizeOverride: iconSz
                         ) {
                             vm.returnToTitle()
                         }
                     }
+                    .frame(width: innerW, height: innerH * 0.132)
                 }
+                .frame(width: innerW, height: innerH)
             }
         }
     }

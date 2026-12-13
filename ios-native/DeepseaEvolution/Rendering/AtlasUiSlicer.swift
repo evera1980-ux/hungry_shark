@@ -734,102 +734,120 @@ extension SpriteAtlasManager {
             let bw = max(1, maxX - minX + 1)
             let bh = max(1, maxY - minY + 1)
 
-            // Extract left-baked icon & patch button interior with horizontal scanline interpolation
+            // Extract left-baked icon & patch button interior with local scanline interpolation (1:1 with Web spriteSheetManager.ts)
             if iconExtractKeys.contains(key) {
-                let ix0 = minX + Int((Double(bw) * 0.14).rounded(.down))
-                let ix1 = minX + Int((Double(bw) * 0.34).rounded(.up))
-                let iy0 = minY + Int((Double(bh) * 0.18).rounded(.down))
-                let iy1 = minY + Int((Double(bh) * 0.82).rounded(.up))
-                let iw = max(1, ix1 - ix0)
-                let ih = max(1, iy1 - iy0)
-
-                var iconRgba = [UInt8](repeating: 0, count: iw * ih * 4)
-                var iminX = iw, iminY = ih, imaxX = 0, imaxY = 0
-                for y in 0..<ih {
-                    for x in 0..<iw {
-                        let srcIdx = ((iy0 + y) * w + (ix0 + x)) * 4
-                        let dstIdx = (y * iw + x) * 4
-                        let r = Int(rgba[srcIdx])
-                        let g = Int(rgba[srcIdx + 1])
-                        let b = Int(rgba[srcIdx + 2])
-                        let a = Int(rgba[srcIdx + 3])
-                        let lum = (r * 299 + g * 587 + b * 114) / 1000
-                        if a > 30 && lum > 92 {
-                            let boost = min(1.0, max(0.0, (Double(lum - 92)) / 58.0))
-                            let outA = Double(a) * boost
-                            iconRgba[dstIdx] = UInt8((Double(r) * boost).rounded())
-                            iconRgba[dstIdx + 1] = UInt8((Double(g) * boost).rounded())
-                            iconRgba[dstIdx + 2] = UInt8((Double(b) * boost).rounded())
-                            iconRgba[dstIdx + 3] = UInt8(outA.rounded())
-                            if outA > 25 {
-                                if x < iminX { iminX = x }
-                                if x > imaxX { imaxX = x }
-                                if y < iminY { iminY = y }
-                                if y > imaxY { imaxY = y }
-                            }
-                        }
-                    }
+                var xStartRatio = 0.065
+                var xEndRatio = 0.260
+                if key == "SETTING_BTN_TUTORIAL" {
+                    xStartRatio = 0.038
+                    xEndRatio = 0.155
+                } else if key == "SETTING_BTN_RESTART" {
+                    xStartRatio = 0.078
+                    xEndRatio = 0.305
+                } else if key == "SETTING_BTN_MAIN_MENU" {
+                    xStartRatio = 0.078
+                    xEndRatio = 0.320
                 }
 
-                if imaxX >= iminX && imaxY >= iminY,
-                   let iconCtx = CGContext(
-                       data: &iconRgba,
-                       width: iw,
-                       height: ih,
-                       bitsPerComponent: 8,
-                       bytesPerRow: iw * 4,
-                       space: colorSpace,
-                       bitmapInfo: bitmapInfo
-                   ),
-                   let rawIconCG = iconCtx.makeImage(),
-                   let tightIconCG = rawIconCG.cropping(to: CGRect(x: iminX, y: iminY, width: imaxX - iminX + 1, height: imaxY - iminY + 1)) {
-                    let iconSize = 96
-                    let pad: CGFloat = 6
-                    let tw = imaxX - iminX + 1
-                    let th = imaxY - iminY + 1
-                    let sc = min((CGFloat(iconSize) - pad * 2) / CGFloat(tw), (CGFloat(iconSize) - pad * 2) / CGFloat(th))
-                    let dw = CGFloat(tw) * sc
-                    let dh = CGFloat(th) * sc
-                    let format = UIGraphicsImageRendererFormat()
-                    format.scale = 1.0
-                    format.opaque = false
-                    let renderer = UIGraphicsImageRenderer(size: CGSize(width: iconSize, height: iconSize), format: format)
-                    outIcons[key] = renderer.image { _ in
-                        UIImage(cgImage: tightIconCG).draw(in: CGRect(x: (CGFloat(iconSize) - dw) * 0.5, y: (CGFloat(iconSize) - dh) * 0.5, width: dw, height: dh))
-                    }
-                }
+                let ix0 = minX + max(2, Int((Double(bw) * xStartRatio).rounded()))
+                let ix1 = minX + min(bw - 4, Int((Double(bw) * xEndRatio).rounded()))
+                let iy0 = minY + max(2, Int((Double(bh) * 0.14).rounded()))
+                let iy1 = minY + min(bh - 3, Int((Double(bh) * 0.86).rounded()))
+                let safeIx1 = min(w - 1, ix1)
+                let safeIy1 = min(h - 1, iy1)
+                if safeIx1 > ix0 && safeIy1 > iy0 {
+                    let iw = max(1, safeIx1 - ix0 + 1)
+                    let ih = max(1, safeIy1 - iy0 + 1)
 
-                // Patch baked icon region [12%..37% x, 17%..83% y] using horizontal scanline interpolation
-                let px0 = minX + Int((Double(bw) * 0.12).rounded(.down))
-                let px1 = minX + Int((Double(bw) * 0.37).rounded(.up))
-                let py0 = minY + Int((Double(bh) * 0.17).rounded(.down))
-                let py1 = minY + Int((Double(bh) * 0.83).rounded(.up))
-                let rx0 = minX + Int((Double(bw) * 0.42).rounded(.down))
-                let rx1 = minX + Int((Double(bw) * 0.72).rounded(.down))
-                let refSpan = max(1, rx1 - rx0)
+                    var iconRgba = [UInt8](repeating: 0, count: iw * ih * 4)
+                    var iminX = iw, iminY = ih, imaxX = 0, imaxY = 0
+                    var hasIconPx = false
 
-                for y in py0...min(h - 1, py1) {
-                    let leftSampleX = max(minX, px0 - 2)
-                    let lp = (y * w + leftSampleX) * 4
-                    let lr = Double(rgba[lp])
-                    let lg = Double(rgba[lp + 1])
-                    let lb = Double(rgba[lp + 2])
-                    let la = Double(rgba[lp + 3])
+                    let leftRefX = max(minX + 1, ix0 - 2)
+                    let rightRefX = min(minX + bw - 2, safeIx1 + 2)
+                    let spanX = Double(max(1, rightRefX - leftRefX))
 
-                    for x in px0...min(w - 1, px1) {
-                        let t = Double(x - px0) / Double(max(1, px1 - px0))
-                        let refX = rx0 + ((x - px0) % refSpan)
-                        let rp = (y * w + min(w - 1, refX)) * 4
+                    for py in iy0...safeIy1 {
+                        let lp = (py * w + leftRefX) * 4
+                        let rp = (py * w + rightRefX) * 4
+                        let lr = Double(rgba[lp])
+                        let lg = Double(rgba[lp + 1])
+                        let lb = Double(rgba[lp + 2])
+                        let la = Double(rgba[lp + 3])
                         let rr = Double(rgba[rp])
                         let rg = Double(rgba[rp + 1])
                         let rb = Double(rgba[rp + 2])
                         let ra = Double(rgba[rp + 3])
 
-                        let dp = (y * w + x) * 4
-                        rgba[dp] = UInt8((lr * (1.0 - t) + rr * t).rounded())
-                        rgba[dp + 1] = UInt8((lg * (1.0 - t) + rg * t).rounded())
-                        rgba[dp + 2] = UInt8((lb * (1.0 - t) + rb * t).rounded())
-                        rgba[dp + 3] = UInt8(max(la, ra).rounded())
+                        for px in ix0...safeIx1 {
+                            let t = Double(px - leftRefX) / spanX
+                            let bgRowR = lr * (1.0 - t) + rr * t
+                            let bgRowG = lg * (1.0 - t) + rg * t
+                            let bgRowB = lb * (1.0 - t) + rb * t
+                            let bgRowA = la * (1.0 - t) + ra * t
+
+                            let pIdx = (py * w + px) * 4
+                            let r = Double(rgba[pIdx])
+                            let g = Double(rgba[pIdx + 1])
+                            let b = Double(rgba[pIdx + 2])
+
+                            let diff = max(abs(r - bgRowR), max(abs(g - bgRowG), abs(b - bgRowB)))
+                            if diff > 11.0 {
+                                let lx = px - ix0
+                                let ly = py - iy0
+                                let dstIdx = (ly * iw + lx) * 4
+                                let alphaRatio = min(1.0, (diff - 8.0) / 26.0)
+                                let invA = 1.0 / max(0.22, alphaRatio)
+                                let sr = max(0.0, min(255.0, (r - bgRowR * (1.0 - alphaRatio)) * invA))
+                                let sg = max(0.0, min(255.0, (g - bgRowG * (1.0 - alphaRatio)) * invA))
+                                let sb = max(0.0, min(255.0, (b - bgRowB * (1.0 - alphaRatio)) * invA))
+
+                                // Premultiplied RGBA output matching CGImageAlphaInfo.premultipliedLast
+                                iconRgba[dstIdx] = UInt8((sr * alphaRatio).rounded())
+                                iconRgba[dstIdx + 1] = UInt8((sg * alphaRatio).rounded())
+                                iconRgba[dstIdx + 2] = UInt8((sb * alphaRatio).rounded())
+                                iconRgba[dstIdx + 3] = UInt8((alphaRatio * 255.0).rounded())
+                                hasIconPx = true
+                                if lx < iminX { iminX = lx }
+                                if lx > imaxX { imaxX = lx }
+                                if ly < iminY { iminY = ly }
+                                if ly > imaxY { imaxY = ly }
+                            }
+
+                            // Cleanly patch button interior with local scanline background gradient
+                            rgba[pIdx] = UInt8(max(0.0, min(255.0, bgRowR)).rounded())
+                            rgba[pIdx + 1] = UInt8(max(0.0, min(255.0, bgRowG)).rounded())
+                            rgba[pIdx + 2] = UInt8(max(0.0, min(255.0, bgRowB)).rounded())
+                            rgba[pIdx + 3] = UInt8(max(0.0, min(255.0, bgRowA)).rounded())
+                        }
+                    }
+
+                    if hasIconPx && imaxX >= iminX && imaxY >= iminY,
+                       let iconCtx = CGContext(
+                           data: &iconRgba,
+                           width: iw,
+                           height: ih,
+                           bitsPerComponent: 8,
+                           bytesPerRow: iw * 4,
+                           space: colorSpace,
+                           bitmapInfo: bitmapInfo
+                       ),
+                       let rawIconCG = iconCtx.makeImage(),
+                       let tightIconCG = rawIconCG.cropping(to: CGRect(x: iminX, y: iminY, width: imaxX - iminX + 1, height: imaxY - iminY + 1)) {
+                        let iconSize = 96
+                        let pad: CGFloat = 4
+                        let tw = imaxX - iminX + 1
+                        let th = imaxY - iminY + 1
+                        let sc = min((CGFloat(iconSize) - pad * 2) / CGFloat(tw), (CGFloat(iconSize) - pad * 2) / CGFloat(th))
+                        let dw = CGFloat(tw) * sc
+                        let dh = CGFloat(th) * sc
+                        let format = UIGraphicsImageRendererFormat()
+                        format.scale = 1.0
+                        format.opaque = false
+                        let renderer = UIGraphicsImageRenderer(size: CGSize(width: iconSize, height: iconSize), format: format)
+                        outIcons[key] = renderer.image { _ in
+                            UIImage(cgImage: tightIconCG).draw(in: CGRect(x: (CGFloat(iconSize) - dw) * 0.5, y: (CGFloat(iconSize) - dh) * 0.5, width: dw, height: dh))
+                        }
                     }
                 }
             }
@@ -838,17 +856,17 @@ extension SpriteAtlasManager {
                   let tightCG = patchedCG.cropping(to: CGRect(x: minX, y: minY, width: bw, height: bh)) else { continue }
 
             // Special 5-slice horizontal widening for SETTING_SHARK_CARD:
-            // Widens BOTH the left recessed shark avatar frame (so horizontal sharks fit 100% inside the box)
-            // AND the right data body to match the 4.80:1 card aspect ratio!
-            if key == "SETTING_SHARK_CARD" {
-                let targetW = max(bw, Int((Double(bh) * 4.80).rounded()))
+            // Matches Web Row 1 proportions (~6.65:1) while widening the left recessed avatar box
+            // so horizontal sharks fit cleanly inside left: 2.3%, width: 18.8% with unstretched metallic borders.
+            if key == "SETTING_SHARK_CARD" && bw > 40 && bh > 10 {
+                let targetW = max(bw, Int((Double(bh) * 6.65).rounded()))
                 let s1W = Int((Double(bw) * 0.085).rounded(.down))
                 let s2W = Int((Double(bw) * 0.090).rounded(.down))
                 let s3W = Int((Double(bw) * 0.085).rounded(.down))
                 let s5W = Int((Double(bw) * 0.100).rounded(.down))
                 let s4W = max(1, bw - s1W - s2W - s3W - s5W)
 
-                let extraAvatarW = Int((Double(bh) * 0.50).rounded())
+                let extraAvatarW = Int((Double(bh) * 0.62).rounded())
                 let dstS2W = s2W + extraAvatarW
                 let dstS4W = max(1, targetW - s1W - dstS2W - s3W - s5W)
 
@@ -893,33 +911,85 @@ extension SpriteAtlasManager {
                 continue
             }
 
-            outImages[key] = UIImage(cgImage: tightCG)
+            // Special 5-slice horizontal widening for SETTING_BTN_RESUME:
+            // Preserves 1:1 unstretched left/right glowing brackets AND 1:1 unstretched center play triangle
+            // while expanding only the emerald plasma interior to match Web Row 2 full-width (~8.90:1) aspect.
+            if key == "SETTING_BTN_RESUME" && bw > 40 && bh > 10 {
+                let targetW = max(bw, Int((Double(bh) * 8.90).rounded()))
+                let s1W = Int((Double(bw) * 0.11).rounded(.down))
+                let s5W = Int((Double(bw) * 0.11).rounded(.down))
+                let s3Start = Int((Double(bw) * 0.355).rounded(.down))
+                let s3End = Int((Double(bw) * 0.435).rounded(.up))
+                let s3W = max(1, s3End - s3Start)
+                let s2W = max(1, s3Start - s1W)
+                let s4W = max(1, (bw - s5W) - s3End)
 
-            // Also generate SETTING_MODAL_FRAME_CLEAN with top medallion pause bars smoothed out for GameOver modal
-            if key == "SETTING_MODAL_FRAME" {
-                let mx0 = minX + Int((Double(bw) * 0.424).rounded(.down))
-                let mx1 = minX + Int((Double(bw) * 0.488).rounded(.up))
-                let my0 = minY + Int((Double(bh) * 0.038).rounded(.down))
-                let my1 = minY + Int((Double(bh) * 0.118).rounded(.up))
+                let dstS3End = Int((Double(targetW) * 0.422).rounded())
+                let dstS3Start = max(s1W + 1, min(targetW - s5W - s3W - 1, dstS3End - s3W))
+                let dstS2W = max(1, dstS3Start - s1W)
+                let dstS4W = max(1, targetW - s5W - (dstS3Start + s3W))
 
-                for y in my0...min(h - 1, my1) {
-                    let lp = (y * w + max(minX, mx0 - 2)) * 4
-                    let rp = (y * w + min(w - 1, mx1 + 2)) * 4
-                    let lr = Double(rgba[lp]), lg = Double(rgba[lp + 1]), lb = Double(rgba[lp + 2]), la = Double(rgba[lp + 3])
-                    let rr = Double(rgba[rp]), rg = Double(rgba[rp + 1]), rb = Double(rgba[rp + 2]), ra = Double(rgba[rp + 3])
-                    let span = Double(max(1, mx1 - mx0))
-                    for x in mx0...min(w - 1, mx1) {
-                        let t = Double(x - mx0) / span
-                        let dp = (y * w + x) * 4
-                        rgba[dp] = UInt8((lr * (1.0 - t) + rr * t).rounded())
-                        rgba[dp + 1] = UInt8((lg * (1.0 - t) + rg * t).rounded())
-                        rgba[dp + 2] = UInt8((lb * (1.0 - t) + rb * t).rounded())
-                        rgba[dp + 3] = UInt8(max(la, ra).rounded())
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1.0
+                format.opaque = false
+                let renderer = UIGraphicsImageRenderer(size: CGSize(width: targetW, height: bh), format: format)
+                let wideResumeImg = renderer.image { _ in
+                    // Slice 1: Left glowing octagonal bracket (1:1 unstretched)
+                    if let c1 = tightCG.cropping(to: CGRect(x: 0, y: 0, width: s1W, height: bh)) {
+                        UIImage(cgImage: c1).draw(in: CGRect(x: 0, y: 0, width: s1W, height: bh))
+                    }
+                    // Slice 2: Left green plasma interior
+                    if let c2 = tightCG.cropping(to: CGRect(x: s1W, y: 0, width: s2W, height: bh)) {
+                        UIImage(cgImage: c2).draw(in: CGRect(x: s1W, y: 0, width: dstS2W, height: bh))
+                    }
+                    // Slice 3: Baked dark play triangle (1:1 unstretched, right edge at ~42.2%)
+                    if let c3 = tightCG.cropping(to: CGRect(x: s3Start, y: 0, width: s3W, height: bh)) {
+                        UIImage(cgImage: c3).draw(in: CGRect(x: dstS3Start, y: 0, width: s3W, height: bh))
+                    }
+                    // Slice 4: Right green plasma interior
+                    if let c4 = tightCG.cropping(to: CGRect(x: s3End, y: 0, width: s4W, height: bh)) {
+                        UIImage(cgImage: c4).draw(in: CGRect(x: dstS3Start + s3W, y: 0, width: dstS4W, height: bh))
+                    }
+                    // Slice 5: Right glowing octagonal bracket (1:1 unstretched)
+                    if let c5 = tightCG.cropping(to: CGRect(x: bw - s5W, y: 0, width: s5W, height: bh)) {
+                        UIImage(cgImage: c5).draw(in: CGRect(x: targetW - s5W, y: 0, width: s5W, height: bh))
                     }
                 }
-                if let cleanFullCG = ctx.makeImage(),
-                   let cleanTightCG = cleanFullCG.cropping(to: CGRect(x: minX, y: minY, width: bw, height: bh)) {
-                    outImages["SETTING_MODAL_FRAME_CLEAN"] = UIImage(cgImage: cleanTightCG)
+                outImages[key] = wideResumeImg
+                continue
+            }
+
+            outImages[key] = UIImage(cgImage: tightCG)
+
+            // Also generate SETTING_MODAL_FRAME_CLEAN with top medallion pause bars smoothed out (exact Web bounds)
+            if key == "SETTING_MODAL_FRAME" && bw > 40 && bh > 40 {
+                let mx0 = minX + max(2, Int((Double(bw) * 0.402).rounded()))
+                let mx1 = minX + min(bw - 4, Int((Double(bw) * 0.508).rounded()))
+                let my0 = minY + max(2, Int((Double(bh) * 0.018).rounded()))
+                let my1 = minY + min(bh - 2, Int((Double(bh) * 0.132).rounded()))
+                let safeMx1 = min(w - 1, mx1)
+                let safeMy1 = min(h - 1, my1)
+
+                if safeMx1 > mx0 && safeMy1 > my0 {
+                    for y in my0...safeMy1 {
+                        let lp = (y * w + max(minX, mx0 - 1)) * 4
+                        let rp = (y * w + min(w - 1, safeMx1 + 1)) * 4
+                        let lr = Double(rgba[lp]), lg = Double(rgba[lp + 1]), lb = Double(rgba[lp + 2]), la = Double(rgba[lp + 3])
+                        let rr = Double(rgba[rp]), rg = Double(rgba[rp + 1]), rb = Double(rgba[rp + 2]), ra = Double(rgba[rp + 3])
+                        let span = Double(max(1, safeMx1 - mx0))
+                        for x in mx0...safeMx1 {
+                            let t = Double(x - mx0) / span
+                            let dp = (y * w + x) * 4
+                            rgba[dp] = UInt8((lr * (1.0 - t) + rr * t).rounded())
+                            rgba[dp + 1] = UInt8((lg * (1.0 - t) + rg * t).rounded())
+                            rgba[dp + 2] = UInt8((lb * (1.0 - t) + rb * t).rounded())
+                            rgba[dp + 3] = UInt8((la * (1.0 - t) + ra * t).rounded())
+                        }
+                    }
+                    if let cleanFullCG = ctx.makeImage(),
+                       let cleanTightCG = cleanFullCG.cropping(to: CGRect(x: minX, y: minY, width: bw, height: bh)) {
+                        outImages["SETTING_MODAL_FRAME_CLEAN"] = UIImage(cgImage: cleanTightCG)
+                    }
                 }
             }
         }
