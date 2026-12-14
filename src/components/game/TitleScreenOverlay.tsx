@@ -124,7 +124,7 @@ export const TitleScreenOverlay: React.FC<TitleScreenOverlayProps> = ({
               dataTestId="start-game-btn"
               onClick={() => startNewRun(false)}
               className="w-[154px] sm:w-[162px] md:w-[176px]"
-              labelClassName="text-[10.5px] sm:text-[11px] md:text-[12px]"
+              labelClassName="text-[12.5px] sm:text-[13.5px] md:text-[14.5px] tracking-wide"
             >
               {t('btn_start')}
             </UiBannerButton>

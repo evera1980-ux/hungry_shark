@@ -92,7 +92,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
   zh: {
     game_title: 'Deepsea:evolution',
     game_subtitle: '深海基因掠食者 · 模块化骨骼进化',
-    btn_start: '开始捕食',
+    btn_start: '开始',
     btn_trial_mecha: '看广告开局试用：满级赛博机械鲨',
     btn_supply_drop: '空投基因宝箱',
     btn_boost: '冲刺',
@@ -939,7 +939,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
   en: {
     game_title: 'Deepsea:evolution',
     game_subtitle: 'Deep-Sea Apex Predator · Modular Skeletal Evolution',
-    btn_start: 'Start Hunting',
+    btn_start: 'START',
     btn_trial_mecha: 'Trial Max Mecha Shark (Watch Ad)',
     btn_supply_drop: 'Ad: Gene Supply Drop',
     btn_boost: 'Boost',

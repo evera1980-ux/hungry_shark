@@ -241,10 +241,11 @@ export const UiBannerButton: React.FC<UiBannerButtonProps> = ({
   const bannerKey = VARIANT_TO_BANNER_KEY[variant];
   const dataUrl = spriteSheetManager.getUiBannerDataUrl(bannerKey);
 
-  // Green button has both a left cyclone medallion (~31%) and a right play triangle (~12%)
-  // Blue & Gold buttons have a left medallion (~31%) and a rounded right cap (~7%)
+  // Green Start button has a left circular cyclone medallion (~34%) and a right play arrow (~18%);
+  // center its label cleanly in the open emerald bar [34%, 82%] between them.
+  // Blue & Gold buttons have a left medallion (~31%) and a rounded right cap (~7%).
   const textPaddingClass =
-    variant === 'green' ? 'pl-[29%] pr-[15%]' : 'pl-[31%] pr-[7%]';
+    variant === 'green' ? 'pl-[34%] pr-[18%]' : 'pl-[31%] pr-[7%]';
 
   return (
     <button

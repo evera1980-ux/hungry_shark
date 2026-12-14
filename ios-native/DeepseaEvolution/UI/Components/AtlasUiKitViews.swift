@@ -384,18 +384,13 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                HStack(spacing: 0) {
-                    Color.clear
-                        .frame(width: renderW * 0.085, height: renderH)
-
-                    leftContent()
-                        .frame(width: iconDiameter, height: iconDiameter)
-                        .clipShape(Circle())
-
+                if isGreen {
+                    // Green Start button has its cyclone medallion baked into the left circle (~33% of width);
+                    // center the label strictly in the right portion excluding the left circle [33%, 96%].
                     VStack(alignment: subtitle == nil ? .center : .leading, spacing: 1) {
                         AutoMarqueeBannerText(
                             text: title,
-                            fontSize: max(10.5, min(14.5, renderH * 0.25)),
+                            fontSize: max(12.0, min(16.0, renderH * 0.28)),
                             fontWeight: .black,
                             color: .white,
                             shadowRadius: 2,
@@ -411,12 +406,46 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                             )
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: subtitle == nil ? .center : .leading)
-                    .padding(.leading, renderW * 0.055)
-                    .padding(.trailing, isGreen ? renderW * 0.12 : renderW * 0.06)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: subtitle == nil ? .center : .leading)
+                    .padding(.leading, renderW * 0.34)
+                    .padding(.trailing, renderW * 0.18)
+                    .frame(width: renderW, height: renderH)
+                    .allowsHitTesting(false)
+                } else {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .frame(width: renderW * 0.085, height: renderH)
+
+                        leftContent()
+                            .frame(width: iconDiameter, height: iconDiameter)
+                            .clipShape(Circle())
+
+                        VStack(alignment: subtitle == nil ? .center : .leading, spacing: 1) {
+                            AutoMarqueeBannerText(
+                                text: title,
+                                fontSize: max(10.5, min(14.5, renderH * 0.25)),
+                                fontWeight: .black,
+                                color: .white,
+                                shadowRadius: 2,
+                                alignment: subtitle == nil ? .center : .leading
+                            )
+                            if let sub = subtitle {
+                                AutoMarqueeBannerText(
+                                    text: sub,
+                                    fontSize: max(7.5, min(10.0, renderH * 0.165)),
+                                    fontWeight: .heavy,
+                                    color: .white.opacity(0.92),
+                                    shadowRadius: 1.5
+                                )
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: subtitle == nil ? .center : .leading)
+                        .padding(.leading, renderW * 0.055)
+                        .padding(.trailing, renderW * 0.06)
+                    }
+                    .frame(width: renderW, height: renderH)
+                    .allowsHitTesting(false)
                 }
-                .frame(width: renderW, height: renderH)
-                .allowsHitTesting(false)
             }
             .frame(width: renderW, height: renderH)
             .contentShape(Rectangle())
