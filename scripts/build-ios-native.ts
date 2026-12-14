@@ -245,6 +245,7 @@ let package = Package(
             path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",
+                "LaunchScreen.storyboard",
                 "DeepseaEvolutionApp.swift",
                 "PrivacyInfo.xcprivacy",
                 "zh-Hans.lproj",
@@ -396,6 +397,7 @@ ${swiftBuildFiles}
     }
 		A100000A2B00000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000112B00000000000001 /* PrivacyInfo.xcprivacy */; };
 		A100000B2B00000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A20000122B00000000000001 /* InfoPlist.strings */; };
+		A100000C2B00000000000001 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A20000172B00000000000001 /* LaunchScreen.storyboard */; };
 ${testBuildFiles}
 ${assetBuildFiles}
 /* End PBXBuildFile section */
@@ -423,6 +425,7 @@ ${testFileRefs}
 		A20000142B00000000000001 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		A20000152B00000000000001 /* DeepseaEvolution.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeepseaEvolution.entitlements; sourceTree = "<group>"; };
 		A20000162B00000000000001 /* DeepseaEvolution.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Resources/DeepseaEvolution.storekit"; sourceTree = "<group>"; };
+		A20000172B00000000000001 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 ${assetFileRefs}
 /* End PBXFileReference section */
 
@@ -468,6 +471,7 @@ ${swiftGroupChildren}
 				A20000112B00000000000001 /* PrivacyInfo.xcprivacy */,
 				A20000152B00000000000001 /* DeepseaEvolution.entitlements */,
 				A20000162B00000000000001 /* DeepseaEvolution.storekit */,
+				A20000172B00000000000001 /* LaunchScreen.storyboard */,
 				A20000122B00000000000001 /* InfoPlist.strings */,
 				A20000082B00000000000001 /* Info.plist */,
 			);
@@ -596,6 +600,7 @@ ${assetGroupChildren}
 				A10000072B00000000000001 /* Assets in Resources */,
 				A100000A2B00000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				A100000B2B00000000000001 /* InfoPlist.strings in Resources */,
+				A100000C2B00000000000001 /* LaunchScreen.storyboard in Resources */,
 ${assetResourceEntries}
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1030,13 +1035,13 @@ function generateLaunchAssetsCatalog(appDir: string, srcAssetsDir: string): void
     }
   };
 
-  // UILaunchScreen renders UIImageName at its intrinsic point size with no auto-downscaling.
-  // Target 340x95pt so the entire Deepsea:Evolution logo + twin sharks stay strictly inside
-  // the screen safe area on all iPhones (even 375pt width) and iPads without edge clipping.
+  // LaunchScreen.storyboard pins LaunchLogo across the safe-area width with contentMode="scaleAspectFit".
+  // Keep full 1323x371 native pixels at @2x/@3x so edge-to-edge full-width rendering stays razor-sharp
+  // on every iPhone (SE to 16 Pro Max) and iPad without upscaling blur.
   const variants: Array<{ filename: string; scale: '1x' | '2x' | '3x'; w: number; h: number }> = [
-    { filename: 'loading_logo.png', scale: '1x', w: 340, h: 95 },
-    { filename: 'loading_logo@2x.png', scale: '2x', w: 680, h: 191 },
-    { filename: 'loading_logo@3x.png', scale: '3x', w: 1020, h: 286 },
+    { filename: 'loading_logo.png', scale: '1x', w: 662, h: 186 },
+    { filename: 'loading_logo@2x.png', scale: '2x', w: 1323, h: 371 },
+    { filename: 'loading_logo@3x.png', scale: '3x', w: 1323, h: 371 },
   ];
 
   let allResized = false;

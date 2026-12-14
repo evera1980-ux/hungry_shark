@@ -40,6 +40,7 @@
 		A10000082B00000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000102B00000000000001 /* Assets.xcassets */; };
 		A100000A2B00000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000112B00000000000001 /* PrivacyInfo.xcprivacy */; };
 		A100000B2B00000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A20000122B00000000000001 /* InfoPlist.strings */; };
+		A100000C2B00000000000001 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A20000172B00000000000001 /* LaunchScreen.storyboard */; };
 		T10000012B00000000000001 /* GameRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T20000012B00000000000001 /* GameRulesTests.swift */; };
 		B10000012B00000000000001 /* PREY-001@3x.webp in Resources */ = {isa = PBXBuildFile; fileRef = B20000012B00000000000001 /* PREY-001@3x.webp */; };
 		B10000022B00000000000001 /* PREY-002@3x.webp in Resources */ = {isa = PBXBuildFile; fileRef = B20000022B00000000000001 /* PREY-002@3x.webp */; };
@@ -431,6 +432,7 @@
 		A20000142B00000000000001 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		A20000152B00000000000001 /* DeepseaEvolution.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeepseaEvolution.entitlements; sourceTree = "<group>"; };
 		A20000162B00000000000001 /* DeepseaEvolution.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Resources/DeepseaEvolution.storekit"; sourceTree = "<group>"; };
+		A20000172B00000000000001 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		B20000012B00000000000001 /* PREY-001@3x.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = "PREY-001@3x.webp"; path = "DeepseaEvolution/Resources/Assets/PREY-001@3x.webp"; sourceTree = SOURCE_ROOT; };
 		B20000022B00000000000001 /* PREY-002@3x.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = "PREY-002@3x.webp"; path = "DeepseaEvolution/Resources/Assets/PREY-002@3x.webp"; sourceTree = SOURCE_ROOT; };
 		B20000032B00000000000001 /* PREY-003@3x.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = "PREY-003@3x.webp"; path = "DeepseaEvolution/Resources/Assets/PREY-003@3x.webp"; sourceTree = SOURCE_ROOT; };
@@ -835,6 +837,7 @@
 				A20000112B00000000000001 /* PrivacyInfo.xcprivacy */,
 				A20000152B00000000000001 /* DeepseaEvolution.entitlements */,
 				A20000162B00000000000001 /* DeepseaEvolution.storekit */,
+				A20000172B00000000000001 /* LaunchScreen.storyboard */,
 				A20000122B00000000000001 /* InfoPlist.strings */,
 				A20000082B00000000000001 /* Info.plist */,
 			);
@@ -1285,6 +1288,7 @@
 				A10000072B00000000000001 /* Assets in Resources */,
 				A100000A2B00000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				A100000B2B00000000000001 /* InfoPlist.strings in Resources */,
+				A100000C2B00000000000001 /* LaunchScreen.storyboard in Resources */,
 				B10000012B00000000000001 /* PREY-001@3x.webp in Resources */,
 				B10000022B00000000000001 /* PREY-002@3x.webp in Resources */,
 				B10000032B00000000000001 /* PREY-003@3x.webp in Resources */,

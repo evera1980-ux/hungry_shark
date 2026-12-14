@@ -16,6 +16,8 @@ public struct StartupLoadingView: View {
         GeometryReader { geo in
             let fullW: CGFloat = max(geo.size.width, UIScreen.main.bounds.width)
             let fullH: CGFloat = max(geo.size.height, UIScreen.main.bounds.height)
+            let horizInset: CGFloat = max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing)
+            let safeW: CGFloat = max(240.0, fullW - horizInset * 2.0)
             let barW: CGFloat = min(460.0, fullW * 0.62)
             let barH: CGFloat = 12.0
             let progress: Double = max(0.0, min(1.0, atlasManager.loadingProgress))
@@ -25,6 +27,7 @@ public struct StartupLoadingView: View {
                 loadingStageContent(
                     fullW: fullW,
                     fullH: fullH,
+                    safeW: safeW,
                     barW: barW,
                     barH: barH,
                     progress: progress,
@@ -39,6 +42,7 @@ public struct StartupLoadingView: View {
     private func loadingStageContent(
         fullW: CGFloat,
         fullH: CGFloat,
+        safeW: CGFloat,
         barW: CGFloat,
         barH: CGFloat,
         progress: Double,
@@ -69,8 +73,8 @@ public struct StartupLoadingView: View {
 
             // 4. Foreground Content: Breathing Brand Logo + Swimming Mascot Shark + Progress Bar
             VStack(spacing: 0) {
-                Spacer(minLength: fullH * 0.08)
-                brandLogoSection(fullW: fullW, fullH: fullH, t: t)
+                Spacer(minLength: fullH * 0.05)
+                brandLogoSection(safeW: safeW, fullH: fullH, t: t)
                 Spacer()
                 mascotAndProgressSection(barW: barW, barH: barH, fullH: fullH, progress: progress, t: t)
             }
@@ -178,13 +182,13 @@ public struct StartupLoadingView: View {
     }
 
     @ViewBuilder
-    private func brandLogoSection(fullW: CGFloat, fullH: CGFloat, t: Double) -> some View {
-        let breatheScale: CGFloat = CGFloat(1.0 + 0.028 * sin(t * 2.3))
-        let floatOffsetY: CGFloat = CGFloat(sin(t * 1.7) * 4.5)
+    private func brandLogoSection(safeW: CGFloat, fullH: CGFloat, t: Double) -> some View {
+        let breatheScale: CGFloat = CGFloat(1.0 + 0.015 * sin(t * 2.3))
+        let floatOffsetY: CGFloat = CGFloat(sin(t * 1.7) * 4.0)
         let glowAlpha: Double = 0.42 + 0.18 * sin(t * 2.3)
         let titleAspect: CGFloat = 1323.0 / 371.0
-        let maxWByHeight: CGFloat = (fullH * 0.34) * titleAspect
-        let logoW: CGFloat = min(680.0, min(fullW * 0.70, maxWByHeight))
+        let maxWByHeight: CGFloat = (fullH * 0.52) * titleAspect
+        let logoW: CGFloat = min(safeW - 16.0, maxWByHeight)
         let logoH: CGFloat = logoW / titleAspect
 
         if let logoImg = atlasManager.loadingLogoImage() {

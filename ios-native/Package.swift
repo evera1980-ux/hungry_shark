@@ -21,6 +21,7 @@ let package = Package(
             path: "DeepseaEvolution",
             exclude: [
                 "Info.plist",
+                "LaunchScreen.storyboard",
                 "DeepseaEvolutionApp.swift",
                 "PrivacyInfo.xcprivacy",
                 "zh-Hans.lproj",
