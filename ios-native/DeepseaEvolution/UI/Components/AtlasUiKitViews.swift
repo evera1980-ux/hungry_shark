@@ -108,7 +108,106 @@ private struct BannerPressButtonStyle: ButtonStyle {
     }
 }
 
-/// Clipped single-line text that preserves 100% full font size and zero ellipsis truncation,
+/// Unified zero-ellipsis horizontal ping-pong marquee modifier for iOS SwiftUI.
+/// - Preserves 100% full font size (never shrinks text or truncates with `...`).
+/// - Non-greedy sizing: hugs natural text width when it fits (safe inside centered `HStack { Icon; Text }`),
+///   and constrains to available width + smoothly ping-pong scrolls when wider than the container.
+/// - Masks strictly horizontally (`padding(.vertical, -20)`) so vertical neon glows & shadows are never clipped.
+public struct AutoMarqueeModifier: ViewModifier {
+    public var alignment: Alignment
+
+    @State private var containerWidth: CGFloat = 0
+    @State private var textWidth: CGFloat = 0
+    @State private var offsetX: CGFloat = 0
+
+    private var overflow: CGFloat {
+        guard containerWidth > 1, textWidth > 1 else { return 0 }
+        let diff = ceil(textWidth - containerWidth)
+        return diff > 1.5 ? diff : 0
+    }
+
+    private var isOverflowing: Bool {
+        overflow > 0
+    }
+
+    private var marqueeTaskId: Int {
+        Int(overflow.rounded())
+    }
+
+    public func body(content: Content) -> some View {
+        content
+            .lineLimit(1)
+            .opacity(0)
+            .background(
+                GeometryReader { containerGeo in
+                    Color.clear
+                        .onAppear {
+                            let w = containerGeo.size.width
+                            if abs(containerWidth - w) > 0.5 { containerWidth = w }
+                        }
+                        .onChange(of: containerGeo.size.width) { newW in
+                            if abs(containerWidth - newW) > 0.5 { containerWidth = newW }
+                        }
+                }
+            )
+            .overlay(alignment: isOverflowing ? .leading : alignment) {
+                content
+                    .fixedSize(horizontal: true, vertical: false)
+                    .background(
+                        GeometryReader { textGeo in
+                            Color.clear
+                                .onAppear {
+                                    let w = textGeo.size.width
+                                    if abs(textWidth - w) > 0.5 { textWidth = w }
+                                }
+                                .onChange(of: textGeo.size.width) { newW in
+                                    if abs(textWidth - newW) > 0.5 { textWidth = wOrZero(newW) }
+                                }
+                        }
+                    )
+                    .offset(x: isOverflowing ? offsetX : 0)
+            }
+            .mask(Rectangle().padding(.vertical, -20))
+            .task(id: marqueeTaskId) {
+                await MainActor.run { offsetX = 0 }
+                let dist = overflow
+                guard dist > 1.5 else { return }
+                let travelSec = max(1.25, min(3.8, Double(dist) / 36.0))
+                let dwellNs: UInt64 = 750_000_000
+                let travelNs = UInt64(travelSec * 1_000_000_000)
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: dwellNs)
+                    if Task.isCancelled { break }
+                    await MainActor.run {
+                        withAnimation(.easeInOut(duration: travelSec)) {
+                            offsetX = -dist
+                        }
+                    }
+                    try? await Task.sleep(nanoseconds: travelNs + dwellNs)
+                    if Task.isCancelled { break }
+                    await MainActor.run {
+                        withAnimation(.easeInOut(duration: travelSec)) {
+                            offsetX = 0
+                        }
+                    }
+                    try? await Task.sleep(nanoseconds: travelNs)
+                }
+            }
+    }
+
+    private func wOrZero(_ value: CGFloat) -> CGFloat {
+        value.isFinite ? max(0, value) : 0
+    }
+}
+
+public extension View {
+    /// Replaces `.lineLimit(1)` ellipsis truncation with smooth left-right ping-pong horizontal scrolling.
+    func autoMarquee(alignment: Alignment = .center) -> some View {
+        modifier(AutoMarqueeModifier(alignment: alignment))
+    }
+}
+
+/// Full-width single-line banner text that preserves 100% full font size and zero ellipsis truncation,
 /// staying stationary when it fits and smoothly ping-pong scrolling horizontally when wider than the container.
 public struct AutoMarqueeBannerText: View {
     public let text: String
@@ -120,7 +219,7 @@ public struct AutoMarqueeBannerText: View {
 
     @State private var textWidth: CGFloat = 0
     @State private var containerWidth: CGFloat = 0
-    @State private var atEnd: Bool = false
+    @State private var offsetX: CGFloat = 0
 
     public init(
         text: String,
@@ -139,15 +238,21 @@ public struct AutoMarqueeBannerText: View {
     }
 
     private var overflowDistance: CGFloat {
-        max(0, ceil(textWidth - containerWidth))
+        guard containerWidth > 1, textWidth > 1 else { return 0 }
+        let diff = ceil(textWidth - containerWidth)
+        return diff > 1.5 ? diff : 0
+    }
+
+    private var marqueeTaskKey: String {
+        "\(text)|\(Int(overflowDistance.rounded()))"
     }
 
     public var body: some View {
         let lineH = ceil(fontSize * 1.24)
+        let isOverflowing = overflowDistance > 0
         GeometryReader { geo in
             let availW = max(1, geo.size.width)
-            let shift = overflowDistance > 1 ? (atEnd ? -overflowDistance : 0) : 0
-            ZStack(alignment: overflowDistance > 1 ? .leading : alignment) {
+            ZStack(alignment: isOverflowing ? .leading : alignment) {
                 Text(text)
                     .font(.system(size: fontSize, weight: fontWeight))
                     .foregroundColor(color)
@@ -157,48 +262,52 @@ public struct AutoMarqueeBannerText: View {
                         GeometryReader { textGeo in
                             Color.clear
                                 .onAppear {
-                                    textWidth = textGeo.size.width
-                                    containerWidth = availW
-                                    restartMarqueeIfNeeded()
+                                    let w = textGeo.size.width
+                                    if abs(textWidth - w) > 0.5 { textWidth = w }
+                                    if abs(containerWidth - availW) > 0.5 { containerWidth = availW }
                                 }
                                 .onChange(of: textGeo.size.width) { newW in
-                                    textWidth = newW
-                                    containerWidth = availW
-                                    restartMarqueeIfNeeded()
+                                    if abs(textWidth - newW) > 0.5 { textWidth = newW }
+                                    if abs(containerWidth - availW) > 0.5 { containerWidth = availW }
                                 }
                         }
                     )
-                    .offset(x: shift)
+                    .offset(x: isOverflowing ? offsetX : 0)
             }
-            .frame(width: availW, height: lineH, alignment: overflowDistance > 1 ? .leading : alignment)
-            .clipped()
+            .frame(width: availW, height: lineH, alignment: isOverflowing ? .leading : alignment)
+            .mask(Rectangle().padding(.vertical, -16))
             .onAppear {
-                containerWidth = availW
-                restartMarqueeIfNeeded()
+                if abs(containerWidth - availW) > 0.5 { containerWidth = availW }
             }
             .onChange(of: availW) { newAvailW in
-                containerWidth = newAvailW
-                restartMarqueeIfNeeded()
-            }
-            .onChange(of: text) { _ in
-                atEnd = false
-                restartMarqueeIfNeeded()
+                if abs(containerWidth - newAvailW) > 0.5 { containerWidth = newAvailW }
             }
         }
         .frame(height: lineH)
-        .clipped()
-    }
-
-    private func restartMarqueeIfNeeded() {
-        let diff = max(0, ceil(textWidth - containerWidth))
-        guard diff > 1 else {
-            atEnd = false
-            return
-        }
-        let duration = max(1.8, min(4.2, 1.2 + Double(diff) * 0.035))
-        atEnd = false
-        withAnimation(.easeInOut(duration: duration).delay(0.6).repeatForever(autoreverses: true)) {
-            atEnd = true
+        .task(id: marqueeTaskKey) {
+            await MainActor.run { offsetX = 0 }
+            let dist = overflowDistance
+            guard dist > 1.5 else { return }
+            let travelSec = max(1.25, min(3.8, Double(dist) / 36.0))
+            let dwellNs: UInt64 = 750_000_000
+            let travelNs = UInt64(travelSec * 1_000_000_000)
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: dwellNs)
+                if Task.isCancelled { break }
+                await MainActor.run {
+                    withAnimation(.easeInOut(duration: travelSec)) {
+                        offsetX = -dist
+                    }
+                }
+                try? await Task.sleep(nanoseconds: travelNs + dwellNs)
+                if Task.isCancelled { break }
+                await MainActor.run {
+                    withAnimation(.easeInOut(duration: travelSec)) {
+                        offsetX = 0
+                    }
+                }
+                try? await Task.sleep(nanoseconds: travelNs)
+            }
         }
     }
 }
@@ -305,7 +414,6 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                     .frame(maxWidth: .infinity, alignment: subtitle == nil ? .center : .leading)
                     .padding(.leading, renderW * 0.055)
                     .padding(.trailing, isGreen ? renderW * 0.12 : renderW * 0.06)
-                    .clipped()
                 }
                 .frame(width: renderW, height: renderH)
                 .allowsHitTesting(false)
@@ -317,13 +425,13 @@ public struct UiBannerButtonView<LeftContent: View>: View {
                     HStack(spacing: 4) {
                         HStack(spacing: 1.5) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 9.5)
-                            Text("\(c)")
+                            Text(GameRules.formatMetricNumber(c))
                         }
                         Text("·")
                             .foregroundColor(.gray)
                         HStack(spacing: 1.5) {
                             UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 9.5)
-                            Text("\(g)")
+                            Text(GameRules.formatMetricNumber(g))
                                 .foregroundColor(Color(red: 110/255, green: 231/255, blue: 183/255))
                         }
                     }
@@ -507,13 +615,11 @@ public struct UiAvatarDataBarView: View {
                                     : (hpPct < 0.28 ? vm.t("hud_hp_low_short") : "HP")
                             )
                             .font(.system(size: 7.5, weight: .black))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .autoMarquee(alignment: .leading)
                             Spacer(minLength: 2)
-                            Text("\(Int(telemetry.hp))/\(Int(telemetry.maxHp))")
+                            Text("\(GameRules.formatMetricNumber(Int(telemetry.hp)))/\(GameRules.formatMetricNumber(Int(telemetry.maxHp)))")
                                 .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
+                                .autoMarquee(alignment: .trailing)
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, 5)
@@ -537,13 +643,12 @@ public struct UiAvatarDataBarView: View {
                             Text("⚡ \(vm.t("hud_mobile_boost"))")
                                 .font(.system(size: 6.5, weight: .black))
                                 .foregroundColor(.cyan)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
+                                .autoMarquee(alignment: .leading)
                             Spacer(minLength: 2)
                             Text("\(Int(energyPct * 100))%")
                                 .font(.system(size: 6.5, weight: .black, design: .monospaced))
                                 .foregroundColor(.white)
-                                .lineLimit(1)
+                                .autoMarquee(alignment: .trailing)
                         }
                         .padding(.horizontal, 5)
                         .frame(width: barW)
@@ -660,8 +765,7 @@ public struct UiSettingButtonView: View {
                             .tracking(0.5)
                             .foregroundColor(Color(red: 3/255, green: 34/255, blue: 21/255))
                             .shadow(color: Color(red: 167/255, green: 243/255, blue: 208/255).opacity(0.88), radius: 1.5, x: 0, y: 1)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .autoMarquee(alignment: .leading)
                         Spacer(minLength: 0)
                     }
                     .padding(.leading, renderW * 0.434)
@@ -675,8 +779,7 @@ public struct UiSettingButtonView: View {
                         .tracking(0.3)
                         .foregroundColor(Color(red: 4/255, green: 27/255, blue: 41/255))
                         .shadow(color: Color(red: 186/255, green: 230/255, blue: 253/255).opacity(0.85), radius: 1, x: 0, y: 1)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
+                        .autoMarquee(alignment: .center)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.leading, renderW * 0.36)
                         .padding(.trailing, renderW * 0.06)
@@ -716,31 +819,28 @@ public struct UiSettingButtonView: View {
                                 )
                                 .shadow(color: Color.black.opacity(0.95), radius: 1.5, x: 0, y: 1)
                                 .shadow(color: Color.black.opacity(0.85), radius: 0.6, x: 0, y: 0)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.68)
+                                .autoMarquee(alignment: .center)
 
                             if let c = sublabelCoins, let g = sublabelGenes {
                                 HStack(spacing: 4) {
                                     HStack(spacing: 1) {
                                         UiAtlasIconView(iconKey: "UI_ICON_COIN", size: max(8.5, renderH * 0.20))
-                                        Text("+\(c)")
+                                        Text("+\(GameRules.formatMetricNumber(c))")
                                             .foregroundColor(Color(hex: "FDE047"))
                                     }
                                     HStack(spacing: 1) {
                                         UiAtlasIconView(iconKey: "UI_ICON_GENE", size: max(8.5, renderH * 0.20))
-                                        Text("+\(g)")
+                                        Text("+\(GameRules.formatMetricNumber(g))")
                                             .foregroundColor(Color(hex: "5BF0D5"))
                                     }
                                 }
                                 .font(.system(size: max(7.5, renderH * 0.17), weight: .bold, design: .monospaced))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                .autoMarquee(alignment: .center)
                             } else if let sub = sublabel {
                                 Text(sub)
                                     .font(.system(size: max(7.5, renderH * 0.17), weight: .bold))
                                     .foregroundColor(Color.cyan.opacity(0.92))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
+                                    .autoMarquee(alignment: .center)
                             }
                         }
                     }
@@ -895,15 +995,13 @@ public struct UiSettingPauseSharkCardView<ActionButton: View>: View {
                             .shadow(color: Color(red: 217/255, green: 70/255, blue: 239/255).opacity(0.92), radius: 5, x: 0, y: 0)
                             .shadow(color: Color(red: 168/255, green: 85/255, blue: 247/255).opacity(0.68), radius: 9, x: 0, y: 0)
                             .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1.5)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .autoMarquee(alignment: .leading)
 
                         Text(subtitle)
                             .font(.system(size: frameWidth * 0.0195, weight: .bold))
                             .foregroundColor(Color(red: 226/255, green: 232/255, blue: 240/255))
                             .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .autoMarquee(alignment: .leading)
                     }
                     .frame(width: width * 0.534, height: height * 0.80, alignment: .leading)
                     .position(x: width * 0.499, y: height * 0.50)
@@ -1046,8 +1144,7 @@ public struct UiSettingModalFrameView<Content: View>: View {
                         .foregroundColor(Color(red: 236/255, green: 254/255, blue: 255/255))
                         .shadow(color: Color(red: 56/255, green: 189/255, blue: 248/255).opacity(0.85), radius: 6, x: 0, y: 0)
                         .shadow(color: Color(red: 2/255, green: 6/255, blue: 23/255).opacity(0.95), radius: 2, x: 0, y: 1.5)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .autoMarquee(alignment: .center)
                 }
                 .frame(width: frameWidth * 0.48, height: frameHeight * 0.114)
                 .position(x: frameWidth * 0.50, y: frameHeight * 0.079)
@@ -1071,14 +1168,18 @@ public struct UiSettingModalFrameView<Content: View>: View {
                             .font(.system(size: max(13, frameHeight * 0.048), weight: .black))
                             .foregroundColor(.white)
                             .shadow(color: .black, radius: 3, x: 0, y: 1)
+                            .autoMarquee(alignment: .center)
                     }
                     if let sub = subtitle {
                         Text(sub)
                             .font(.system(size: max(8.5, frameHeight * 0.028), weight: .bold))
                             .foregroundColor(.cyan.opacity(0.88))
+                            .autoMarquee(alignment: .center)
                     }
                 }
-                .position(x: frameWidth * 0.50, y: frameHeight * 0.082)
+                .frame(width: frameWidth * 0.48, height: frameHeight * 0.114)
+                .position(x: frameWidth * 0.50, y: frameHeight * 0.080)
+                .allowsHitTesting(false)
             }
 
             // Optional Top-Right Close Hotspot (only when onClose is provided)

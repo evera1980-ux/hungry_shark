@@ -628,7 +628,7 @@ public struct ContentView: View {
         Text(text)
             .font(.system(size: 6.5, weight: .black))
             .foregroundColor(color)
-            .lineLimit(1)
+            .autoMarquee(alignment: .center)
             .padding(.horizontal, 3.5)
             .padding(.vertical, 0.6)
             .background(
@@ -648,8 +648,7 @@ public struct ContentView: View {
                 Text(vm.t("onboard_step1_title"))
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.cyan)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .leading)
                 Text("(\(vm.onboardingEatCount)/3)")
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.yellow)
@@ -659,8 +658,7 @@ public struct ContentView: View {
                 Text(vm.t("onboard_step2_title"))
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.yellow)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .leading)
                 OnboardingBoostProgressLabel(telemetry: vm.telemetry)
             } else if vm.onboardingStep == .HANDS_ON_UPGRADE {
                 Text("💪")
@@ -668,16 +666,14 @@ public struct ContentView: View {
                 Text(vm.t("onboard_step3_title"))
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.mint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .leading)
             } else if vm.onboardingStep == .CELEBRATE {
                 Text("🎉")
                     .font(.system(size: 11))
                 Text(vm.t("onboard_done_title"))
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.yellow)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .leading)
             }
 
             if vm.onboardingStep != .CELEBRATE {
@@ -721,7 +717,7 @@ private struct HudTopTelemetryPillView: View {
             } label: {
                 HStack(spacing: 3) {
                     Text("💎").font(.system(size: isCompact ? 11 : 13))
-                    Text("\(vm.save.bankedDiamonds)")
+                    Text(GameRules.formatMetricNumber(vm.save.bankedDiamonds))
                         .foregroundColor(Color(red: 103/255, green: 232/255, blue: 249/255))
                 }
             }
@@ -729,13 +725,13 @@ private struct HudTopTelemetryPillView: View {
             Text("·").foregroundColor(.gray.opacity(0.6))
             HStack(spacing: 3) {
                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)
-                Text("\(telemetry.bankedGenes)")
+                Text(GameRules.formatMetricNumber(telemetry.bankedGenes))
                     .foregroundColor(Color(red: 110/255, green: 231/255, blue: 183/255))
             }
             Text("·").foregroundColor(.gray.opacity(0.6))
             HStack(spacing: 3) {
                 UiAtlasIconView(iconKey: "UI_ICON_COIN", size: iconSz)
-                Text("\(telemetry.bankedCoins)")
+                Text(GameRules.formatMetricNumber(telemetry.bankedCoins))
                     .foregroundColor(Color(red: 253/255, green: 224/255, blue: 71/255))
             }
             Text("·").foregroundColor(.gray.opacity(0.6))

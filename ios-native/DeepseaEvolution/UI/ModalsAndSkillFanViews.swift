@@ -113,15 +113,14 @@ public struct FixedEvolutionHudButton: View {
                         Text(vm.t("shark_name_\(target.id)"))
                             .font(.system(size: 7.5, weight: .black))
                             .foregroundColor(Color(red: 167/255, green: 243/255, blue: 208/255))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .autoMarquee(alignment: .center)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 0.6)
                             .background(Capsule().fill(Color.black.opacity(0.9)))
                     } else if let target = targetForm {
                         HStack(spacing: 1.5) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 8.5)
-                            Text("\(target.unlockCoins)")
+                            Text(GameRules.formatMetricNumber(target.unlockCoins))
                                 .font(.system(size: 7.5, weight: .black, design: .monospaced))
                                 .foregroundColor(.gray)
                         }
@@ -330,13 +329,13 @@ extension ContentView {
                         if let c = coinCost {
                             HStack(spacing: 1) {
                                 UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 8.5)
-                                Text("\(costPrefix)\(c)")
+                                Text("\(costPrefix)\(GameRules.formatMetricNumber(c))")
                             }
                         }
                         if let g = geneCost {
                             HStack(spacing: 1) {
                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 8.5)
-                                Text("\(costPrefix)\(g)")
+                                Text("\(costPrefix)\(GameRules.formatMetricNumber(g))")
                             }
                         }
                     }
@@ -525,11 +524,11 @@ extension ContentView {
             Text(label)
                 .font(.system(size: 8, weight: .bold))
                 .foregroundColor(.gray)
-                .lineLimit(1)
+                .autoMarquee(alignment: .center)
             Text(val)
                 .font(.system(size: 11, weight: .black, design: .monospaced))
                 .foregroundColor(color)
-                .lineLimit(1)
+                .autoMarquee(alignment: .center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
@@ -557,7 +556,7 @@ extension ContentView {
 
             UiSettingModalFrameView(
                 title: vm.t("gameover_title"),
-                subtitle: vm.t("gameover_sub"),
+                subtitle: nil,
                 hideMedallion: true,
                 frameWidth: modalW,
                 frameHeight: modalH,
@@ -572,7 +571,7 @@ extension ContentView {
                                     Text("\(vm.t("shark_name_\(form.id)")) · Lv.\(vm.inRunLevel)")
                                         .font(.system(size: 12.5, weight: .black))
                                         .foregroundColor(.white)
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .leading)
                                     if let ms = vm.lastMasterySettlement, ms.isNewRecord {
                                         Text(vm.t("settlement_new_record"))
                                             .font(.system(size: 8.5, weight: .black))
@@ -586,11 +585,11 @@ extension ContentView {
                                     HStack(spacing: 5) {
                                         HStack(spacing: 2) {
                                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                                            Text("+\(vm.runCoinsEarned)")
+                                            Text("+\(GameRules.formatMetricNumber(vm.runCoinsEarned))")
                                         }
                                         HStack(spacing: 2) {
                                             UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                                            Text("+\(vm.runGenesEarned)")
+                                            Text("+\(GameRules.formatMetricNumber(vm.runGenesEarned))")
                                                 .foregroundColor(.mint)
                                         }
                                         Text("· \(vm.t("title_trial_level_badge", ["bite": "\(vm.biteTier)", "lv": "\(vm.inRunLevel)"]))")
@@ -598,16 +597,16 @@ extension ContentView {
                                     }
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundColor(.yellow)
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .leading)
                                 } else {
                                     HStack(spacing: 5) {
                                         HStack(spacing: 2) {
                                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                                            Text("+\(vm.runCoinsEarned)")
+                                            Text("+\(GameRules.formatMetricNumber(vm.runCoinsEarned))")
                                         }
                                         HStack(spacing: 2) {
                                             UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                                            Text("+\(vm.runGenesEarned)")
+                                            Text("+\(GameRules.formatMetricNumber(vm.runGenesEarned))")
                                                 .foregroundColor(.mint)
                                         }
                                         Text("· 👑 \(vm.save.sharkMasteryTiers[form.id] ?? 0)/3")
@@ -615,24 +614,24 @@ extension ContentView {
                                     }
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundColor(.yellow)
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .leading)
                                     if let ms = vm.lastMasterySettlement, (ms.totalBonusCoins > 0 || ms.totalBonusGenes > 0) {
                                         HStack(spacing: 4) {
                                             Text("👑")
                                             HStack(spacing: 1.5) {
                                                 UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 9.5)
-                                                Text("+\(ms.totalBonusCoins)")
+                                                Text("+\(GameRules.formatMetricNumber(ms.totalBonusCoins))")
                                                     .foregroundColor(.yellow)
                                             }
                                             HStack(spacing: 1.5) {
                                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 9.5)
-                                                Text("+\(ms.totalBonusGenes)")
+                                                Text("+\(GameRules.formatMetricNumber(ms.totalBonusGenes))")
                                                     .foregroundColor(.mint)
                                             }
                                         }
                                         .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
                                         .foregroundColor(.mint)
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .leading)
                                     }
                                 }
                             }
@@ -668,10 +667,10 @@ extension ContentView {
 
                     // 2. 4-Column Stat Pills
                     HStack(spacing: 5) {
-                        pauseStatPill(label: vm.t("stat_final_score"), val: "\(vm.score)", color: .yellow)
-                        pauseStatPill(label: vm.t("stat_survival"), val: "\(vm.runSurvivalSec)s", color: .white)
-                        pauseStatPill(label: vm.t("stat_max_depth"), val: "\(vm.runMaxDepth)m", color: .cyan)
-                        pauseStatPill(label: vm.t("stat_peak_combo"), val: "\(vm.runPeakCombo)x", color: .orange)
+                        pauseStatPill(label: vm.t("stat_final_score"), val: GameRules.formatMetricNumber(vm.score), color: .yellow)
+                        pauseStatPill(label: vm.t("stat_survival"), val: "\(GameRules.formatMetricNumber(vm.runSurvivalSec))s", color: .white)
+                        pauseStatPill(label: vm.t("stat_max_depth"), val: "\(GameRules.formatMetricNumber(vm.runMaxDepth))m", color: .cyan)
+                        pauseStatPill(label: vm.t("stat_peak_combo"), val: "\(GameRules.formatMetricNumber(vm.runPeakCombo))x", color: .orange)
                     }
                     .frame(width: innerW)
 

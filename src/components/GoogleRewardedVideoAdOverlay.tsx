@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AdPlacement, GOOGLE_ADS_CONFIG } from '../game/adManager';
 import { Lang, translate } from '../game/i18n';
+import { AutoMarqueeSpan } from './UiAtlasIcon';
 
 interface GoogleRewardedVideoAdOverlayProps {
   placement: AdPlacement;
@@ -225,11 +226,15 @@ export const GoogleRewardedVideoAdOverlay: React.FC<
           <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-mono-num font-black text-[10px] tracking-wider uppercase shrink-0">
             Ad
           </span>
-          <span className="text-xs sm:text-sm font-semibold text-white/90 truncate">
-            {translate(adStatusKey, lang)}
+          <span className="min-w-0 overflow-hidden text-xs sm:text-sm font-semibold text-white/90">
+            <AutoMarqueeSpan align="start">
+              {translate(adStatusKey, lang)}
+            </AutoMarqueeSpan>
           </span>
-          <span className="hidden md:inline-block text-[11px] font-mono text-slate-400 truncate">
-            ({GOOGLE_ADS_CONFIG.admobRewardedAdUnitId} · {GOOGLE_ADS_CONFIG.h5ClientId})
+          <span className="hidden md:inline-flex min-w-0 overflow-hidden text-[11px] font-mono text-slate-400">
+            <AutoMarqueeSpan align="start">
+              ({GOOGLE_ADS_CONFIG.admobRewardedAdUnitId} · {GOOGLE_ADS_CONFIG.h5ClientId})
+            </AutoMarqueeSpan>
           </span>
         </div>
 

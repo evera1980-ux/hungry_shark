@@ -750,7 +750,7 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: sharkX,
                             y: sharkY - 44.0 * max(1.0, stats.worldScale),
-                            text: vm.t("float_nemesis_escaped", ["score": "\(escapeBonus)"]),
+                            text: vm.t("float_nemesis_escaped", ["score": GameRules.formatMetricNumber(escapeBonus)]),
                             color: UIColor(red: 56/255, green: 189/255, blue: 248/255, alpha: 1.0),
                             fontSize: 15
                         )
@@ -1290,15 +1290,15 @@ extension OceanGameScene {
         if p.isNemesis {
             devourLabel = vm.t("float_nemesis_counter_kill")
         } else if isArmorCrush {
-            devourLabel = vm.t("float_armor_crush_score", ["score": "\(settlement.scoreGain)"])
+            devourLabel = vm.t("float_armor_crush_score", ["score": GameRules.formatMetricNumber(settlement.scoreGain)])
         } else if p.mutation == .GOLDEN_SWARM {
-            devourLabel = vm.t("float_golden_devour_score", ["score": "\(settlement.scoreGain)"])
+            devourLabel = vm.t("float_golden_devour_score", ["score": GameRules.formatMetricNumber(settlement.scoreGain)])
         } else if p.mutation == .ABYSS_BEHEMOTH {
-            devourLabel = vm.t("float_behemoth_devour_score", ["score": "\(settlement.scoreGain)"])
+            devourLabel = vm.t("float_behemoth_devour_score", ["score": GameRules.formatMetricNumber(settlement.scoreGain)])
         } else if vm.comboCount >= 3 {
-            devourLabel = vm.t("float_combo_chomp_score", ["score": "\(settlement.scoreGain)", "combo": "\(vm.comboCount)"])
+            devourLabel = vm.t("float_combo_chomp_score", ["score": GameRules.formatMetricNumber(settlement.scoreGain), "combo": GameRules.formatMetricNumber(vm.comboCount)])
         } else {
-            devourLabel = "+\(settlement.scoreGain)"
+            devourLabel = "+\(GameRules.formatMetricNumber(settlement.scoreGain))"
         }
         let textColor: UIColor = isArmorCrush
             ? .cyan

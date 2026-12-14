@@ -84,8 +84,7 @@ public struct BoostMedallionView: View {
                 Text(vm.t("hud_mobile_boost"))
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .center)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(Capsule().fill(Color.black.opacity(0.78)))
@@ -130,7 +129,7 @@ public struct TelemetryDepthReadoutView: View {
     public var body: some View {
         HStack(spacing: 3) {
             UiAtlasIconView(iconKey: "UI_ICON_DEPTH", size: iconSize)
-            Text("\(telemetry.depthMeters)m")
+            Text("\(GameRules.formatMetricNumber(telemetry.depthMeters))m")
                 .foregroundColor(telemetry.depthMeters >= 1000 ? .pink : (telemetry.depthMeters >= 200 ? .purple : .cyan))
         }
     }
@@ -154,7 +153,7 @@ public struct HudRow2StatusOverlayView: View {
                     let comboText = vm.t(
                         "hud_combo",
                         [
-                            "count": "\(telemetry.comboCount)",
+                            "count": GameRules.formatMetricNumber(telemetry.comboCount),
                             "mult": String(format: "%.1f", heatBuff.scoreMultiplier)
                         ]
                     )
@@ -164,7 +163,7 @@ public struct HudRow2StatusOverlayView: View {
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(.white)
                         if heatBuff.heatLevel > 0 {
-                            Text("· \(vm.t(heatBuff.labelKey)) 🧲+\(Int(heatBuff.magnetRadiusBonus)) ⚡+\(Int(heatBuff.energyRegenBonus))/s")
+                            Text("· \(vm.t(heatBuff.labelKey)) 🧲+\(GameRules.formatMetricNumber(Int(heatBuff.magnetRadiusBonus))) ⚡+\(GameRules.formatMetricNumber(Int(heatBuff.energyRegenBonus)))/s")
                                 .font(.system(size: 9, weight: .heavy))
                                 .foregroundColor(.yellow)
                         }
@@ -208,16 +207,14 @@ public struct HudRow2StatusOverlayView: View {
 
             if let targetDepth = telemetry.deepDivePromptMeters {
                 VStack(spacing: 1) {
-                    Text("⬇️ \(vm.t("hud_deep_dive_cue", ["depth": "\(targetDepth)"]))")
+                    Text("⬇️ \(vm.t("hud_deep_dive_cue", ["depth": GameRules.formatMetricNumber(targetDepth)]))")
                         .font(.system(size: 10.5, weight: .black))
                         .foregroundColor(Color(red: 125/255, green: 211/255, blue: 252/255))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .autoMarquee(alignment: .center)
                     Text(vm.t("hud_deep_dive_sub"))
                         .font(.system(size: 8.5, weight: .bold))
                         .foregroundColor(Color.white.opacity(0.82))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .autoMarquee(alignment: .center)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)

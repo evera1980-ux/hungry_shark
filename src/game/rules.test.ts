@@ -54,6 +54,7 @@ import {
   computeSchoolFlockingVelocity,
   computeSmoothedPreyVisualOrientation,
   consumeGoldOverdriveActivation,
+  formatMetricNumber,
   getEffectivePreyTier,
   getEffectiveSchoolSpawnCount,
   getEffectiveSharkBiteTierAgainstPrey,
@@ -6545,6 +6546,32 @@ test('Diamond & Gene Shop (钻石与基因补给商城): recharge tiers with 2x 
     }
   }
 });
+
+test('formatMetricNumber formats integers and large values into Metric Notation (K/M/G/T) cleanly', () => {
+  assert.equal(formatMetricNumber(0), '0');
+  assert.equal(formatMetricNumber(-0), '0');
+  assert.equal(formatMetricNumber(42), '42');
+  assert.equal(formatMetricNumber(999), '999');
+  assert.equal(formatMetricNumber(999.6), '1K');
+  assert.equal(formatMetricNumber(1000), '1K');
+  assert.equal(formatMetricNumber(1200), '1.2K');
+  assert.equal(formatMetricNumber(18000), '18K');
+  assert.equal(formatMetricNumber(43200), '43.2K');
+  assert.equal(formatMetricNumber(999940), '999.9K');
+  assert.equal(formatMetricNumber(999950), '1M');
+  assert.equal(formatMetricNumber(1000000), '1M');
+  assert.equal(formatMetricNumber(1500000), '1.5M');
+  assert.equal(formatMetricNumber(18000000), '18M');
+  assert.equal(formatMetricNumber(999950000), '1G');
+  assert.equal(formatMetricNumber(1000000000), '1G');
+  assert.equal(formatMetricNumber(2400000000), '2.4G');
+  assert.equal(formatMetricNumber(1200000000000), '1.2T');
+  assert.equal(formatMetricNumber(-18000), '-18K');
+  assert.equal(formatMetricNumber(-43200), '-43.2K');
+  assert.equal(formatMetricNumber(Number.NaN), '0');
+  assert.equal(formatMetricNumber(Number.POSITIVE_INFINITY), '0');
+});
+
 
 
 

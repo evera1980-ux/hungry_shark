@@ -601,21 +601,21 @@ export const UiSettingSharkCard: React.FC<UiSettingSharkCardProps> = ({
         }}
       >
         <div
-          className="font-display font-extrabold text-[2.95cqw] text-[#faf5ff] truncate leading-tight"
+          className="font-display font-extrabold text-[2.95cqw] text-[#faf5ff] overflow-hidden leading-tight"
           style={{
             textShadow:
               '0 0 8px rgba(217, 70, 239, 0.92), 0 0 16px rgba(168, 85, 247, 0.68), 0 2px 3px rgba(2, 6, 23, 0.95)',
           }}
         >
-          {sharkName}
+          <AutoMarqueeSpan align="start">{sharkName}</AutoMarqueeSpan>
         </div>
         <div
-          className="font-sans font-bold text-[1.95cqw] text-slate-200 truncate mt-[0.2cqw] leading-tight"
+          className="font-sans font-bold text-[1.95cqw] text-slate-200 overflow-hidden mt-[0.2cqw] leading-tight"
           style={{
             textShadow: '0 1px 3px rgba(2, 6, 23, 0.95)',
           }}
         >
-          {subtitle}
+          <AutoMarqueeSpan align="start">{subtitle}</AutoMarqueeSpan>
         </div>
       </div>
 
@@ -796,7 +796,7 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
         )}
         <h2
           ref={titleRef}
-          className={`m-0 p-0 inline-flex items-center font-display font-extrabold text-[4.05cqw] tracking-[0.10em] leading-none whitespace-nowrap ${
+          className={`m-0 p-0 min-w-0 max-w-full overflow-hidden inline-flex items-center font-display font-extrabold text-[4.05cqw] tracking-[0.10em] leading-none whitespace-nowrap ${
             isRevive
               ? 'text-rose-100'
               : isSettlement
@@ -812,7 +812,7 @@ export const UiSettingModalFrame: React.FC<UiSettingModalFrameProps> = ({
               : '0 0 12px rgba(56, 189, 248, 0.85), 0 2px 4px rgba(2, 6, 23, 0.95)',
           }}
         >
-          {title}
+          <AutoMarqueeSpan align="center">{title}</AutoMarqueeSpan>
         </h2>
       </div>
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundFX } from '../game/audio';
 import { Lang, translate } from '../game/i18n';
-import { computeEvolvedSharkStats } from '../game/rules';
+import { computeEvolvedSharkStats, formatMetricNumber } from '../game/rules';
 import {
   getMaxUnlockedRowFromSave,
   getScaledSupplyDropReward,
@@ -212,14 +212,8 @@ const SHARK_CARD_ARMOR_UNLOCKED_BG = buildSharkCardArmorDataUri('unlocked');
 const SHARK_CARD_ARMOR_READY_BG = buildSharkCardArmorDataUri('ready');
 const SHARK_CARD_ARMOR_LOCKED_BG = buildSharkCardArmorDataUri('locked');
 
-function formatCompactMilestoneScore(n: number, lang: Lang): string {
-  if (n >= 100000) {
-    return translate('evo_score_compact_100k', lang, {
-      val1k: (n / 1000).toFixed(0),
-      val10k: +(n / 10000).toFixed(1),
-    });
-  }
-  return n.toLocaleString();
+function formatCompactMilestoneScore(n: number): string {
+  return formatMetricNumber(n);
 }
 
 export const SharkEvolutionAtlasModal: React.FC<
@@ -809,17 +803,21 @@ export const SharkEvolutionAtlasModal: React.FC<
 
           {/* Center Slot: Top Trapezoidal Sci-Fi Tech Header Plate (Title + Collection Progress) */}
           <div className="pointer-events-none flex-1 min-w-0 flex flex-col items-center justify-center px-1 overflow-hidden">
-            <span className="font-display text-[10px] sm:text-xs md:text-sm font-bold tracking-[0.1em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap truncate max-w-full leading-tight">
-              {t('evo_crest_title')}
+            <span className="font-display text-[10px] sm:text-xs md:text-sm font-bold tracking-[0.1em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap overflow-hidden w-full leading-tight">
+              <AutoMarqueeSpan align="center">
+                {t('evo_crest_title')}
+              </AutoMarqueeSpan>
             </span>
-            <span className="text-[8.5px] sm:text-[10px] font-mono font-bold text-[#7ee8fa] whitespace-nowrap truncate max-w-full leading-none mt-0.5">
-              {t('prey_atlas_progress_label', {
-                unlocked: atlasBonuses.unlockedCount,
-                total: TOTAL_SHARKS,
-                pct: Number(
-                  ((atlasBonuses.unlockedCount / TOTAL_SHARKS) * 100).toFixed(1)
-                ),
-              })}
+            <span className="text-[8.5px] sm:text-[10px] font-mono font-bold text-[#7ee8fa] whitespace-nowrap overflow-hidden w-full leading-none mt-0.5">
+              <AutoMarqueeSpan align="center">
+                {t('prey_atlas_progress_label', {
+                  unlocked: atlasBonuses.unlockedCount,
+                  total: TOTAL_SHARKS,
+                  pct: Number(
+                    ((atlasBonuses.unlockedCount / TOTAL_SHARKS) * 100).toFixed(1)
+                  ),
+                })}
+              </AutoMarqueeSpan>
             </span>
           </div>
 
@@ -1004,7 +1002,7 @@ export const SharkEvolutionAtlasModal: React.FC<
 
                     {/* Bottom Chamfered Footer Slot: Active/Level Status (Unlocked) vs Evolution Requirement Hint (Locked) */}
                     <div
-                      className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none truncate ${
+                      className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none overflow-hidden ${
                         isActive
                           ? 'text-[#34d399]'
                           : unlocked
@@ -1014,14 +1012,16 @@ export const SharkEvolutionAtlasModal: React.FC<
                           : 'text-[#7397b0]'
                       }`}
                     >
-                      {isActive
-                        ? t('evo_status_active', { lv: upgradeLv })
-                        : unlocked
-                        ? t('evo_status_unlocked', { lv: upgradeLv })
-                        : t('evo_card_req_hint', {
-                            lv: shark.reqMaxInRunLevel,
-                            depth: shark.reqMaxDepth,
-                          })}
+                      <AutoMarqueeSpan align="center">
+                        {isActive
+                          ? t('evo_status_active', { lv: upgradeLv })
+                          : unlocked
+                          ? t('evo_status_unlocked', { lv: upgradeLv })
+                          : t('evo_card_req_hint', {
+                              lv: shark.reqMaxInRunLevel,
+                              depth: formatMetricNumber(shark.reqMaxDepth),
+                            })}
+                      </AutoMarqueeSpan>
                     </div>
                   </button>
                 );
@@ -1132,7 +1132,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   {t('evo_header_record')}
                 </span>
                 <span className="text-[#e6f9ff]">
-                  Lv.{maxLvRecord} · {maxDepthRecord}m
+                  Lv.{maxLvRecord} · {formatMetricNumber(maxDepthRecord)}m
                 </span>
               </div>
             </div>
@@ -1141,12 +1141,12 @@ export const SharkEvolutionAtlasModal: React.FC<
             <div className="flex items-center gap-2 sm:gap-2.5 pl-2 text-[10.5px] sm:text-[11.5px] font-mono font-bold shrink-0">
               <div className="flex items-center gap-1 text-[#ffd56b]">
                 <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
-                <span>{totalCoins.toLocaleString()}</span>
+                <span>{formatMetricNumber(totalCoins)}</span>
               </div>
               <span className="w-[1px] h-3 bg-[#49677d]" />
               <div className="flex items-center gap-1 text-[#5bf0d5]">
                 <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
-                <span>{totalGenes.toLocaleString()}</span>
+                <span>{formatMetricNumber(totalGenes)}</span>
                 {onOpenShop && (
                   <button
                     type="button"
@@ -1353,9 +1353,11 @@ export const SharkEvolutionAtlasModal: React.FC<
                       )}
                       <span
                         data-testid="atlas-hero-shark-name"
-                        className="font-display text-xs sm:text-sm md:text-base font-black text-white tracking-wide leading-tight whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                        className="min-w-0 max-w-full overflow-hidden font-display text-xs sm:text-sm md:text-base font-black text-white tracking-wide leading-tight whitespace-nowrap drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
                       >
-                        {t(`shark_name_${inspectedForm.id}`)}
+                        <AutoMarqueeSpan align="center">
+                          {t(`shark_name_${inspectedForm.id}`)}
+                        </AutoMarqueeSpan>
                       </span>
                     </div>
                   </div>
@@ -1451,7 +1453,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                     {t('evo_stat_max_hp')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#5eead4] mt-0.5 leading-none whitespace-nowrap">
-                    {inspectedStats.maxHp}
+                    {formatMetricNumber(inspectedStats.maxHp)}
                   </div>
                 </div>
 
@@ -1460,7 +1462,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                     {t('evo_stat_speed')}
                   </div>
                   <div className="font-mono font-bold text-[10px] sm:text-[11px] text-[#67e8f9] mt-0.5 leading-none whitespace-nowrap">
-                    +{effectiveSpeedBonusPct}%
+                    +{formatMetricNumber(effectiveSpeedBonusPct)}%
                   </div>
                 </div>
 
@@ -1489,7 +1491,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                   <span className="font-mono font-bold text-[#8ab4cc] whitespace-nowrap">
                     {t('evo_mastery_best')}:{' '}
                     <strong className="text-[#ffd873]">
-                      {inspectedBestScore.toLocaleString()}
+                      {formatMetricNumber(inspectedBestScore)}
                     </strong>
                   </span>
                 </div>
@@ -1520,10 +1522,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                             </span>
                           </span>
                           <span className="text-[8px] sm:text-[8.5px] font-mono text-[#7ca4be]">
-                            {formatCompactMilestoneScore(
-                              mTier.scoreThreshold,
-                              lang
-                            )}
+                            {formatCompactMilestoneScore(mTier.scoreThreshold)}
                           </span>
                         </div>
 
@@ -1536,11 +1535,11 @@ export const SharkEvolutionAtlasModal: React.FC<
                           ) : (
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-[#ffd873] flex items-center gap-0.5">
-                                +{mTier.coinReward}
+                                +{formatMetricNumber(mTier.coinReward)}
                                 <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
                               </span>
                               <span className="text-[#5bf0d5] flex items-center gap-0.5">
-                                +{mTier.geneReward}
+                                +{formatMetricNumber(mTier.geneReward)}
                                 <UiAtlasIcon iconKey="UI_ICON_GENE" size={8} />
                               </span>
                             </div>
@@ -1614,8 +1613,10 @@ export const SharkEvolutionAtlasModal: React.FC<
                                   : 'text-[#fda4af]'
                               }
                             >
-                              {`${inspectedForm.reqMaxDepth}m${
-                                unlockCheck.depthMet ? '' : `(${maxDepthRecord}m)`
+                              {`${formatMetricNumber(inspectedForm.reqMaxDepth)}m${
+                                unlockCheck.depthMet
+                                  ? ''
+                                  : `(${formatMetricNumber(maxDepthRecord)}m)`
                               }`}
                             </span>
                           </>
@@ -1631,7 +1632,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                           }`}
                         >
                           <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
-                          {inspectedForm.unlockCoins.toLocaleString()}
+                          {formatMetricNumber(inspectedForm.unlockCoins)}
                         </span>
                         <span
                           className={`flex items-center gap-0.5 ${
@@ -1641,7 +1642,7 @@ export const SharkEvolutionAtlasModal: React.FC<
                           }`}
                         >
                           <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
-                          {inspectedForm.unlockGenes.toLocaleString()}
+                          {formatMetricNumber(inspectedForm.unlockGenes)}
                         </span>
                       </div>
                     </div>
@@ -1762,12 +1763,12 @@ export const SharkEvolutionAtlasModal: React.FC<
                         <span className="font-mono flex items-center gap-1 text-[9px] sm:text-[10px] shrink-0">
                           <span className="flex items-center gap-0.5">
                             <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
-                            {upgradeCost.toLocaleString()}
+                            {formatMetricNumber(upgradeCost)}
                           </span>
                           {upgradeGeneCost > 0 && (
                             <span className="flex items-center gap-0.5 text-[#04241b] bg-[#5bf0d5] px-1 py-0.5 rounded-xs text-[8.5px] sm:text-[9px] leading-none">
                               <UiAtlasIcon iconKey="UI_ICON_GENE" size={9} />
-                              {upgradeGeneCost.toLocaleString()}
+                              {formatMetricNumber(upgradeGeneCost)}
                             </span>
                           )}
                         </span>
@@ -1848,11 +1849,11 @@ export const SharkEvolutionAtlasModal: React.FC<
                       <span className="font-mono flex items-center gap-1 text-[9px] sm:text-[10px] shrink-0">
                         <span className="flex items-center gap-0.5">
                           <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
-                          {inspectedForm.unlockCoins.toLocaleString()}
+                          {formatMetricNumber(inspectedForm.unlockCoins)}
                         </span>
                         <span className="flex items-center gap-0.5">
                           <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
-                          {inspectedForm.unlockGenes.toLocaleString()}
+                          {formatMetricNumber(inspectedForm.unlockGenes)}
                         </span>
                       </span>
                     </button>
@@ -1876,10 +1877,12 @@ export const SharkEvolutionAtlasModal: React.FC<
                             }}
                           >
                             <span>
-                              {t('evo_btn_supply_coins', { coins: drop.coins })}
+                              {t('evo_btn_supply_coins', {
+                                coins: formatMetricNumber(drop.coins),
+                              })}
                             </span>
                             <UiAtlasIcon iconKey="UI_ICON_COIN" size={10} />
-                            <span>+{drop.genes}</span>
+                            <span>+{formatMetricNumber(drop.genes)}</span>
                             <UiAtlasIcon iconKey="UI_ICON_GENE" size={10} />
                           </button>
                         );

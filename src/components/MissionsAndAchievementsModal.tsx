@@ -13,6 +13,7 @@ import {
 } from '../game/retentionSystem';
 import type { SharkMetaSaveData } from '../game/sharkEvolutionConfig';
 import { translate, type Lang } from '../game/i18n';
+import { formatMetricNumber } from '../game/rules';
 import { AutoMarqueeSpan, UiAtlasIcon } from './UiAtlasIcon';
 
 export type RetentionTabId = 'DAILY_MISSIONS' | 'ACHIEVEMENTS';
@@ -125,7 +126,7 @@ function formatConciseMissionObjective(
   target: number,
   lang: Lang
 ): string {
-  const n = target.toLocaleString();
+  const n = formatMetricNumber(target);
   return translate(`missions_obj_${metric}`, lang, { n });
 }
 
@@ -137,7 +138,7 @@ function formatConciseAchievementObjective(
   target: number,
   lang: Lang
 ): string {
-  const n = target.toLocaleString();
+  const n = formatMetricNumber(target);
   return translate(`ach_obj_${metric}`, lang, { n });
 }
 
@@ -530,7 +531,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#67e8f9] whitespace-nowrap"
                 >
                   <span className="text-[10px] leading-none">💎</span>
-                  <span>{displayDiamonds.toLocaleString()}</span>
+                  <span>{formatMetricNumber(displayDiamonds)}</span>
                 </span>
                 <span className="w-[1px] h-2.5 bg-[#49677d]" />
                 <span
@@ -538,7 +539,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#ffd56b] whitespace-nowrap"
                 >
                   <UiAtlasIcon iconKey="UI_ICON_COIN" size={11} />
-                  <span>{displayCoins.toLocaleString()}</span>
+                  <span>{formatMetricNumber(displayCoins)}</span>
                 </span>
                 <span className="w-[1px] h-2.5 bg-[#49677d]" />
                 <span
@@ -546,7 +547,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                   className="flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#5bf0d5] whitespace-nowrap"
                 >
                   <UiAtlasIcon iconKey="UI_ICON_GENE" size={11} />
-                  <span>{displayGenes.toLocaleString()}</span>
+                  <span>{formatMetricNumber(displayGenes)}</span>
                 </span>
               </div>
 
@@ -695,7 +696,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     <div className="w-full h-6 flex items-center justify-center gap-1.5 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
                       <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
                         <span className="text-[11px] leading-none">💎</span>
-                        <span>+{genRewardCfg.bonusChest.diamonds.toLocaleString()}</span>
+                        <span>+{formatMetricNumber(genRewardCfg.bonusChest.diamonds)}</span>
                       </span>
                     </div>
 
@@ -894,8 +895,8 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                   isCompleted ? 'text-[#5eead4]' : 'text-[#fbd371]'
                                 }`}
                               >
-                                {Math.min(slot.progress, slot.target).toLocaleString()}/
-                                {slot.target.toLocaleString()} ({pct}%)
+                                {formatMetricNumber(Math.min(slot.progress, slot.target))}/
+                                {formatMetricNumber(slot.target)} ({pct}%)
                               </span>
                             </div>
                             <div className="relative w-full h-2 rounded-xs bg-[#050d16] overflow-hidden p-[1px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.95)]">
@@ -915,7 +916,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           <div className="w-full h-6 flex items-center justify-center gap-1.5 py-0.5 px-1.5 rounded-xs bg-[#06111d]/90 shrink-0">
                             <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
                               <span className="text-[11px] leading-none">💎</span>
-                              <span>+{slot.rewardDiamonds.toLocaleString()}</span>
+                              <span>+{formatMetricNumber(slot.rewardDiamonds)}</span>
                             </span>
                           </div>
 
@@ -1153,8 +1154,8 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           </div>
                           <div className="flex items-center justify-between text-[9px] font-mono font-black text-[#7da3bc] mt-0.5 mb-0.5 leading-none">
                             <span className="whitespace-nowrap">
-                              {Math.min(metricValue, activeTierDef.target).toLocaleString()}/
-                              {activeTierDef.target.toLocaleString()}
+                              {formatMetricNumber(Math.min(metricValue, activeTierDef.target))}/
+                              {formatMetricNumber(activeTierDef.target)}
                             </span>
                             <span className={canClaim || isMaxed ? 'text-[#5eead4]' : 'text-[#fbd371]'}>
                               {pct}%
@@ -1182,7 +1183,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-[#06111d]/90 shrink-0">
                             <span className="flex items-center gap-0.5 text-[10px] font-mono font-black text-[#67e8f9] whitespace-nowrap">
                               <span className="text-[10px] leading-none">💎</span>
-                              <span>+{activeTierDef.diamondReward.toLocaleString()}</span>
+                              <span>+{formatMetricNumber(activeTierDef.diamondReward)}</span>
                             </span>
                           </div>
 
@@ -1347,7 +1348,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                 }`}
                               >
                                 <span>💎</span>
-                                <span>+{g.bonusChest.diamonds}</span>
+                                <span>+{formatMetricNumber(g.bonusChest.diamonds)}</span>
                               </span>
                             </div>
                           );
@@ -1427,7 +1428,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
 
                         <p className="text-xs sm:text-[13px] text-[#e4f2fa] font-extrabold mt-0.5">
                           {t(`mission_desc_${detailMissionTemplate.id}`, {
-                            target: detailMissionSlot.target.toLocaleString(),
+                            target: formatMetricNumber(detailMissionSlot.target),
                           })}
                         </p>
                       </div>
@@ -1451,11 +1452,13 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           <div className="flex items-center justify-between text-xs font-black text-[#fbd371] mb-1">
                             <span>{t('missions_detail_bounty_prog')}</span>
                             <span>
-                              {Math.min(
-                                detailMissionSlot.progress,
-                                detailMissionSlot.target
-                              ).toLocaleString()}{' '}
-                              / {detailMissionSlot.target.toLocaleString()}
+                              {formatMetricNumber(
+                                Math.min(
+                                  detailMissionSlot.progress,
+                                  detailMissionSlot.target
+                                )
+                              )}{' '}
+                              / {formatMetricNumber(detailMissionSlot.target)}
                             </span>
                           </div>
                           <div className="w-full h-2.5 rounded-xs bg-[#050d16] overflow-hidden p-[1px]">
@@ -1478,7 +1481,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="flex items-center gap-1 text-xs sm:text-sm font-black text-[#67e8f9]">
                             <span>💎</span>
-                            <span>+{detailMissionSlot.rewardDiamonds.toLocaleString()}</span>
+                            <span>+{formatMetricNumber(detailMissionSlot.rewardDiamonds)}</span>
                           </span>
                         </div>
                       </div>
@@ -1534,8 +1537,8 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                     );
                     const canClaim = !isMaxed && metricValue >= activeTierDef.target;
                     const fullDesc = t(`ach_desc_${detailAchievement.id}`, {
-                      current: metricValue.toLocaleString(),
-                      target: activeTierDef.target.toLocaleString(),
+                      current: formatMetricNumber(metricValue),
+                      target: formatMetricNumber(activeTierDef.target),
                     });
 
                     return (
@@ -1622,7 +1625,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                         : 'text-white'
                                     }`}
                                   >
-                                    {tierItem.target.toLocaleString()}
+                                    {formatMetricNumber(tierItem.target)}
                                   </span>
                                   <div
                                     className={`text-[10px] font-black leading-tight whitespace-nowrap flex items-center gap-0.5 ${
@@ -1630,7 +1633,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                                     }`}
                                   >
                                     <span>💎</span>
-                                    <span>+{tierItem.diamondReward}</span>
+                                    <span>+{formatMetricNumber(tierItem.diamondReward)}</span>
                                   </div>
                                 </div>
                               );
@@ -1643,7 +1646,7 @@ export const MissionsAndAchievementsModal: React.FC<MissionsAndAchievementsModal
                           <span className="text-xs font-black text-[#9ec2d8] whitespace-nowrap">
                             {t('missions_detail_career_record')}{' '}
                             <strong className="text-[#ffd873]">
-                              {metricValue.toLocaleString()}
+                              {formatMetricNumber(metricValue)}
                             </strong>
                           </span>
 

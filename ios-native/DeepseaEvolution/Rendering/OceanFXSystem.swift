@@ -634,7 +634,7 @@ extension OceanGameScene {
         if !mergeKey.isEmpty && mergeAmount > 0 && mergeWindow > 0 {
             for ft in activeFloatTexts.reversed() where ft.kindKey == mergeKey && ft.life > (ft.maxLife - mergeWindow) {
                 ft.mergedValue += mergeAmount
-                let mergedStr = "+\(ft.mergedValue)"
+                let mergedStr = "+\(GameRules.formatMetricNumber(ft.mergedValue))"
                 ft.node.text = mergedStr
                 ft.x = x
                 ft.y = y
@@ -763,7 +763,7 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: pk.x,
                             y: pk.y - 12.0 * invZoom,
-                            text: "+\(collectedVal)",
+                            text: "+\(GameRules.formatMetricNumber(collectedVal))",
                             color: UIColor(red: 110/255, green: 231/255, blue: 183/255, alpha: 1.0),
                             fontSize: 13,
                             iconKey: "UI_ICON_GENE",
@@ -779,7 +779,7 @@ extension OceanGameScene {
                         spawnFloatingText(
                             x: pk.x,
                             y: pk.y - 10.0 * invZoom,
-                            text: "+\(collectedVal)",
+                            text: "+\(GameRules.formatMetricNumber(collectedVal))",
                             color: UIColor(red: 253/255, green: 224/255, blue: 71/255, alpha: 1.0),
                             fontSize: 12,
                             iconKey: "UI_ICON_COIN",

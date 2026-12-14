@@ -3194,4 +3194,45 @@ public enum GameRules {
             evadeBurstTimer: evadeBurstTimer
         )
     }
+
+    private static let metricUnits: [(threshold: Double, suffix: String)] = [
+        (1e12, "T"),
+        (1e9, "G"),
+        (1e6, "M"),
+        (1e3, "K")
+    ]
+
+    /// Formats any numeric value into compact Metric Notation (K / M / G / T), e.g. 18000 -> "18K", 43200 -> "43.2K".
+    public static func formatMetricNumber(_ value: Double) -> String {
+        guard value.isFinite else { return "0" }
+        let sign = value < 0 ? "-" : ""
+        let absVal = abs(value)
+        if absVal < 1000.0 {
+            let rounded = Int(absVal.rounded())
+            if rounded >= 1000 { return "\(sign)1K" }
+            return "\(sign)\(rounded)"
+        }
+        for i in 0..<metricUnits.count {
+            let (threshold, suffix) = metricUnits[i]
+            if absVal >= threshold {
+                let scaled = ((absVal / threshold) * 10.0).rounded() / 10.0
+                if scaled >= 1000.0 && i > 0 {
+                    return "\(sign)1\(metricUnits[i - 1].suffix)"
+                }
+                let formatted: String
+                if abs(scaled - scaled.rounded()) < 1e-9 {
+                    formatted = "\(Int(scaled.rounded()))"
+                } else {
+                    formatted = String(format: "%.1f", scaled)
+                }
+                return "\(sign)\(formatted)\(suffix)"
+            }
+        }
+        return "\(sign)\(Int(absVal.rounded()))"
+    }
+
+    public static func formatMetricNumber(_ value: Int) -> String {
+        return formatMetricNumber(Double(value))
+    }
 }
+

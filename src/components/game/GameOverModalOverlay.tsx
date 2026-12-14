@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lang } from '../../game/i18n';
+import { formatMetricNumber } from '../../game/rules';
 import {
   getPermanentProgressEligibility,
   getSharkFormById,
@@ -131,7 +132,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     size={14}
                     className="!w-[2.5cqw] !h-[2.5cqw]"
                   />
-                  {metaSave.bankedCoins}
+                  {formatMetricNumber(metaSave.bankedCoins)}
                 </span>
                 <span className="text-emerald-300 font-mono-num font-extrabold inline-flex items-center gap-[0.45cqw]">
                   <UiAtlasIcon
@@ -139,11 +140,11 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     size={14}
                     className="!w-[2.5cqw] !h-[2.5cqw]"
                   />
-                  {metaSave.bankedGenes}
+                  {formatMetricNumber(metaSave.bankedGenes)}
                 </span>
                 <span className="text-cyan-300 font-mono-num font-extrabold inline-flex items-center gap-[0.35cqw]">
                   <span>💎</span>
-                  {metaSave.bankedDiamonds ?? 0}
+                  {formatMetricNumber(metaSave.bankedDiamonds ?? 0)}
                 </span>
                 {onOpenShop && (
                   <button
@@ -187,7 +188,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                 subtitle={t('settlement_shark_subtitle', {
                   lv: hudState.activeUpgradeLevel,
                   bite: hudState.biteTier,
-                  eaten: runSnapshot.preyEaten,
+                  eaten: formatMetricNumber(runSnapshot.preyEaten),
                 })}
                 actionButton={
                   <UiSettingButton
@@ -217,11 +218,11 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     )}
                   </div>
                   <div className="font-display font-extrabold text-[2.95cqw] text-white font-mono-num flex items-center justify-center gap-[0.5cqw] mt-[0.4cqw] leading-none">
-                    <span>{runSnapshot.score}</span>
+                    <span>{formatMetricNumber(runSnapshot.score)}</span>
                   </div>
                   <div className="text-[1.55cqw] font-mono text-amber-200/80 mt-[0.35cqw] leading-none whitespace-nowrap">
                     {t('settlement_pb_label', {
-                      score: runSnapshot.personalBestScore.toLocaleString(),
+                      score: formatMetricNumber(runSnapshot.personalBestScore),
                     })}
                   </div>
                 </div>
@@ -232,7 +233,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                     {t('stat_max_depth')}
                   </div>
                   <div className="font-display font-extrabold text-[2.95cqw] text-sky-300 font-mono-num mt-[0.4cqw] leading-none">
-                    {runSnapshot.maxDepth}m
+                    {formatMetricNumber(runSnapshot.maxDepth)}m
                   </div>
                   <div className="text-[1.55cqw] font-sans text-sky-200/75 mt-[0.35cqw] leading-none whitespace-nowrap">
                     {t(
@@ -252,7 +253,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                   </div>
                   <div className="font-display font-extrabold text-[2.3cqw] text-amber-300 font-mono-num flex items-center justify-center gap-[0.8cqw] mt-[0.5cqw] leading-none whitespace-nowrap">
                     <span className="inline-flex items-center gap-[0.25cqw]">
-                      +{runSnapshot.coinsEarned}
+                      +{formatMetricNumber(runSnapshot.coinsEarned)}
                       <UiAtlasIcon
                         iconKey="UI_ICON_COIN"
                         size={13}
@@ -260,7 +261,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                       />
                     </span>
                     <span className="inline-flex items-center gap-[0.25cqw] text-emerald-300">
-                      +{runSnapshot.genesEarned}
+                      +{formatMetricNumber(runSnapshot.genesEarned)}
                       <UiAtlasIcon
                         iconKey="UI_ICON_GENE"
                         size={13}
@@ -274,7 +275,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                       <>
                         <span>👑</span>
                         <span className="text-amber-300 inline-flex items-center gap-[0.2cqw]">
-                          +{runSnapshot.masteryCoinsBonus}
+                          +{formatMetricNumber(runSnapshot.masteryCoinsBonus)}
                           <UiAtlasIcon
                             iconKey="UI_ICON_COIN"
                             size={11}
@@ -282,7 +283,7 @@ export const GameOverModalOverlay: React.FC<GameOverModalOverlayProps> = ({
                           />
                         </span>
                         <span className="text-emerald-300 inline-flex items-center gap-[0.2cqw]">
-                          +{runSnapshot.masteryGenesBonus}
+                          +{formatMetricNumber(runSnapshot.masteryGenesBonus)}
                           <UiAtlasIcon
                             iconKey="UI_ICON_GENE"
                             size={11}

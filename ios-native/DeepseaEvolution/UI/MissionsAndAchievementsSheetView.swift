@@ -179,7 +179,7 @@ public struct MissionsAndAchievementsSheetView: View {
                         Text(vm.t(activeTab == "ACHIEVEMENTS" ? "game_center_achievements_btn" : "game_center_leaderboards_btn"))
                             .font(.system(size: max(8.5, barH * 0.31), weight: .black))
                             .foregroundColor(Color(hex: "FDE68A"))
-                            .lineLimit(1)
+                            .autoMarquee(alignment: .center)
                     }
                     .padding(.horizontal, 7).frame(height: barH * 0.80)
                     .background(
@@ -219,9 +219,10 @@ public struct MissionsAndAchievementsSheetView: View {
     private func diamondCurrencyPill(amount: Int, barH: CGFloat) -> some View {
         HStack(spacing: 3) {
             Text("💎").font(.system(size: max(9, barH * 0.36)))
-            Text(amount.formatted())
+            Text(GameRules.formatMetricNumber(amount))
                 .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
-                .foregroundColor(Color(hex: "67E8F9")).lineLimit(1)
+                .foregroundColor(Color(hex: "67E8F9"))
+                .autoMarquee(alignment: .leading)
         }
         .padding(.horizontal, 7).frame(height: barH * 0.80)
         .background(
@@ -234,9 +235,10 @@ public struct MissionsAndAchievementsSheetView: View {
     private func currencyPill(iconKey: String, amount: Int, fgHex: String, stroke: Color, barH: CGFloat) -> some View {
         HStack(spacing: 3) {
             UiAtlasIconView(iconKey: iconKey, size: barH * 0.48)
-            Text(amount.formatted())
+            Text(GameRules.formatMetricNumber(amount))
                 .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
-                .foregroundColor(Color(hex: fgHex)).lineLimit(1)
+                .foregroundColor(Color(hex: fgHex))
+                .autoMarquee(alignment: .leading)
         }
         .padding(.horizontal, 7).frame(height: barH * 0.80)
         .background(
@@ -255,7 +257,8 @@ public struct MissionsAndAchievementsSheetView: View {
             HStack(spacing: 4) {
                 Text(title)
                     .font(.system(size: max(9.5, barH * 0.34), weight: .black))
-                    .foregroundColor(isSelected ? Color(hex: "281202") : Color.cyan.opacity(0.85)).lineLimit(1)
+                    .foregroundColor(isSelected ? Color(hex: "281202") : Color.cyan.opacity(0.85))
+                    .autoMarquee(alignment: .center)
                 if badgeCount > 0 {
                     Text("\(badgeCount)")
                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
@@ -429,7 +432,7 @@ public struct MissionsAndAchievementsSheetView: View {
 
                 Spacer(minLength: 2)
 
-                progressRow(pct: pct, isClaimed: slot.claimed, isReady: isCompleted, label: vm.t("missions_prog_short"), readout: "\(slot.progress.formatted()) / \(slot.target.formatted())")
+                progressRow(pct: pct, isClaimed: slot.claimed, isReady: isCompleted, label: vm.t("missions_prog_short"), readout: "\(GameRules.formatMetricNumber(slot.progress)) / \(GameRules.formatMetricNumber(slot.target))")
 
                 rewardRowCapsule(diamonds: slot.rewardDiamonds, stroke: .cyan.opacity(0.28))
                     .padding(.top, 5)
@@ -503,7 +506,7 @@ public struct MissionsAndAchievementsSheetView: View {
     private func rewardRowCapsule(diamonds: Int, stroke: Color) -> some View {
         HStack(spacing: 4) {
             Text("💎").font(.system(size: 11))
-            Text("+\(diamonds.formatted())")
+            Text("+\(GameRules.formatMetricNumber(diamonds))")
                 .font(.system(size: 10, weight: .black, design: .monospaced))
                 .foregroundColor(Color(hex: "67E8F9"))
         }
@@ -718,7 +721,7 @@ public struct MissionsAndAchievementsSheetView: View {
                     .frame(height: 5)
 
                     HStack {
-                        Text("\(metricVal.formatted()) / \(targetVal.formatted())").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(isReady ? Color(hex: "FDE047") : Color(hex: "E0F2FE"))
+                        Text("\(GameRules.formatMetricNumber(metricVal)) / \(GameRules.formatMetricNumber(targetVal))").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(isReady ? Color(hex: "FDE047") : Color(hex: "E0F2FE"))
                         Spacer()
                         if let tier = activeTierObj {
                             miniRewardPair(diamonds: tier.rewardDiamonds, iconSize: 10, fontSize: 8.5)
@@ -742,7 +745,7 @@ public struct MissionsAndAchievementsSheetView: View {
     private func miniRewardPair(diamonds: Int, iconSize: CGFloat = 11, fontSize: CGFloat = 8.5) -> some View {
         HStack(spacing: 2) {
             Text("💎").font(.system(size: iconSize * 0.9))
-            Text("+\(diamonds.formatted())").font(.system(size: fontSize, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "67E8F9"))
+            Text("+\(GameRules.formatMetricNumber(diamonds))").font(.system(size: fontSize, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "67E8F9"))
         }
     }
 
@@ -773,7 +776,7 @@ public struct MissionsAndAchievementsSheetView: View {
             BundledWebpImageView(assetName: assetName).frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 AutoMarqueeBannerText(text: title, fontSize: 12, fontWeight: .black, color: .white)
-                Text(subtitle).font(.system(size: 9, weight: .bold)).foregroundColor(subColor).lineLimit(1)
+                Text(subtitle).font(.system(size: 9, weight: .bold)).foregroundColor(subColor).autoMarquee(alignment: .leading)
             }
             Spacer()
             Button { vm.playUiTick(); detailPopup = nil } label: {
@@ -841,11 +844,11 @@ public struct MissionsAndAchievementsSheetView: View {
             VStack(spacing: 6) {
                 popupHeaderRow(assetName: resolveBountyEmblemAsset(metric: metric), title: vm.t("mission_title_\(slot.templateId)"), subtitle: vm.t("missions_bounty_detail_sub", ["slot": "\(slotIndex + 1)"]))
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(vm.t("mission_desc_\(slot.templateId)", ["target": slot.target.formatted()])).font(.system(size: 10, weight: .bold)).foregroundColor(Color(hex: "E0F2FE")).fixedSize(horizontal: false, vertical: true)
+                    Text(vm.t("mission_desc_\(slot.templateId)", ["target": GameRules.formatMetricNumber(slot.target)])).font(.system(size: 10, weight: .bold)).foregroundColor(Color(hex: "E0F2FE")).fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Text(vm.t("missions_detail_bounty_prog")).font(.system(size: 9, weight: .bold)).foregroundColor(Color.cyan.opacity(0.8))
                         Spacer()
-                        Text("\(slot.progress.formatted()) / \(slot.target.formatted())").font(.system(size: 10, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "FDE047"))
+                        Text("\(GameRules.formatMetricNumber(slot.progress)) / \(GameRules.formatMetricNumber(slot.target))").font(.system(size: 10, weight: .black, design: .monospaced)).foregroundColor(Color(hex: "FDE047"))
                     }
                     HStack {
                         Text(vm.t("missions_detail_bounty_reward")).font(.system(size: 9, weight: .bold)).foregroundColor(Color.cyan.opacity(0.8))
@@ -871,7 +874,7 @@ public struct MissionsAndAchievementsSheetView: View {
 
         return AnyView(
             VStack(spacing: 6) {
-                popupHeaderRow(assetName: resolveAchievementEmblemAsset(id: ach.id), title: vm.t("ach_title_\(ach.id)"), subtitle: "\(vm.t("missions_detail_career_record")) \(metricVal.formatted())", subColor: Color(hex: "FDE047"))
+                popupHeaderRow(assetName: resolveAchievementEmblemAsset(id: ach.id), title: vm.t("ach_title_\(ach.id)"), subtitle: "\(vm.t("missions_detail_career_record")) \(GameRules.formatMetricNumber(metricVal))", subColor: Color(hex: "FDE047"))
                 ScrollView(.vertical, showsIndicators: true) {
                     VStack(spacing: 4) {
                         ForEach(Array(ach.tiers.enumerated()), id: \.offset) { idx, tier in
@@ -881,7 +884,7 @@ public struct MissionsAndAchievementsSheetView: View {
 
                             HStack(spacing: 6) {
                                 Text("★\(tier.tier)").font(.system(size: 9.5, weight: .black, design: .monospaced)).foregroundColor(isClaimed ? Color(hex: "6EE7B7") : isCurrent ? Color(hex: "FDE047") : Color.cyan.opacity(0.7)).frame(width: 26, alignment: .leading)
-                                Text(formatConciseAchievementObjective(metric: ach.metric, target: tier.target)).font(.system(size: 9, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                                Text(formatConciseAchievementObjective(metric: ach.metric, target: tier.target)).font(.system(size: 9, weight: .bold)).foregroundColor(.white).autoMarquee(alignment: .leading)
                                 Spacer()
                                 HStack(spacing: 6) {
                                     miniRewardPair(diamonds: tier.rewardDiamonds, iconSize: 11, fontSize: 9)
@@ -941,14 +944,14 @@ public struct MissionsAndAchievementsSheetView: View {
 
     private func formatConciseBountyObjective(metric: String, target: Int) -> String {
         let key = "missions_obj_\(metric)"
-        let val = vm.t(key, ["n": target.formatted()])
-        return val == key ? vm.t("missions_obj_DEFAULT", ["n": target.formatted()]) : val
+        let val = vm.t(key, ["n": GameRules.formatMetricNumber(target)])
+        return val == key ? vm.t("missions_obj_DEFAULT", ["n": GameRules.formatMetricNumber(target)]) : val
     }
 
     private func formatConciseAchievementObjective(metric: String, target: Int) -> String {
         let key = "ach_obj_\(metric)"
-        let val = vm.t(key, ["n": target.formatted()])
-        return val == key ? vm.t("ach_obj_DEFAULT", ["n": target.formatted()]) : val
+        let val = vm.t(key, ["n": GameRules.formatMetricNumber(target)])
+        return val == key ? vm.t("ach_obj_DEFAULT", ["n": GameRules.formatMetricNumber(target)]) : val
     }
 }
 
@@ -1040,6 +1043,8 @@ public struct DiamondAndGeneShopSheetView: View {
                         Text(msg)
                             .font(.system(size: max(9, targetH * 0.025), weight: .black))
                             .foregroundColor(Color(hex: "FDE047"))
+                            .autoMarquee(alignment: .center)
+                            .frame(maxWidth: targetW * 0.72)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(
@@ -1078,7 +1083,7 @@ public struct DiamondAndGeneShopSheetView: View {
                 Text(toastMsg ?? vm.t("shop_modal_subtitle"))
                     .font(.system(size: max(8.5, barH * 0.30), weight: .bold))
                     .foregroundColor(toastMsg != nil ? Color(hex: "FDE047") : Color(hex: "7EE8FA"))
-                    .lineLimit(1)
+                    .autoMarquee(alignment: .leading)
             }
 
             HStack(spacing: 5) {
@@ -1129,7 +1134,8 @@ public struct DiamondAndGeneShopSheetView: View {
                     Text("💎").font(.system(size: barH * 0.38))
                     Text(vm.save.bankedDiamonds.formatted())
                         .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
-                        .foregroundColor(Color(hex: "67E8F9")).lineLimit(1)
+                        .foregroundColor(Color(hex: "67E8F9"))
+                        .autoMarquee(alignment: .leading)
                 }
                 .padding(.horizontal, 7).frame(height: barH * 0.80)
                 .background(
@@ -1142,7 +1148,8 @@ public struct DiamondAndGeneShopSheetView: View {
                     UiAtlasIconView(iconKey: "UI_ICON_GENE", size: barH * 0.48)
                     Text(vm.save.bankedGenes.formatted())
                         .font(.system(size: max(9, barH * 0.34), weight: .black, design: .monospaced))
-                        .foregroundColor(Color(hex: "64F5DC")).lineLimit(1)
+                        .foregroundColor(Color(hex: "64F5DC"))
+                        .autoMarquee(alignment: .leading)
                 }
                 .padding(.horizontal, 7).frame(height: barH * 0.80)
                 .background(
@@ -1171,7 +1178,8 @@ public struct DiamondAndGeneShopSheetView: View {
                     .frame(width: barH * 0.46, height: barH * 0.46)
                 Text(title)
                     .font(.system(size: max(9.5, barH * 0.34), weight: .black))
-                    .foregroundColor(isSelected ? Color(hex: "201202") : Color(hex: "B5D0E0")).lineLimit(1)
+                    .foregroundColor(isSelected ? Color(hex: "201202") : Color(hex: "B5D0E0"))
+                    .autoMarquee(alignment: .center)
                 Text("\(count)")
                     .font(.system(size: 8.5, weight: .black, design: .monospaced))
                     .foregroundColor(Color(hex: "67E8F9"))
@@ -1237,7 +1245,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     Text(vm.t(bundle.descKey))
                                         .font(.system(size: 8.5, weight: .bold))
                                         .foregroundColor(Color(hex: "A7D4ED"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .leading)
                                 }
                             }
 
@@ -1276,7 +1284,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     Text("+\(totalGenes.formatted())")
                                         .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "64F5DC"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .leading)
                                 }
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
@@ -1290,8 +1298,8 @@ public struct DiamondAndGeneShopSheetView: View {
                                         toastMsg = vm.t("shop_toast_insufficient_diamonds")
                                     } else if res.purchased {
                                         toastMsg = vm.t("shop_toast_purchased_genes", [
-                                            "cost": "\(res.diamondCost)",
-                                            "genes": "\(res.genesGranted)"
+                                            "cost": res.diamondCost.formatted(),
+                                            "genes": res.genesGranted.formatted()
                                         ])
                                     }
                                 } label: {
@@ -1302,8 +1310,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                         Text(costStr)
                                             .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                             .foregroundColor(canAfford ? Color(hex: "241201") : Color(hex: "B5D4E8"))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.85)
+                                            .autoMarquee(alignment: .center)
                                             .frame(maxWidth: .infinity, alignment: .center)
                                     }
                                     .padding(.horizontal, 9)
@@ -1387,7 +1394,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     )
                                     .font(.system(size: 8.5, weight: .bold))
                                     .foregroundColor(Color(hex: "A7D4ED"))
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .leading)
                                 }
                             }
 
@@ -1426,8 +1433,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     Text("+\(totalGranted.formatted())")
                                         .font(.system(size: 9.5, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "67E8F9"))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.85)
+                                        .autoMarquee(alignment: .leading)
                                 }
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: "06111D").opacity(0.9)))
@@ -1444,8 +1450,7 @@ public struct DiamondAndGeneShopSheetView: View {
                                     Text(isPurchasingThis ? "..." : livePriceStr)
                                         .font(.system(size: 10, weight: .black, design: .monospaced))
                                         .foregroundColor(Color(hex: "241201"))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.85)
+                                        .autoMarquee(alignment: .center)
                                         .padding(.horizontal, 8)
                                         .frame(width: rechargeBtnW, height: rechargeBtnH, alignment: .center)
                                         .background(

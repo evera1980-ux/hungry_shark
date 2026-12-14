@@ -2,6 +2,7 @@ import { PreyTierConfig } from './config';
 import {
   computePreyMotionZoomScaleFromInvZoom,
   computeSmoothedPreyVisualOrientation,
+  formatMetricNumber,
   getEffectivePreyTier,
   getEffectiveSharkBiteTierAgainstPrey,
   getPreyRelativeVisualScale,
@@ -1078,10 +1079,11 @@ export function drawOffScreenRadarIndicators(
     ctx.lineWidth = 1;
     ctx.strokeRect(-26, 13, 52, 14);
     ctx.fillStyle = borderColor;
+    const distLabel = formatMetricNumber(distMeters);
     const labelText =
       kind === 'DANGER'
-        ? `T${effectiveRadarTier} ${distMeters}m`
-        : `${distMeters}m`;
+        ? `T${effectiveRadarTier} ${distLabel}m`
+        : `${distLabel}m`;
     ctx.fillText(labelText, 0, 23);
 
     ctx.restore();

@@ -1253,7 +1253,7 @@ public final class GameViewModel: ObservableObject {
         case .purchased(let tierId, let txId):
             let credited = creditVerifiedStoreKitDiamondPurchase(tierId: tierId, transactionId: txId)
             if credited.recharged {
-                return (true, credited.diamondsGranted, "shop_toast_recharged", ["diamonds": "\(credited.diamondsGranted)"])
+                return (true, credited.diamondsGranted, "shop_toast_recharged", ["diamonds": credited.diamondsGranted.formatted()])
             }
             return (false, 0, "shop_toast_purchase_failed", [:])
         case .userCancelled:

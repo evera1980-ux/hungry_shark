@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BgmThemeMeta } from '../../game/audio';
 import { Lang } from '../../game/i18n';
+import { formatMetricNumber } from '../../game/rules';
 import { SharkFormConfig } from '../../game/sharkEvolutionConfig';
 import {
   BindMultiTouchFn,
@@ -12,6 +13,7 @@ import {
 } from '../../game/sim/types';
 import { SharkFormCanvasPreview } from '../SharkFormCanvasPreview';
 import {
+  AutoMarqueeSpan,
   getLineageUiIconKey,
   UiAtlasIcon,
   UiAvatarDataBar,
@@ -214,15 +216,17 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     {/* Right Angled Dark-Navy Data Plate: Shark Name + Skewed HP & Boost Bars */}
                     <div className="flex flex-col justify-between h-full gap-0.5 py-0.2">
                       <div className="flex items-center justify-between text-[6.5px] sm:text-[7.5px] lg:text-[8.5px] font-display font-extrabold text-white hud-stroke leading-none px-0.5 min-w-0">
-                        <span className="truncate flex items-center gap-0.5 min-w-0">
+                        <span className="flex items-center gap-0.5 min-w-0 flex-1 overflow-hidden">
                           <UiAtlasIcon
                             iconKey={getLineageUiIconKey(
                               activeHudSharkForm.lineage
                             )}
                             size={8}
                           />
-                          <span className="truncate">
-                            {t(`shark_name_${activeHudSharkForm.id}`)}
+                          <span className="min-w-0 flex-1 overflow-hidden">
+                            <AutoMarqueeSpan align="start">
+                              {t(`shark_name_${activeHudSharkForm.id}`)}
+                            </AutoMarqueeSpan>
                           </span>
                         </span>
                         <span className="font-mono-num text-amber-300 shrink-0 ml-0.5">
@@ -243,7 +247,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           style={{ transform: 'scaleX(1)' }}
                         />
                         <span className="absolute inset-0 flex items-center justify-end pr-0.5 text-[5.5px] sm:text-[6.5px] font-mono-num font-extrabold text-white hud-stroke leading-none skew-x-12">
-                          {hudState.hp}/{hudState.maxHp}
+                          {formatMetricNumber(hudState.hp)}/{formatMetricNumber(hudState.maxHp)}
                         </span>
                       </div>
 
@@ -292,7 +296,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         💎
                       </span>
                       <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-cyan-300 font-mono-num hud-stroke leading-none">
-                        {bankedDiamonds}
+                        {formatMetricNumber(bankedDiamonds)}
                       </span>
                       <span className="px-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-black text-[7.5px] sm:text-[8.5px] leading-none">
                         +
@@ -306,7 +310,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     >
                       <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
                       <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-emerald-300 font-mono-num hud-stroke leading-none">
-                        {hudState.genes}
+                        {formatMetricNumber(hudState.genes)}
                       </span>
                     </div>
 
@@ -317,7 +321,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     >
                       <UiAtlasIcon iconKey="UI_ICON_COIN" size={12} />
                       <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-amber-300 font-mono-num hud-stroke leading-none">
-                        {hudState.coins}
+                        {formatMetricNumber(hudState.coins)}
                       </span>
                     </div>
 
@@ -328,7 +332,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     >
                       <UiAtlasIcon iconKey="UI_ICON_DEPTH" size={12} />
                       <span className="font-mono-num font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-sky-200 hud-stroke leading-none">
-                        {hudState.depth}m
+                        {formatMetricNumber(hudState.depth)}m
                       </span>
                     </div>
 
@@ -540,7 +544,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                       >
                         <UiAtlasIcon iconKey="UI_ICON_COMBO_FIRE" size={13} />
                         <span>
-                          {hudState.comboCount}x (
+                          {formatMetricNumber(hudState.comboCount)}x (
                           {hudState.comboMultiplier.toFixed(1)}x)
                         </span>
                       </motion.div>
@@ -609,7 +613,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         <span className="font-display font-bold text-[9px] sm:text-[10.5px] text-slate-200 leading-tight inline-flex items-center gap-1">
                           <span className="text-cyan-300 font-mono-num inline-flex items-center gap-0.5">
                             <span>💎</span>
-                            <span>+{hudState.retentionToast.rewardDiamonds}</span>
+                            <span>+{formatMetricNumber(hudState.retentionToast.rewardDiamonds)}</span>
                           </span>
                         </span>
                       </div>
@@ -712,7 +716,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           </svg>
                           <span>
                             {t('hud_deep_dive_cue', {
-                              depth: hudState.deepDivePromptMeters,
+                              depth: formatMetricNumber(hudState.deepDivePromptMeters),
                             })}
                           </span>
                         </div>
@@ -831,7 +835,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           : goldMode === 'AD_QUALIFIED'
                             ? t('btn_gold_overdrive_ready')
                             : t('btn_gold_overdrive', {
-                                cost: hudState.goldOverdriveCost,
+                                cost: formatMetricNumber(hudState.goldOverdriveCost),
                               });
                       return (
                         <button
@@ -906,7 +910,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                               <>
                                 <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
                                 <span className="font-mono-num">
-                                  {hudState.goldOverdriveCost}
+                                  {formatMetricNumber(hudState.goldOverdriveCost)}
                                 </span>
                               </>
                             )}
@@ -925,7 +929,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         hudState.genes < hudState.geneSurgeCost
                       )}
                       title={t('btn_gene_surge', {
-                        cost: hudState.geneSurgeCost,
+                        cost: formatMetricNumber(hudState.geneSurgeCost),
                       })}
                       style={getFanSlotStyle(1, fanSlotCount)}
                       className={`game-btn-spring absolute rounded-full flex items-center justify-center transition-all touch-manipulation ${
@@ -948,7 +952,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                         <span>{t('hud_fan_surge')}</span>
                         <UiAtlasIcon iconKey="UI_ICON_GENE" size={8} />
                         <span className="font-mono-num">
-                          {hudState.geneSurgeCost}
+                          {formatMetricNumber(hudState.geneSurgeCost)}
                         </span>
                       </span>
                     </button>
@@ -963,10 +967,10 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           () => handleUpgradeSharkForm(hudState.activeSharkId),
                           !hudState.canUpgradeBodyNow
                         )}
-                        aria-label={`⬆️ Body Lv.${hudState.activeUpgradeLevel + 1} (${hudState.bodyUpgradeCost})`}
+                        aria-label={`⬆️ Body Lv.${hudState.activeUpgradeLevel + 1} (${formatMetricNumber(hudState.bodyUpgradeCost)})`}
                         title={t('hud_fan_upg_tooltip', {
                           lv: hudState.activeUpgradeLevel + 1,
-                          cost: hudState.bodyUpgradeCost,
+                          cost: formatMetricNumber(hudState.bodyUpgradeCost),
                         })}
                         style={getFanSlotStyle(2, fanSlotCount)}
                         className={`game-btn-spring absolute rounded-full flex items-center justify-center transition-all touch-manipulation ${
@@ -992,7 +996,7 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           className="w-full h-full drop-shadow-[0_0_8px_rgba(251,191,36,0.75)]"
                         />
                         <span className="sr-only">
-                          {`⬆️ Body Lv.${hudState.activeUpgradeLevel + 1} (🪙${hudState.bodyUpgradeCost}) `}
+                          {`⬆️ Body Lv.${hudState.activeUpgradeLevel + 1} (🪙${formatMetricNumber(hudState.bodyUpgradeCost)}) `}
                         </span>
                         <span className="absolute -top-1 -right-0.5 px-1 py-0.5 rounded-full bg-amber-400 text-slate-950 font-mono-num font-black text-[7px] shadow leading-none">
                           Lv.{hudState.activeUpgradeLevel + 1}
@@ -1001,14 +1005,14 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           <span>{t('hud_fan_upg')}</span>
                           <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
                           <span className="font-mono-num">
-                            {hudState.bodyUpgradeCost}
+                            {formatMetricNumber(hudState.bodyUpgradeCost)}
                           </span>
                           {hudState.bodyUpgradeGeneCost > 0 && (
                             <>
                               <span className="text-emerald-300">+</span>
                               <UiAtlasIcon iconKey="UI_ICON_GENE" size={7} />
                               <span className="text-emerald-300 font-mono-num">
-                                {hudState.bodyUpgradeGeneCost}
+                                {formatMetricNumber(hudState.bodyUpgradeGeneCost)}
                               </span>
                             </>
                           )}
@@ -1087,8 +1091,8 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                           data-testid="inrun-supply-drop-btn"
                           {...bindMultiTouchButton(handleSupplyDropAd)}
                           title={t('hud_fan_supply_tooltip', {
-                            coins: supplyDropReward.coins,
-                            genes: supplyDropReward.genes,
+                            coins: formatMetricNumber(supplyDropReward.coins),
+                            genes: formatMetricNumber(supplyDropReward.genes),
                           })}
                           style={{
                             width: 'calc(var(--sat-size) * 0.92)',
@@ -1104,9 +1108,9 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                             className="w-full h-full drop-shadow"
                           />
                           <span className="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-mono-num font-black text-[7px] shadow leading-none whitespace-nowrap flex items-center gap-0.5">
-                            <span>+{supplyDropReward.coins}</span>
+                            <span>+{formatMetricNumber(supplyDropReward.coins)}</span>
                             <UiAtlasIcon iconKey="UI_ICON_COIN" size={8} />
-                            <span>+{supplyDropReward.genes}</span>
+                            <span>+{formatMetricNumber(supplyDropReward.genes)}</span>
                             <UiAtlasIcon iconKey="UI_ICON_GENE" size={8} />
                           </span>
                         </button>

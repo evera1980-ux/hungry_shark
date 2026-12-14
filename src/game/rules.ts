@@ -2530,6 +2530,44 @@ export function stepPreyReactiveKinematics(
   };
 }
 
+const METRIC_UNITS: ReadonlyArray<{ threshold: number; suffix: string }> = [
+  { threshold: 1e12, suffix: 'T' },
+  { threshold: 1e9, suffix: 'G' },
+  { threshold: 1e6, suffix: 'M' },
+  { threshold: 1e3, suffix: 'K' },
+];
+
+/**
+ * Formats any numeric value into compact Metric Notation (K / M / G / T).
+ * Examples: 950 -> "950", 18000 -> "18K", 43200 -> "43.2K", 1500000 -> "1.5M", 2400000000 -> "2.4G".
+ */
+export function formatMetricNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  if (abs < 1000) {
+    const rounded = Math.round(abs);
+    if (rounded >= 1000) return `${sign}1K`;
+    return `${sign}${rounded}`;
+  }
+  for (let i = 0; i < METRIC_UNITS.length; i++) {
+    const { threshold, suffix } = METRIC_UNITS[i];
+    if (abs >= threshold) {
+      const scaled = Math.round((abs / threshold) * 10) / 10;
+      if (scaled >= 1000 && i > 0) {
+        return `${sign}1${METRIC_UNITS[i - 1].suffix}`;
+      }
+      const formatted =
+        Math.abs(scaled - Math.round(scaled)) < 1e-9
+          ? String(Math.round(scaled))
+          : scaled.toFixed(1);
+      return `${sign}${formatted}${suffix}`;
+    }
+  }
+  return `${sign}${Math.round(abs)}`;
+}
+
+
 
 
 

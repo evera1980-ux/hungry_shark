@@ -365,7 +365,7 @@ public struct EvolutionAtlasSheetView: View {
                                     Text(vm.t("evo_btn_back_to_list"))
                                         .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
                                         .foregroundColor(Color(hex: "D8F3FF"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                         .padding(.horizontal, 10)
                                         .frame(height: max(24, topRowH * 0.72))
                                         .background(
@@ -393,7 +393,7 @@ public struct EvolutionAtlasSheetView: View {
                                         ]))
                                         .font(.system(size: max(9.5, topRowH * 0.26), weight: .black))
                                         .foregroundColor(Color(hex: "D8F3FF"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                     }
                                     .padding(.horizontal, 10)
                                     .frame(height: max(24, topRowH * 0.72))
@@ -416,8 +416,7 @@ public struct EvolutionAtlasSheetView: View {
                                 Text(vm.t("evo_crest_title"))
                                     .font(.system(size: max(10, topRowH * 0.29), weight: .black))
                                     .foregroundColor(Color(hex: "E6F9FF"))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
+                                    .autoMarquee(alignment: .center)
                                 Text(vm.t("prey_atlas_progress_label", [
                                     "unlocked": "\(globalBonuses.unlockedCount)",
                                     "total": "\(totalForms)",
@@ -425,8 +424,7 @@ public struct EvolutionAtlasSheetView: View {
                                 ]))
                                 .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
                                 .foregroundColor(Color(hex: "7EE8FA"))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                                .autoMarquee(alignment: .center)
                             }
 
                             Spacer(minLength: 4)
@@ -439,7 +437,7 @@ public struct EvolutionAtlasSheetView: View {
                                 Text("✕ \(vm.t("evo_close"))")
                                     .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
                                     .foregroundColor(Color(hex: "241201"))
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .center)
                                     .padding(.horizontal, 11)
                                     .frame(height: max(24, topRowH * 0.72))
                                     .background(
@@ -577,17 +575,17 @@ public struct EvolutionAtlasSheetView: View {
                                                 Text(vm.t("shark_name_\(shark.id)"))
                                                     .font(.system(size: 10, weight: .bold))
                                                     .foregroundColor(Color(hex: "E6F9FF"))
-                                                    .lineLimit(1)
+                                                    .autoMarquee(alignment: .center)
                                             } else if canUnlockNow {
                                                 Text("⚡ \(vm.t("evo_status_ready"))")
                                                     .font(.system(size: 9.5, weight: .bold))
                                                     .foregroundColor(Color(hex: "FDE68A"))
-                                                    .lineLimit(1)
+                                                    .autoMarquee(alignment: .center)
                                             } else {
                                                 Text("🔒 \(vm.t("prey_atlas_card_locked"))")
                                                     .font(.system(size: 9.5, weight: .bold))
                                                     .foregroundColor(Color(hex: "88ADC7"))
-                                                    .lineLimit(1)
+                                                    .autoMarquee(alignment: .center)
                                             }
                                             Spacer(minLength: 2)
                                         }
@@ -635,20 +633,20 @@ public struct EvolutionAtlasSheetView: View {
                                         )
                                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                         .foregroundColor(isActive ? Color(hex: "6EE7B7") : Color(hex: "5EEAD4"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                     } else if canUnlockNow {
                                         Text("⚡ \(vm.t("evo_gate_met"))")
                                             .font(.system(size: 9.5, weight: .bold))
                                             .foregroundColor(Color(hex: "FDE68A"))
-                                            .lineLimit(1)
+                                            .autoMarquee(alignment: .center)
                                     } else {
                                         Text(vm.t("evo_card_req_summary", [
                                             "lv": "\(shark.reqMaxInRunLevel)",
-                                            "depth": "\(Int(shark.reqMaxDepth))"
+                                            "depth": GameRules.formatMetricNumber(Int(shark.reqMaxDepth))
                                         ]))
                                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                                         .foregroundColor(Color(hex: "89B4D4"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                     }
                                     Spacer()
                                 }
@@ -726,11 +724,11 @@ public struct EvolutionAtlasSheetView: View {
 
             if innerW >= 460 {
                 HStack(spacing: 3.5) {
-                    globalBonusChip(label: "HP +\(hpPct)%", colorHex: "34D399", headerH: headerH)
-                    globalBonusChip(label: vm.t("evo_header_buff_spd", ["val": "\(spdPct)"]), colorHex: "38BDF8", headerH: headerH)
+                    globalBonusChip(label: "HP +\(GameRules.formatMetricNumber(hpPct))%", colorHex: "34D399", headerH: headerH)
+                    globalBonusChip(label: vm.t("evo_header_buff_spd", ["val": GameRules.formatMetricNumber(spdPct)]), colorHex: "38BDF8", headerH: headerH)
                     if innerW >= 620 {
                         globalBonusChip(label: vm.t("evo_header_buff_rwd", ["val": String(format: "%.2f", globalBonuses.rewardMultiplier)]), colorHex: "FACC15", headerH: headerH)
-                        globalBonusChip(label: "\(vm.t("evo_stat_score")) +\(scorePct)%", colorHex: "FB923C", headerH: headerH)
+                        globalBonusChip(label: "\(vm.t("evo_stat_score")) +\(GameRules.formatMetricNumber(scorePct))%", colorHex: "FB923C", headerH: headerH)
                     }
                 }
             }
@@ -740,10 +738,10 @@ public struct EvolutionAtlasSheetView: View {
             HStack(spacing: 4) {
                 HStack(spacing: 2.5) {
                     UiAtlasIconView(iconKey: "UI_ICON_COIN", size: headerH * 0.46)
-                    Text(vm.save.bankedCoins.formatted())
+                    Text(GameRules.formatMetricNumber(vm.save.bankedCoins))
                         .font(.system(size: max(8, headerH * 0.34), weight: .black, design: .monospaced))
                         .foregroundColor(Color(hex: "FDE047"))
-                        .lineLimit(1)
+                        .autoMarquee(alignment: .leading)
                 }
                 .padding(.horizontal, 5)
                 .frame(height: headerH * 0.80)
@@ -755,10 +753,10 @@ public struct EvolutionAtlasSheetView: View {
 
                 HStack(spacing: 2.5) {
                     UiAtlasIconView(iconKey: "UI_ICON_GENE", size: headerH * 0.46)
-                    Text(vm.save.bankedGenes.formatted())
+                    Text(GameRules.formatMetricNumber(vm.save.bankedGenes))
                         .font(.system(size: max(8, headerH * 0.34), weight: .black, design: .monospaced))
                         .foregroundColor(Color(hex: "F0ABFC"))
-                        .lineLimit(1)
+                        .autoMarquee(alignment: .leading)
                 }
                 .padding(.horizontal, 5)
                 .frame(height: headerH * 0.80)
@@ -1177,8 +1175,8 @@ public struct EvolutionAtlasSheetView: View {
                 HStack(spacing: 4) {
                     statMiniCell(
                         label: vm.t("evo_stat_max_hp"),
-                        val: "\(Int(curStats.maxHp))",
-                        delta: showDelta ? "+\(max(1, Int(nextStats.maxHp - curStats.maxHp)))" : nil,
+                        val: GameRules.formatMetricNumber(Int(curStats.maxHp)),
+                        delta: showDelta ? "+\(GameRules.formatMetricNumber(max(1, Int(nextStats.maxHp - curStats.maxHp))))" : nil,
                         colorHex: "34D399"
                     )
                     statMiniCell(
@@ -1189,14 +1187,14 @@ public struct EvolutionAtlasSheetView: View {
                     )
                     statMiniCell(
                         label: vm.t("evo_stat_speed"),
-                        val: "\(Int(curStats.moveSpeed))",
-                        delta: showDelta ? "+\(max(1, Int(nextStats.moveSpeed - curStats.moveSpeed)))" : nil,
+                        val: GameRules.formatMetricNumber(Int(curStats.moveSpeed)),
+                        delta: showDelta ? "+\(GameRules.formatMetricNumber(max(1, Int(nextStats.moveSpeed - curStats.moveSpeed))))" : nil,
                         colorHex: "38BDF8"
                     )
                     statMiniCell(
                         label: vm.t("hud_mobile_boost"),
-                        val: "\(Int(curStats.maxEnergy))",
-                        delta: showDelta ? "+\(max(1, Int(nextStats.maxEnergy - curStats.maxEnergy)))" : nil,
+                        val: GameRules.formatMetricNumber(Int(curStats.maxEnergy)),
+                        delta: showDelta ? "+\(GameRules.formatMetricNumber(max(1, Int(nextStats.maxEnergy - curStats.maxEnergy))))" : nil,
                         colorHex: "C084FC"
                     )
                 }
@@ -1239,8 +1237,7 @@ public struct EvolutionAtlasSheetView: View {
                         .foregroundColor(Color(hex: colorHex))
                 }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .autoMarquee(alignment: .center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 3.5)
@@ -1265,34 +1262,32 @@ public struct EvolutionAtlasSheetView: View {
                         BundledWebpImageView(assetName: asset)
                             .frame(width: 13, height: 13)
                             .opacity(earned ? 1.0 : 0.45)
-                        Text("\(tierCfg.targetScore.formatted())pt")
+                        Text("\(GameRules.formatMetricNumber(tierCfg.targetScore))pt")
                             .font(.system(size: 7.5, weight: .black, design: .monospaced))
                             .foregroundColor(earned ? Color(hex: "FDE047") : Color.white.opacity(0.8))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .autoMarquee(alignment: .center)
                     }
                     if earned {
                         Text("\(vm.t("evo_mastery_claimed")) ✓")
                             .font(.system(size: 7, weight: .black))
                             .foregroundColor(Color(hex: "6EE7B7"))
-                            .lineLimit(1)
+                            .autoMarquee(alignment: .center)
                     } else {
                         HStack(spacing: 4) {
                             HStack(spacing: 1.5) {
-                                Text("+\(tierCfg.rewardCoins)")
+                                Text("+\(GameRules.formatMetricNumber(tierCfg.rewardCoins))")
                                     .font(.system(size: 7, weight: .black, design: .monospaced))
                                     .foregroundColor(Color(hex: "FDE047"))
                                 UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 8.5)
                             }
                             HStack(spacing: 1.5) {
-                                Text("+\(tierCfg.rewardGenes)")
+                                Text("+\(GameRules.formatMetricNumber(tierCfg.rewardGenes))")
                                     .font(.system(size: 7, weight: .black, design: .monospaced))
                                     .foregroundColor(Color(hex: "5BF0D5"))
                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 8.5)
                             }
                         }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
+                        .autoMarquee(alignment: .center)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1321,14 +1316,14 @@ public struct EvolutionAtlasSheetView: View {
                     HStack(spacing: 6) {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                            Text(coinCost.formatted())
+                            Text(GameRules.formatMetricNumber(coinCost))
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(vm.save.bankedCoins >= coinCost ? Color(hex: "FDE047") : .red)
                         }
                         if geneCost > 0 {
                             HStack(spacing: 2) {
                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                                Text(geneCost.formatted())
+                                Text(GameRules.formatMetricNumber(geneCost))
                                     .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                     .foregroundColor(vm.save.bankedGenes >= geneCost ? Color(hex: "F0ABFC") : .red)
                             }
@@ -1378,7 +1373,7 @@ public struct EvolutionAtlasSheetView: View {
                     if form.unlockCoins > 0 {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                            Text(form.unlockCoins.formatted())
+                            Text(GameRules.formatMetricNumber(form.unlockCoins))
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(unlockCheck.coinsMet ? Color(hex: "FDE047") : .red)
                         }
@@ -1386,7 +1381,7 @@ public struct EvolutionAtlasSheetView: View {
                     if form.unlockGenes > 0 {
                         HStack(spacing: 2) {
                             UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                            Text(form.unlockGenes.formatted())
+                            Text(GameRules.formatMetricNumber(form.unlockGenes))
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(unlockCheck.genesMet ? Color(hex: "F0ABFC") : .red)
                         }
@@ -1414,7 +1409,7 @@ public struct EvolutionAtlasSheetView: View {
                     .fixedSize(horizontal: true, vertical: false)
                 }
                 if unlockCheck.reqMaxDepth > 0 {
-                    Text("\(Int(unlockCheck.currentMaxDepth))/\(Int(unlockCheck.reqMaxDepth))m")
+                    Text("\(GameRules.formatMetricNumber(Int(unlockCheck.currentMaxDepth)))/\(GameRules.formatMetricNumber(Int(unlockCheck.reqMaxDepth)))m")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(unlockCheck.depthMet ? Color(hex: "34D399") : .red)
                         .fixedSize(horizontal: true, vertical: false)
@@ -1461,14 +1456,14 @@ public struct EvolutionAtlasSheetView: View {
                                     HStack(spacing: 3) {
                                         HStack(spacing: 1.5) {
                                             UiAtlasIconView(iconKey: "UI_ICON_COIN", size: 10.5)
-                                            Text(coinCost.formatted())
+                                            Text(GameRules.formatMetricNumber(coinCost))
                                                 .font(.system(size: 9, weight: .black, design: .monospaced))
                                                 .foregroundColor(Color(hex: "FDE047"))
                                         }
                                         if geneCost > 0 {
                                             HStack(spacing: 1.5) {
                                                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: 10.5)
-                                                Text(geneCost.formatted())
+                                                Text(GameRules.formatMetricNumber(geneCost))
                                                     .font(.system(size: 9, weight: .black, design: .monospaced))
                                                     .foregroundColor(Color(hex: "5BF0D5"))
                                             }
@@ -1720,7 +1715,7 @@ public struct PreyAtlasSheetView: View {
                                     Text(vm.t("prey_atlas_tab_sharks", ["unlocked": "\(unlockedSharksCount)"]))
                                         .font(.system(size: max(9.5, topRowH * 0.26), weight: .black))
                                         .foregroundColor(Color(hex: "D8F3FF"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                 }
                                 .padding(.horizontal, 10)
                                 .frame(height: max(24, topRowH * 0.72))
@@ -1742,12 +1737,11 @@ public struct PreyAtlasSheetView: View {
                                     Text(vm.t("prey_atlas_crest_title"))
                                         .font(.system(size: max(10, topRowH * 0.29), weight: .black))
                                         .foregroundColor(Color(hex: "E6F9FF"))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
+                                        .autoMarquee(alignment: .center)
                                     Text("\(unlockedSpeciesCount)/\(totalSpecies) (\(progressPct)%)")
                                         .font(.system(size: max(8, topRowH * 0.22), weight: .bold, design: .monospaced))
                                         .foregroundColor(Color(hex: "7EE8FA"))
-                                        .lineLimit(1)
+                                        .autoMarquee(alignment: .center)
                                 }
                                 Text(vm.t("prey_atlas_stage_summary", [
                                     "s1": "\(stageCounts.stage1Count)",
@@ -1757,8 +1751,7 @@ public struct PreyAtlasSheetView: View {
                                 ]))
                                 .font(.system(size: max(7.5, topRowH * 0.20), weight: .bold, design: .monospaced))
                                 .foregroundColor(Color(hex: "A5F3FC"))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.70)
+                                .autoMarquee(alignment: .center)
                             }
 
                             Spacer(minLength: 4)
@@ -1769,11 +1762,11 @@ public struct PreyAtlasSheetView: View {
                                 } label: {
                                     Text(vm.t("prey_atlas_btn_claim_all_gold", [
                                         "count": "\(unclaimedGold.readyCount)",
-                                        "genes": "\(unclaimedGold.totalGenes)"
+                                        "genes": GameRules.formatMetricNumber(unclaimedGold.totalGenes)
                                     ]))
                                     .font(.system(size: max(8.5, topRowH * 0.23), weight: .black))
                                     .foregroundColor(Color(hex: "FEF08A"))
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .center)
                                     .padding(.horizontal, 8)
                                     .frame(height: max(24, topRowH * 0.72))
                                     .background(
@@ -1799,7 +1792,7 @@ public struct PreyAtlasSheetView: View {
                                 Text("✕ \(vm.t("evo_close"))")
                                     .font(.system(size: max(9.5, topRowH * 0.27), weight: .black))
                                     .foregroundColor(Color(hex: "241201"))
-                                    .lineLimit(1)
+                                    .autoMarquee(alignment: .center)
                                     .padding(.horizontal, 11)
                                     .frame(height: max(24, topRowH * 0.72))
                                     .background(
@@ -1891,12 +1884,12 @@ public struct PreyAtlasSheetView: View {
                                                 Text(speciesName)
                                                     .font(.system(size: 10, weight: .bold))
                                                     .foregroundColor(stage == 3 ? Color(hex: "FEF08A") : Color(hex: "E6F9FF"))
-                                                    .lineLimit(1)
+                                                    .autoMarquee(alignment: .center)
                                             } else {
-                                                Text("🔒 \(eatenCount)/\(GameRules.preyAtlasStage1Threshold)")
+                                                Text("🔒 \(GameRules.formatMetricNumber(eatenCount))/\(GameRules.formatMetricNumber(GameRules.preyAtlasStage1Threshold))")
                                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                                     .foregroundColor(Color(hex: "88ADC7"))
-                                                    .lineLimit(1)
+                                                    .autoMarquee(alignment: .center)
                                             }
                                             Spacer(minLength: 2)
                                         }
@@ -1934,7 +1927,7 @@ public struct PreyAtlasSheetView: View {
                                         VStack {
                                             HStack {
                                                 Spacer()
-                                                Text("+\(goldReward.totalGenes)🧬")
+                                                Text("+\(GameRules.formatMetricNumber(goldReward.totalGenes))🧬")
                                                     .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                                     .foregroundColor(Color(hex: "FEF08A"))
                                                     .padding(.horizontal, 5)
@@ -1963,26 +1956,25 @@ public struct PreyAtlasSheetView: View {
                                 HStack {
                                     Spacer()
                                     if stage == 0 {
-                                        Text("\(vm.t("prey_atlas_card_depth_hint", ["min": "\(minM)", "max": "\(maxM)"])) · \(eatenCount)/\(GameRules.preyAtlasStage1Threshold)")
+                                        Text("\(vm.t("prey_atlas_card_depth_hint", ["min": GameRules.formatMetricNumber(minM), "max": GameRules.formatMetricNumber(maxM)])) · \(GameRules.formatMetricNumber(eatenCount))/\(GameRules.formatMetricNumber(GameRules.preyAtlasStage1Threshold))")
                                             .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                                             .foregroundColor(Color(hex: "89B4D4"))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.75)
+                                            .autoMarquee(alignment: .center)
                                     } else if stage == 1 {
-                                        Text(vm.t("prey_atlas_card_progress_s2", ["count": "\(eatenCount)"]))
+                                        Text(vm.t("prey_atlas_card_progress_s2", ["count": GameRules.formatMetricNumber(eatenCount)]))
                                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                                             .foregroundColor(Color(hex: "67E8F9"))
-                                            .lineLimit(1)
+                                            .autoMarquee(alignment: .center)
                                     } else if stage == 2 {
-                                        Text(vm.t("prey_atlas_card_progress_s3", ["count": "\(eatenCount)"]))
+                                        Text(vm.t("prey_atlas_card_progress_s3", ["count": GameRules.formatMetricNumber(eatenCount)]))
                                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                                             .foregroundColor(Color(hex: "E2E8F0"))
-                                            .lineLimit(1)
+                                            .autoMarquee(alignment: .center)
                                     } else {
-                                        Text(vm.t("prey_atlas_card_gold_complete", ["count": "\(eatenCount)"]))
+                                        Text(vm.t("prey_atlas_card_gold_complete", ["count": GameRules.formatMetricNumber(eatenCount)]))
                                             .font(.system(size: 9, weight: .black, design: .monospaced))
                                             .foregroundColor(Color(hex: "FDE047"))
-                                            .lineLimit(1)
+                                            .autoMarquee(alignment: .center)
                                     }
                                     Spacer()
                                 }
@@ -2287,7 +2279,7 @@ public struct PreyAtlasSheetView: View {
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(Color(hex: "00F0FF"))
                             if isUnlocked {
-                                Text(vm.t("prey_atlas_card_eaten", ["count": "\(eatenCount)"]))
+                                Text(vm.t("prey_atlas_card_eaten", ["count": GameRules.formatMetricNumber(eatenCount)]))
                                     .font(.system(size: 8, weight: .black))
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 5)
@@ -2305,7 +2297,7 @@ public struct PreyAtlasSheetView: View {
                         Text(isUnlocked ? localizedName : "???")
                             .font(.system(size: max(11.5, min(14.5, stageH * 0.055)), weight: .black))
                             .foregroundColor(.white)
-                            .lineLimit(1)
+                            .autoMarquee(alignment: .center)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -2339,7 +2331,7 @@ public struct PreyAtlasSheetView: View {
                     Text(isUnlocked ? categoryLabel : "???")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundColor(Color(hex: "67E8F9"))
-                        .lineLimit(1)
+                        .autoMarquee(alignment: .center)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
                         .background(
@@ -2360,8 +2352,7 @@ public struct PreyAtlasSheetView: View {
                     )
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundColor(Color(hex: "CDE8F7"))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+                    .autoMarquee(alignment: .center)
                     .padding(.horizontal, 8)
                     .frame(height: 22)
                     .background(
@@ -2472,8 +2463,7 @@ public struct PreyAtlasSheetView: View {
                     .font(.system(size: max(12.5, min(16.0, deckH * 0.078)), weight: .black))
                     .foregroundColor(stage == 3 ? Color(hex: "FEF08A") : Color(hex: "E6F9FF"))
                     .shadow(color: Color.cyan.opacity(0.35), radius: 6)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .autoMarquee(alignment: .leading)
 
                 Spacer(minLength: 4)
 
@@ -2507,7 +2497,7 @@ public struct PreyAtlasSheetView: View {
                     ], id: \.step) { item in
                         let reached = eatenCount >= item.threshold
                         VStack(spacing: 1) {
-                            Text("\(reached ? "✓" : "🔒") \(min(eatenCount, item.threshold))/\(item.threshold)")
+                            Text("\(reached ? "✓" : "🔒") \(GameRules.formatMetricNumber(min(eatenCount, item.threshold)))/\(GameRules.formatMetricNumber(item.threshold))")
                                 .font(.system(size: 8.5, weight: .black, design: .monospaced))
                                 .foregroundColor(
                                     reached
@@ -2517,8 +2507,7 @@ public struct PreyAtlasSheetView: View {
                             Text(vm.t(item.key))
                                 .font(.system(size: 8, weight: .bold))
                                 .foregroundColor(reached ? Color(hex: "E6F9FF") : Color(hex: "5C7A94"))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.70)
+                                .autoMarquee(alignment: .center)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 3)
@@ -2542,23 +2531,22 @@ public struct PreyAtlasSheetView: View {
                         Text(vm.t(goldReward.habitI18nKey))
                             .font(.system(size: 9, weight: .bold))
                             .foregroundColor(Color(hex: "FDE68A"))
-                            .lineLimit(1)
+                            .autoMarquee(alignment: .leading)
                         Text(vm.t("prey_atlas_gold_reward_formula", [
                             "tier": "\(prey.tier)",
-                            "base": "\(goldReward.baseGenesByTier)",
+                            "base": GameRules.formatMetricNumber(goldReward.baseGenesByTier),
                             "mult": String(format: "%.2f", goldReward.schoolingMultiplier),
-                            "total": "\(goldReward.totalGenes)"
+                            "total": GameRules.formatMetricNumber(goldReward.totalGenes)
                         ]))
                         .font(.system(size: 8, weight: .medium, design: .monospaced))
                         .foregroundColor(Color(hex: "9CC2DD"))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
+                        .autoMarquee(alignment: .leading)
                     }
 
                     Spacer(minLength: 4)
 
                     if goldClaimed {
-                        Text(vm.t("prey_atlas_btn_gold_claimed", ["genes": "\(goldReward.totalGenes)"]))
+                        Text(vm.t("prey_atlas_btn_gold_claimed", ["genes": GameRules.formatMetricNumber(goldReward.totalGenes)]))
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(Color(hex: "6EE7B7"))
                             .padding(.horizontal, 8)
@@ -2569,7 +2557,7 @@ public struct PreyAtlasSheetView: View {
                         Button {
                             vm.claimPreyGoldGene(prey: prey)
                         } label: {
-                            Text(vm.t("prey_atlas_btn_claim_gold_gene", ["genes": "\(goldReward.totalGenes)"]))
+                            Text(vm.t("prey_atlas_btn_claim_gold_gene", ["genes": GameRules.formatMetricNumber(goldReward.totalGenes)]))
                                 .font(.system(size: 9.5, weight: .black))
                                 .foregroundColor(Color(hex: "FEF08A"))
                                 .padding(.horizontal, 9)
@@ -2587,8 +2575,8 @@ public struct PreyAtlasSheetView: View {
                         .buttonStyle(.plain)
                     } else {
                         Text(vm.t("prey_atlas_btn_gold_locked", [
-                            "count": "\(eatenCount)",
-                            "genes": "\(goldReward.totalGenes)"
+                            "count": GameRules.formatMetricNumber(eatenCount),
+                            "genes": GameRules.formatMetricNumber(goldReward.totalGenes)
                         ]))
                         .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                         .foregroundColor(Color(hex: "7C9AB5"))
@@ -2626,7 +2614,7 @@ public struct PreyAtlasSheetView: View {
 
                             Text(
                                 isUnlocked
-                                    ? vm.t("prey_atlas_intro_depth", ["min": "\(minM)", "max": "\(maxM)"])
+                                    ? vm.t("prey_atlas_intro_depth", ["min": GameRules.formatMetricNumber(minM), "max": GameRules.formatMetricNumber(maxM)])
                                     : vm.t("prey_atlas_intro_depth_unknown")
                             )
                             .font(.system(size: 10.5, weight: .bold))
@@ -2654,7 +2642,7 @@ public struct PreyAtlasSheetView: View {
                     Text(vm.t("prey_atlas_btn_back"))
                         .font(.system(size: 10.5, weight: .black))
                         .foregroundColor(Color(hex: "03221C"))
-                        .lineLimit(1)
+                        .autoMarquee(alignment: .center)
                         .padding(.horizontal, 16)
                         .frame(height: 26)
                         .background(

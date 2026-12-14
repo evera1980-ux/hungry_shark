@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { soundFX } from '../game/audio';
 import { Lang, translate } from '../game/i18n';
 import {
@@ -12,7 +12,7 @@ import {
   rechargeDiamonds,
   SharkMetaSaveData,
 } from '../game/sharkEvolutionConfig';
-import { UiAtlasIcon } from './UiAtlasIcon';
+import { AutoMarqueeSpan, UiAtlasIcon } from './UiAtlasIcon';
 
 const MODAL_FRAME_URL = '/assets/aistudio/missions_ui_modal_frame.webp';
 const BOUNTY_PLATE_URL = '/assets/aistudio/missions_ui_bounty_card_plate.webp';
@@ -50,66 +50,6 @@ const DIAMOND_TIER_EMBLEM_LIST = [
   '/assets/aistudio/emblem_behemoth.webp',
   SUPPLY_CHEST_URL,
 ];
-
-const AutoMarqueeSpan: React.FC<{
-  children: React.ReactNode;
-  className?: string;
-  align?: 'start' | 'center';
-}> = ({ children, className = '', align = 'start' }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLSpanElement>(null);
-  const [overflowPx, setOverflowPx] = useState(0);
-
-  useEffect(() => {
-    const measure = () => {
-      const container = containerRef.current;
-      const content = contentRef.current;
-      if (!container || !content) return;
-      const diff = Math.ceil(content.scrollWidth - container.clientWidth);
-      setOverflowPx(diff > 2 ? diff : 0);
-    };
-    measure();
-    const ro =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(measure)
-        : null;
-    if (ro && containerRef.current) ro.observe(containerRef.current);
-    if (ro && contentRef.current) ro.observe(contentRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [children]);
-
-  const durationSec = Math.max(4.5, Math.min(12, overflowPx / 18));
-
-  return (
-    <div
-      ref={containerRef}
-      className={`w-full overflow-hidden whitespace-nowrap ${
-        align === 'center' && overflowPx === 0 ? 'flex justify-center' : 'block'
-      }`}
-    >
-      <span
-        ref={contentRef}
-        className={`inline-block whitespace-nowrap ${
-          overflowPx > 0 ? 'missions-auto-marquee' : ''
-        } ${className}`}
-        style={
-          overflowPx > 0
-            ? ({
-                '--marquee-shift': `-${overflowPx + 6}px`,
-                animationDuration: `${durationSec}s`,
-              } as React.CSSProperties)
-            : undefined
-        }
-      >
-        {children}
-      </span>
-    </div>
-  );
-};
 
 const MetallicCloseSvg: React.FC<{ size?: number }> = ({ size = 11 }) => (
   <svg
@@ -173,8 +113,8 @@ export const DiamondAndGeneShopModal: React.FC<
     });
     showToast(
       t('shop_toast_purchased_genes', {
-        cost: res.diamondCost,
-        genes: res.genesGranted,
+        cost: res.diamondCost.toLocaleString(),
+        genes: res.genesGranted.toLocaleString(),
       })
     );
   };
@@ -189,7 +129,7 @@ export const DiamondAndGeneShopModal: React.FC<
     });
     showToast(
       t('shop_toast_recharged', {
-        diamonds: res.diamondsGranted,
+        diamonds: res.diamondsGranted.toLocaleString(),
       })
     );
   };
@@ -411,9 +351,9 @@ export const DiamondAndGeneShopModal: React.FC<
           {toastMsg && (
             <div
               data-testid="shop-toast-banner-mobile"
-              className="md:hidden shrink-0 px-2.5 py-1 rounded bg-[#071524]/95 border border-[#f59e0b]/50 text-[#fde047] text-[10px] font-black text-center truncate"
+              className="md:hidden shrink-0 px-2.5 py-1 rounded bg-[#071524]/95 border border-[#f59e0b]/50 text-[#fde047] text-[10px] font-black text-center overflow-hidden"
             >
-              {toastMsg}
+              <AutoMarqueeSpan align="center">{toastMsg}</AutoMarqueeSpan>
             </div>
           )}
 

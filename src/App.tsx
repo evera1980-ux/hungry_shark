@@ -12,6 +12,7 @@ import {
   computeEvolvedSharkStats,
   consumeGoldOverdriveActivation,
   ECONOMY_PREDATION_CONFIG,
+  formatMetricNumber,
   getDebugPreySizeMultiplier,
   getGeneSurgeCost,
   getGoldOverdriveAvailability,
@@ -1480,7 +1481,7 @@ export default function App() {
           sim.shark.x,
           sim.shark.y - 44,
           'float_supply_drop',
-          `+${drop.coins}🪙 +${drop.genes}🧬`,
+          `+${formatMetricNumber(drop.coins)}🪙 +${formatMetricNumber(drop.genes)}🧬`,
           '#fde047',
           1.3
         );
@@ -1526,7 +1527,7 @@ export default function App() {
         shark.x,
         shark.y - 42,
         'float_gold_overdrive',
-        `+${healAmount} HP · FRENZY!`,
+        `+${formatMetricNumber(healAmount)} HP · FRENZY!`,
         '#fde047',
         1.28
       );
@@ -1660,7 +1661,7 @@ export default function App() {
       shark.x,
       shark.y - 42,
       'float_gene_surge',
-      `+${bonusXp} XP · MAX ⚡`,
+      `+${formatMetricNumber(bonusXp)} XP · MAX ⚡`,
       '#34d399',
       1.26
     );

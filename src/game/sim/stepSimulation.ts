@@ -11,6 +11,7 @@ import {
   computeSchoolFlockingVelocity,
   computeSmoothedPreyVisualOrientation,
   ECONOMY_PREDATION_CONFIG,
+  formatMetricNumber,
   getDepthZone,
   getDebugPreySizeMultiplier,
   getEffectivePreyTier,
@@ -534,8 +535,8 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   shark.y - 48 * worldScale,
                   'float_supply_drop',
                   translate('float_starter_gift', langRef.current, {
-                    coins: giftCfg.coins,
-                    genes: giftCfg.genes,
+                    coins: formatMetricNumber(giftCfg.coins),
+                    genes: formatMetricNumber(giftCfg.genes),
                   }),
                   '#fde047',
                   1.35
@@ -1030,7 +1031,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   shark.x,
                   shark.y - 44 * worldScale,
                   'float_nemesis_escaped',
-                  `+${escapeBonus}`,
+                  `+${formatMetricNumber(escapeBonus)}`,
                   '#38bdf8',
                   1.26
                 );
@@ -1578,7 +1579,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 prey.x,
                 prey.y - 16 * worldScale,
                 outcome.floatTextKey,
-                `+${finalScoreGain}${comboSuffix}`,
+                `+${formatMetricNumber(finalScoreGain)}${comboSuffix}`,
                 outcome.isCrit || shark.comboCount >= 5 ? '#fde047' : '#4ade80',
                 outcome.isCrit || shark.comboCount >= 5 ? 1.22 : 1.0
               );
@@ -1706,7 +1707,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                 shark.x,
                 shark.y - 25 * worldScale,
                 outcome.floatTextKey,
-                `${scaledDamage} HP`,
+                `${formatMetricNumber(scaledDamage)} HP`,
                 '#fb7185',
                 1.18
               );
@@ -1794,7 +1795,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   pk.x,
                   pk.y - 12 * invZoom,
                   'float_devour',
-                  `+${pickupRes.genesAdded}🧬`,
+                  `+${formatMetricNumber(pickupRes.genesAdded)}🧬`,
                   '#6ee7b7',
                   0.92
                 );
@@ -1803,7 +1804,7 @@ export function stepSharkSimulation(params: StepSimulationParams): void {
                   pk.x,
                   pk.y - 10 * invZoom,
                   'float_devour',
-                  `+${pickupRes.coinsAdded}🪙`,
+                  `+${formatMetricNumber(pickupRes.coinsAdded)}🪙`,
                   '#fde047',
                   0.84
                 );

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundFX } from '../game/audio';
 import { Lang, translate } from '../game/i18n';
+import { formatMetricNumber } from '../game/rules';
 import {
   canClaimPreyGoldGene,
   claimAllPreyGoldGeneRewards,
@@ -873,7 +874,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
         setClaimToastText(
           t('prey_atlas_toast_claimed_single', {
             name: speciesName,
-            genes: res.genesAwarded,
+            genes: formatMetricNumber(res.genesAwarded),
           })
         );
       }
@@ -891,8 +892,8 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
       onClaimPreyGoldGenes?.(res.updatedSave, res.genesAwarded);
       setClaimToastText(
         t('prey_atlas_toast_claimed_batch', {
-          count: res.claimedCount,
-          genes: res.genesAwarded,
+          count: formatMetricNumber(res.claimedCount),
+          genes: formatMetricNumber(res.genesAwarded),
         })
       );
     }
@@ -1026,7 +1027,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                   className="absolute top-0.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-[#fbbf24] text-[#241201] font-mono font-black text-[8.5px] sm:text-[9px] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.85)] animate-bounce"
                 >
                   {t('prey_atlas_gold_gene_card_tag', {
-                    genes: goldReward.totalGenes,
+                    genes: formatMetricNumber(goldReward.totalGenes),
                   })}
                 </span>
               )}
@@ -1034,7 +1035,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
 
             {/* Bottom Chamfered Footer Slot: Stage Progression (10 -> 99 -> 199) or Habitat Depth Hint */}
             <div
-              className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none truncate ${
+              className={`relative z-10 w-full h-[21.5%] px-2 pb-[1%] flex items-center justify-center text-center text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none overflow-hidden ${
                 stage === 3
                   ? 'text-[#fde047]'
                   : stage === 2
@@ -1044,26 +1045,30 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                   : 'text-[#7397b0]'
               }`}
             >
-              {stage === 3
-                ? isGoldClaimed
-                  ? `${t('prey_atlas_stage_3_badge', {
-                      count: eatenCount,
-                    })} · ✓`
-                  : t('prey_atlas_stage_3_badge', { count: eatenCount })
-                : stage === 2
-                ? t('prey_atlas_stage_2_badge', {
-                    cur: eatenCount,
-                    req: PREY_ATLAS_STAGE_3_THRESHOLD,
-                  })
-                : stage === 1
-                ? t('prey_atlas_stage_1_badge', {
-                    cur: eatenCount,
-                    req: PREY_ATLAS_STAGE_2_THRESHOLD,
-                  })
-                : t('prey_atlas_card_depth_hint', {
-                    min: rec.realMinDepth,
-                    max: rec.realMaxDepth,
-                  })}
+              <AutoMarqueeSpan align="center">
+                {stage === 3
+                  ? isGoldClaimed
+                    ? `${t('prey_atlas_stage_3_badge', {
+                        count: formatMetricNumber(eatenCount),
+                      })} · ✓`
+                    : t('prey_atlas_stage_3_badge', {
+                        count: formatMetricNumber(eatenCount),
+                      })
+                  : stage === 2
+                  ? t('prey_atlas_stage_2_badge', {
+                      cur: formatMetricNumber(eatenCount),
+                      req: formatMetricNumber(PREY_ATLAS_STAGE_3_THRESHOLD),
+                    })
+                  : stage === 1
+                  ? t('prey_atlas_stage_1_badge', {
+                      cur: formatMetricNumber(eatenCount),
+                      req: formatMetricNumber(PREY_ATLAS_STAGE_2_THRESHOLD),
+                    })
+                  : t('prey_atlas_card_depth_hint', {
+                      min: formatMetricNumber(rec.realMinDepth),
+                      max: formatMetricNumber(rec.realMaxDepth),
+                    })}
+              </AutoMarqueeSpan>
             </div>
           </button>
         );
@@ -1130,21 +1135,25 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
 
           {/* Center Slot: Top Trapezoidal Sci-Fi Tech Header Plate (Title + 3-Stage Mastery Progress) */}
           <div className="pointer-events-none flex-1 min-w-0 flex flex-col items-center justify-center px-1 overflow-hidden">
-            <span className="font-display text-[10px] sm:text-xs md:text-sm font-bold tracking-[0.1em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap truncate max-w-full leading-tight">
-              {t('prey_atlas_crest_title')}
+            <span className="font-display text-[10px] sm:text-xs md:text-sm font-bold tracking-[0.1em] uppercase text-[#e6f9ff] drop-shadow-[0_0_8px_rgba(0,240,255,0.55)] whitespace-nowrap overflow-hidden w-full leading-tight">
+              <AutoMarqueeSpan align="center">
+                {t('prey_atlas_crest_title')}
+              </AutoMarqueeSpan>
             </span>
-            <span className="text-[8.5px] sm:text-[10px] font-mono font-bold text-[#7ee8fa] whitespace-nowrap truncate max-w-full leading-none mt-0.5">
-              {t('prey_atlas_progress_label', {
-                unlocked: unlockedSpeciesCount,
-                total: totalSpeciesCount,
-                pct: progressPct,
-              })}{' '}
-              ·{' '}
-              {t('prey_atlas_stage_summary', {
-                s1: stageCounts.stage1PlusCount,
-                s2: stageCounts.stage2PlusCount,
-                s3: stageCounts.stage3GoldCount,
-              })}
+            <span className="text-[8.5px] sm:text-[10px] font-mono font-bold text-[#7ee8fa] whitespace-nowrap overflow-hidden w-full leading-none mt-0.5">
+              <AutoMarqueeSpan align="center">
+                {t('prey_atlas_progress_label', {
+                  unlocked: unlockedSpeciesCount,
+                  total: totalSpeciesCount,
+                  pct: progressPct,
+                })}{' '}
+                ·{' '}
+                {t('prey_atlas_stage_summary', {
+                  s1: stageCounts.stage1PlusCount,
+                  s2: stageCounts.stage2PlusCount,
+                  s3: stageCounts.stage3GoldCount,
+                })}
+              </AutoMarqueeSpan>
             </span>
           </div>
 
@@ -1165,8 +1174,8 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                 <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
                 <span>
                   {t('prey_atlas_btn_claim_all_gold', {
-                    genes: unclaimedGoldSummary.totalClaimableGenes,
-                    count: unclaimedGoldSummary.unclaimedCount,
+                    genes: formatMetricNumber(unclaimedGoldSummary.totalClaimableGenes),
+                    count: formatMetricNumber(unclaimedGoldSummary.unclaimedCount),
                   })}
                 </span>
               </button>
@@ -1477,25 +1486,27 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                                     }`}
                                   >
                                     {t('prey_atlas_card_eaten', {
-                                      count: eatenCount,
+                                      count: formatMetricNumber(eatenCount),
                                     })}
                                   </span>
                                 ) : (
                                   <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-white/75 font-mono font-black text-[8.5px] sm:text-[9px] leading-none">
                                     {t('prey_atlas_stage_0_badge', {
-                                      cur: eatenCount,
-                                      req: PREY_ATLAS_STAGE_1_THRESHOLD,
+                                      cur: formatMetricNumber(eatenCount),
+                                      req: formatMetricNumber(PREY_ATLAS_STAGE_1_THRESHOLD),
                                     })}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="flex items-center justify-center gap-1.5 max-w-full mt-0.5">
+                              <div className="flex items-center justify-center gap-1.5 w-full max-w-full overflow-hidden mt-0.5">
                                 <span
                                   data-testid="prey-carousel-hero-name"
-                                  className="font-display text-xs sm:text-sm md:text-base font-black text-white tracking-wide leading-tight whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                                  className="min-w-0 max-w-full overflow-hidden font-display text-xs sm:text-sm md:text-base font-black text-white tracking-wide leading-tight whitespace-nowrap drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
                                 >
-                                  {isUnlocked ? localizedSpeciesName : '???'}
+                                  <AutoMarqueeSpan align="center">
+                                    {isUnlocked ? localizedSpeciesName : '???'}
+                                  </AutoMarqueeSpan>
                                 </span>
                               </div>
                             </div>
@@ -1629,13 +1640,15 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                               }}
                             />
                           </div>
-                          <div className="text-[8.5px] sm:text-[9.5px] font-mono text-[#9ec5dc] truncate">
-                            {t('prey_atlas_gold_formula_hint', {
-                              tier: goldReward.tier,
-                              base: goldReward.baseGenes,
-                              habit: `${goldReward.multiplier}x`,
-                              total: goldReward.totalGenes,
-                            })}
+                          <div className="text-[8.5px] sm:text-[9.5px] font-mono text-[#9ec5dc] overflow-hidden">
+                            <AutoMarqueeSpan align="start">
+                              {t('prey_atlas_gold_formula_hint', {
+                                tier: goldReward.tier,
+                                base: formatMetricNumber(goldReward.baseGenes),
+                                habit: `${goldReward.multiplier}x`,
+                                total: formatMetricNumber(goldReward.totalGenes),
+                              })}
+                            </AutoMarqueeSpan>
                           </div>
                         </div>
 
@@ -1658,8 +1671,8 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                               <span className="text-[#5eead4]">
                                 {isUnlocked
                                   ? t('prey_atlas_intro_depth', {
-                                      min: selectedRecord.realMinDepth,
-                                      max: selectedRecord.realMaxDepth,
+                                      min: formatMetricNumber(selectedRecord.realMinDepth),
+                                      max: formatMetricNumber(selectedRecord.realMaxDepth),
                                     })
                                   : t('prey_atlas_intro_depth_unknown')}
                               </span>
@@ -1687,7 +1700,7 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                                   localizedSpeciesName
                                 )
                               }
-                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 text-[10.5px] sm:text-xs font-black text-[#241201] hover:brightness-115 active:scale-95 transition cursor-pointer truncate"
+                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 text-[10.5px] sm:text-xs font-black text-[#241201] hover:brightness-115 active:scale-95 transition cursor-pointer overflow-hidden"
                               style={{
                                 backgroundImage: `url('${CLAIM_BTN_PLATE_URL}')`,
                                 backgroundSize: '100% 100%',
@@ -1695,36 +1708,42 @@ export const PreyAtlasModal: React.FC<PreyAtlasModalProps> = ({
                               }}
                             >
                               <UiAtlasIcon iconKey="UI_ICON_GENE" size={13} />
-                              <span className="truncate">
-                                {t('prey_atlas_btn_claim_gold_gene', {
-                                  genes: goldReward.totalGenes,
-                                })}
+                              <span className="min-w-0 overflow-hidden">
+                                <AutoMarqueeSpan align="center">
+                                  {t('prey_atlas_btn_claim_gold_gene', {
+                                    genes: formatMetricNumber(goldReward.totalGenes),
+                                  })}
+                                </AutoMarqueeSpan>
                               </span>
                             </button>
                           ) : stage === 3 && isGoldClaimed ? (
                             <div
                               data-testid="prey-detail-gold-gene-claimed-pill"
-                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded bg-[#06241f]/90 border border-[#34d399]/45 text-[10px] sm:text-xs font-mono font-bold text-[#6ee7b7] truncate"
+                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded bg-[#06241f]/90 border border-[#34d399]/45 text-[10px] sm:text-xs font-mono font-bold text-[#6ee7b7] overflow-hidden"
                             >
                               <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
-                              <span className="truncate">
-                                ✓{' '}
-                                {t('prey_atlas_btn_gold_gene_claimed', {
-                                  genes: goldReward.totalGenes,
-                                })}
+                              <span className="min-w-0 overflow-hidden">
+                                <AutoMarqueeSpan align="center">
+                                  ✓{' '}
+                                  {t('prey_atlas_btn_gold_gene_claimed', {
+                                    genes: formatMetricNumber(goldReward.totalGenes),
+                                  })}
+                                </AutoMarqueeSpan>
                               </span>
                             </div>
                           ) : (
                             <div
                               data-testid="prey-detail-gold-gene-locked-pill"
-                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded bg-[#051324]/90 border border-[#38bdf8]/25 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#9ec5dc] truncate"
+                              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded bg-[#051324]/90 border border-[#38bdf8]/25 text-[9.5px] sm:text-[11px] font-mono font-bold text-[#9ec5dc] overflow-hidden"
                             >
                               <UiAtlasIcon iconKey="UI_ICON_GENE" size={12} />
-                              <span className="truncate">
-                                {t('prey_atlas_btn_gold_gene_locked', {
-                                  genes: goldReward.totalGenes,
-                                  cur: eatenCount,
-                                })}
+                              <span className="min-w-0 overflow-hidden">
+                                <AutoMarqueeSpan align="center">
+                                  {t('prey_atlas_btn_gold_gene_locked', {
+                                    genes: formatMetricNumber(goldReward.totalGenes),
+                                    cur: formatMetricNumber(eatenCount),
+                                  })}
+                                </AutoMarqueeSpan>
                               </span>
                             </div>
                           )}
