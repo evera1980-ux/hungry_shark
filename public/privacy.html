@@ -360,6 +360,13 @@
       color: var(--slate-500);
     }
 
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
     .back-top {
       color: var(--slate-600);
       font-weight: 500;
@@ -635,7 +642,10 @@
 
   <footer>
     <span>&copy; 2026 Deepsea: Evolution. All rights reserved.</span>
-    <a class="back-top" href="#top">Back to top &uarr;</a>
+    <span class="footer-links">
+      <a class="back-top" href="./support.html">Technical Support</a>
+      <a class="back-top" href="#top">Back to top &uarr;</a>
+    </span>
   </footer>
 </body>
 </html>

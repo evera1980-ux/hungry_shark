@@ -389,7 +389,7 @@ Plunge into a living five-layer ocean ecosystem and embark on an apex predator j
 
 | 字段名称 | 填写内容 |
 | :--- | :--- |
-| **技术支持网址 (Support URL)** | 填入你的支持页面链接（如 `https://你的域名/support` 或 GitHub Issues 页面 URL） |
+| **技术支持网址 (Support URL)** | 填入你部署好的 `public/support.html` 网页链接（例如 `https://你的域名/support.html`，与隐私政策 `privacy.html` 同域部署） |
 | **营销网址 (Marketing URL)** | 可选填（留空或填官网首页） |
 | **版本 (Version)** | `1.0.0` |
 | **版权 (Copyright)** | `© 2026 Deepsea Evolution. All Rights Reserved.` |
