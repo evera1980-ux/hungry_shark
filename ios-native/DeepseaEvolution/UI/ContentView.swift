@@ -712,16 +712,11 @@ private struct HudTopTelemetryPillView: View {
         let fontSz: CGFloat = isCompact ? 11 : 12.5
 
         HStack(spacing: isCompact ? 7 : 10) {
-            Button {
-                vm.openDiamondShop(tab: "DIAMOND_RECHARGE")
-            } label: {
-                HStack(spacing: 3) {
-                    Text("💎").font(.system(size: isCompact ? 11 : 13))
-                    Text(GameRules.formatMetricNumber(vm.save.bankedDiamonds))
-                        .foregroundColor(Color(red: 103/255, green: 232/255, blue: 249/255))
-                }
+            HStack(spacing: 3) {
+                UiAtlasIconView(iconKey: "UI_ICON_SCORE_TROPHY", size: iconSz)
+                Text(GameRules.formatMetricNumber(telemetry.score))
+                    .foregroundColor(.white)
             }
-            .buttonStyle(.plain)
             Text("·").foregroundColor(.gray.opacity(0.6))
             HStack(spacing: 3) {
                 UiAtlasIconView(iconKey: "UI_ICON_GENE", size: iconSz)

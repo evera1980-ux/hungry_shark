@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildSharedGameData } from '../src/game/sharedGameData';
 import { GOOGLE_ADS_CONFIG } from '../src/game/adManager';
@@ -998,10 +999,54 @@ function generateLaunchAssetsCatalog(appDir: string, srcAssetsDir: string): void
     path.join(iosBundledAssetsDir, 'loading_logo.png'),
     path.join(iosBundledAssetsDir, 'title3_cae0290c.png'),
   ];
-  for (const candidate of logoCandidates) {
-    if (fs.existsSync(candidate)) {
-      copyIfChanged(candidate, path.join(launchLogoDir, 'loading_logo.png'));
-      break;
+  const srcLogoPath = logoCandidates.find((candidate) => fs.existsSync(candidate));
+
+  const readPngSize = (filePath: string): { w: number; h: number } | null => {
+    if (!fs.existsSync(filePath)) return null;
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 24 || buf.toString('ascii', 1, 4) !== 'PNG') return null;
+    return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  };
+
+  const resizePng = (src: string, dst: string, w: number, h: number): boolean => {
+    const existing = readPngSize(dst);
+    if (existing && existing.w === w && existing.h === h) {
+      return true;
+    }
+    try {
+      execFileSync('convert', [src, '-filter', 'Lanczos', '-resize', `${w}x${h}!`, dst], {
+        stdio: 'ignore',
+      });
+      return true;
+    } catch {
+      // Fallback to macOS `sips`
+      try {
+        fs.copyFileSync(src, dst);
+        execFileSync('sips', ['-z', String(h), String(w), dst], { stdio: 'ignore' });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  // UILaunchScreen renders UIImageName at its intrinsic point size with no auto-downscaling.
+  // Target 340x95pt so the entire Deepsea:Evolution logo + twin sharks stay strictly inside
+  // the screen safe area on all iPhones (even 375pt width) and iPads without edge clipping.
+  const variants: Array<{ filename: string; scale: '1x' | '2x' | '3x'; w: number; h: number }> = [
+    { filename: 'loading_logo.png', scale: '1x', w: 340, h: 95 },
+    { filename: 'loading_logo@2x.png', scale: '2x', w: 680, h: 191 },
+    { filename: 'loading_logo@3x.png', scale: '3x', w: 1020, h: 286 },
+  ];
+
+  let allResized = false;
+  if (srcLogoPath) {
+    allResized = variants.every((v) =>
+      resizePng(srcLogoPath, path.join(launchLogoDir, v.filename), v.w, v.h)
+    );
+    if (!allResized) {
+      // Safe fallback if neither ImageMagick nor sips is available: register raw 1323x371 at 3x (441x124pt)
+      copyIfChanged(srcLogoPath, path.join(launchLogoDir, 'loading_logo@3x.png'));
     }
   }
 
@@ -1009,11 +1054,17 @@ function generateLaunchAssetsCatalog(appDir: string, srcAssetsDir: string): void
     path.join(launchLogoDir, 'Contents.json'),
     JSON.stringify(
       {
-        images: [
-          { filename: 'loading_logo.png', idiom: 'universal', scale: '1x' },
-          { idiom: 'universal', scale: '2x' },
-          { idiom: 'universal', scale: '3x' },
-        ],
+        images: allResized
+          ? variants.map((v) => ({
+              filename: v.filename,
+              idiom: 'universal',
+              scale: v.scale,
+            }))
+          : [
+              { idiom: 'universal', scale: '1x' },
+              { idiom: 'universal', scale: '2x' },
+              { filename: 'loading_logo@3x.png', idiom: 'universal', scale: '3x' },
+            ],
         info: { author: 'xcode', version: 1 },
       },
       null,

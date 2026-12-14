@@ -102,7 +102,6 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
   bindMultiTouchButton,
   activeHudSharkForm,
   nextEvoTargetForm,
-  bankedDiamonds,
   unclaimedPreyGoldGeneCount,
   onOpenShop,
 }) => {
@@ -281,27 +280,17 @@ export const InGameHudOverlay: React.FC<InGameHudOverlayProps> = ({
                     data-testid="hud-telemetry-pill"
                     className="pointer-events-auto shrink-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-slate-950/65 flex items-center gap-1.5 sm:gap-2 lg:gap-3.5 shadow-[0_4px_16px_rgba(2,6,23,0.55)]"
                   >
-                    {/* Diamonds (Clickable to open Diamond & Gene Shop) */}
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      data-testid="hud-diamonds-pill"
-                      {...bindMultiTouchButton(() =>
-                        onOpenShop('DIAMOND_RECHARGE')
-                      )}
-                      className="flex items-center gap-0.5 sm:gap-1 shrink-0 cursor-pointer hover:brightness-125 active:scale-95 transition"
-                      title={t('hud_diamonds_tooltip')}
+                    {/* Run Score */}
+                    <div
+                      data-testid="hud-score-pill"
+                      className="flex items-center gap-0.5 sm:gap-1 shrink-0"
+                      title={t('hud_score')}
                     >
-                      <span className="text-[10px] sm:text-xs leading-none">
-                        💎
+                      <UiAtlasIcon iconKey="UI_ICON_SCORE_TROPHY" size={12} />
+                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-white font-mono-num hud-stroke leading-none">
+                        {formatMetricNumber(hudState.score)}
                       </span>
-                      <span className="font-display font-bold text-[9.5px] sm:text-[11px] lg:text-sm text-cyan-300 font-mono-num hud-stroke leading-none">
-                        {formatMetricNumber(bankedDiamonds)}
-                      </span>
-                      <span className="px-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-black text-[7.5px] sm:text-[8.5px] leading-none">
-                        +
-                      </span>
-                    </button>
+                    </div>
 
                     {/* Genes */}
                     <div

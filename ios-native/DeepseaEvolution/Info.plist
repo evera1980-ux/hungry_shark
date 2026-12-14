@@ -33,6 +33,8 @@
         <string>LaunchBg</string>
         <key>UIImageName</key>
         <string>LaunchLogo</string>
+        <key>UIImageRespectsSafeAreaInsets</key>
+        <true/>
     </dict>
     <key>UIRequiredDeviceCapabilities</key>
     <array>
